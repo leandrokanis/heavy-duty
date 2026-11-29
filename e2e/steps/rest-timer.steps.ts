@@ -1,10 +1,11 @@
 import { expect, type Page } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
 import { test, workoutIdOf } from './program-fixtures.js'
+import { settledBox } from './touch-target.js'
 import { readWorkoutSets } from './workout-fixtures.js'
 import { expectWheel } from './workout-helpers.js'
 
-const { When, Then } = createBdd(test)
+const { Given, When, Then } = createBdd(test)
 
 function valueTextOf(page: Page, name: string) {
   return page.getByRole('progressbar', { name })
@@ -78,6 +79,50 @@ Then('the rest should offer the switch {string} pressed', async ({ page }, name:
   await expect(page.getByRole('timer', { name: 'Descanso' })).toBeVisible()
   await expect(page.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'true')
 })
+
+Given('the athlete uses a {int} px wide screen', async ({ page }, widthPx: number) => {
+  await page.setViewportSize({ width: widthPx, height: 700 })
+})
+
+// The switch starts the row of the sequence control, at the left margin, with a workout target,
+// and the row fits the screen (D111).
+Then(
+  'the switch {string} should be pressed at the top left of the screen',
+  async ({ page }, name: string) => {
+    const sound = page.getByRole('button', { name })
+    await expect(sound).toHaveAttribute('aria-pressed', 'true')
+    const box = await settledBox(sound)
+    const layout = await sound.evaluate((element) => {
+      const screen = element.closest('main')
+      const sequence = document.querySelector('[aria-label^="Sequência do treino"]')
+      if (!screen || !sequence) throw new Error('The workout screen is not open')
+      const screenLeft =
+        screen.getBoundingClientRect().left +
+        Number.parseFloat(getComputedStyle(screen).paddingLeft)
+      const box = element.getBoundingClientRect()
+      const sequenceBox = sequence.getBoundingClientRect()
+      return {
+        atLeftMargin: Math.round(box.left - screenLeft) === 0,
+        sameRowAsSequence:
+          Math.round(box.top + box.height / 2) ===
+          Math.round(sequenceBox.top + sequenceBox.height / 2),
+        leftOfSequence: box.right <= sequenceBox.left,
+        fitsScreen: document.documentElement.scrollWidth <= window.innerWidth,
+      }
+    })
+
+    expect({
+      ...layout,
+      workoutTarget: (box?.width ?? 0) >= 56 && (box?.height ?? 0) >= 56,
+    }).toEqual({
+      atLeftMargin: true,
+      sameRowAsSequence: true,
+      leftOfSequence: true,
+      fitsScreen: true,
+      workoutTarget: true,
+    })
+  },
+)
 
 // The mouse stands in for the finger: the ring listens to pointer events of any kind.
 When('the athlete presses and holds the timer of the rest', async ({ page }) => {

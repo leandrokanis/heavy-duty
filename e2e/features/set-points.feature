@@ -38,7 +38,7 @@ Feature: Points of each set
 
   Scenario: sound off
     Given the athlete started the day "A" on the real clock
-    And the athlete turns the game sound off in the sequence
+    And the athlete turns the sound off at the top of the screen
     When the athlete taps "Próximo" on the screen
     Then "+10" should rise from "Próximo"
     And no sound should play

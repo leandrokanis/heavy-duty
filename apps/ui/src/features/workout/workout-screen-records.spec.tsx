@@ -115,7 +115,7 @@ describe('Given supino with no past set', () => {
   })
 })
 
-// Records the sounds of the game, as the switch "Som do jogo" lets them play (D60).
+// Records the sounds of the game, as the switch "Som" lets them play (D111).
 function gamePlayer(): { player: TonePlayer; sounds: Sound[] } {
   const sounds: Sound[] = []
   return { player: { unlock: () => {}, play: (sound) => sounds.push(sound) }, sounds }
@@ -127,7 +127,7 @@ function stubVibration() {
   return vibrate
 }
 
-describe('Given supino with the record for 10 reps at 42.5 kg and the game sound on (US-F18-01)', () => {
+describe('Given supino with the record for 10 reps at 42.5 kg and the sound on (US-F18-01)', () => {
   describe('When the athlete records 10 reps with 45 kg', () => {
     it('Then the sound of the record plays after the points, and the phone vibrates', () => {
       const { player, sounds } = gamePlayer()
@@ -160,10 +160,10 @@ describe('Given supino with the record for 10 reps at 42.5 kg and the game sound
   })
 })
 
-describe('Given supino with the record for 10 reps at 42.5 kg and the game sound off (US-F18-01)', () => {
+describe('Given supino with the record for 10 reps at 42.5 kg and the sound off (US-F18-01)', () => {
   describe('When the athlete records 10 reps with 45 kg', () => {
     it('Then the record shows with no sound and no vibration', () => {
-      localStorage.setItem('heavy-duty:game-sound', 'off')
+      localStorage.setItem('heavy-duty:sound', 'off')
       const { player, sounds } = gamePlayer()
       const vibrate = stubVibration()
       renderWorkout([SUPINO_WITH_RECORD, PRANCHA], player)

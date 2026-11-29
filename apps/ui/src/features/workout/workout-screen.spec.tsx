@@ -1737,6 +1737,47 @@ function soundSwitch() {
   return screen.getByRole('button', { name: 'Som' })
 }
 
+// The single switch sits at the top left, before the control of the sequence (D111).
+function soundSwitchesAtTopLeft() {
+  const [first, ...others] = screen.getAllByRole('button', { name: 'Som' })
+  const sequence = screen.getByRole('button', { name: /^Sequência do treino/ })
+  return {
+    count: others.length + 1,
+    beforeSequence: Boolean(
+      (first as HTMLElement).compareDocumentPosition(sequence) & Node.DOCUMENT_POSITION_FOLLOWING,
+    ),
+  }
+}
+
+describe('Given the workout screen in each phase (D111)', () => {
+  describe('When the set, the rest, the count and the finished workout show', () => {
+    it('Then each should have one Som switch, at the top before the sequence', async () => {
+      vi.useFakeTimers({ now: T0 })
+      stubFetch('pending')
+      renderWorkout([TRICEPS_ONE_SET, SUPINO_RETO])
+      const set = soundSwitchesAtTopLeft()
+      await act(async () => tapNext())
+      const rest = soundSwitchesAtTopLeft()
+      cleanup()
+      renderWorkout(ONLY_PRANCHA)
+      await act(async () => tapNext())
+      const count = soundSwitchesAtTopLeft()
+      cleanup()
+      renderWorkout([TRICEPS_ONE_SET])
+      await act(async () => tapNext())
+      const finished = soundSwitchesAtTopLeft()
+
+      const atTopLeft = { count: 1, beforeSequence: true }
+      expect({ set, rest, count, finished }).toEqual({
+        set: atTopLeft,
+        rest: atTopLeft,
+        count: atTopLeft,
+        finished: atTopLeft,
+      })
+    })
+  })
+})
+
 describe('Given the count of prancha with the sound on', () => {
   describe('When the athlete taps Som and lets the execution end', () => {
     it('Then no cue should play, the timer and the record should stay the same, Começou should be announced, and a new screen should open with the sound off', async () => {
@@ -3268,25 +3309,21 @@ describe('Given supino-reto planned for 10 reps at 40 kg (US-F10-01)', () => {
     })
   })
 
-  describe('When the athlete turns the game sound off in the sequence and records a set', () => {
-    it('Then the points should show with no sound, and the timer sound should stay on', async () => {
+  describe('When the athlete turns the sound off at the top and records a set (D111)', () => {
+    it('Then the points should show with no sound, and the single preference should be off', async () => {
       const { player, cues } = recordingPlayer('game')
       stubFetch(created())
       renderWorkout([SUPINO_AT_PLAN], vi.fn(), sendPendingItem, undefined, player)
-      fireEvent.click(screen.getByRole('button', { name: /^Sequência do treino/ }))
-      const dialog = await screen.findByRole('dialog')
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Som do jogo' }))
-      fireEvent.click(within(dialog).getByRole('button', { name: 'Fechar' }))
-      await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+      fireEvent.click(soundSwitch())
 
       await act(async () => tapNext())
 
       expect({
         points: screen.getByText('+10').textContent,
         cues,
+        sound: localStorage.getItem('heavy-duty:sound'),
         gameSound: localStorage.getItem('heavy-duty:game-sound'),
-        timerSound: screen.getByRole('button', { name: 'Som' }).getAttribute('aria-pressed'),
-      }).toEqual({ points: '+10', cues: [], gameSound: 'off', timerSound: 'true' })
+      }).toEqual({ points: '+10', cues: [], sound: 'off', gameSound: null })
     })
   })
 })
