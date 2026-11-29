@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Protótipo do Heavy Duty v3</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<style>
+/* Layout igual ao da v2: índice de telas à esquerda, celular ou quadro no centro, notas da tela e simulação à direita. Tokens seguem DESIGN.md. */
+:root{
+  --font: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --page:#E9ECF2; --panel:#FFFFFF; --fg:#12151C; --fg-2:#596173; --line:#D8DCE4;
+  --fill:rgba(118,124,140,.14); --fill-strong:rgba(118,124,140,.28);
+  --accent:#2F55E4; --accent-fg:#FFFFFF; --accent-soft:rgba(47,85,228,.12);
+  --app-bg:#F2F3F7; --app-card:#FFFFFF; --frame:#1A1D24;
+  --win-open:#0A8EA0; --win-rest:#AEB4C0; --win-cool:#6576A0;
+  --body-base:#8A91A1; --body-plate:#DFE2E8;
+  --glass-fill:rgba(252,252,254,.74); --glass-line:rgba(255,255,255,.7);
+  --shadow:0 10px 30px rgba(20,24,40,.14);
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --page:#0B0D12; --panel:#151922; --fg:#F1F3F8; --fg-2:#9EA6B6; --line:#272C37;
+  --fill:rgba(140,148,166,.16); --fill-strong:rgba(140,148,166,.30);
+  --accent:#7B96FF; --accent-fg:#0A0F22; --accent-soft:rgba(123,150,255,.16);
+  --app-bg:#06070A; --app-card:#171A22; --frame:#2A2E37;
+  --win-open:#2BC4D8; --win-rest:#545C6B; --win-cool:#8E9CC2;
+  --body-base:#2A2F3A; --body-plate:#404654;
+  --glass-fill:rgba(34,37,46,.72); --glass-line:rgba(255,255,255,.10);
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark;
+}}
+:root[data-theme="dark"]{
+  --page:#0B0D12; --panel:#151922; --fg:#F1F3F8; --fg-2:#9EA6B6; --line:#272C37;
+  --fill:rgba(140,148,166,.16); --fill-strong:rgba(140,148,166,.30);
+  --accent:#7B96FF; --accent-fg:#0A0F22; --accent-soft:rgba(123,150,255,.16);
+  --app-bg:#06070A; --app-card:#171A22; --frame:#2A2E37;
+  --win-open:#2BC4D8; --win-rest:#545C6B; --win-cool:#8E9CC2;
+  --body-base:#2A2F3A; --body-plate:#404654;
+  --glass-fill:rgba(34,37,46,.72); --glass-line:rgba(255,255,255,.10);
+  --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark;
+}
+*{box-sizing:border-box}
+body{margin:0;background:var(--page);color:var(--fg);font-family:var(--font);font-size:15px;line-height:1.4;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px));padding-block:20px 32px}
+button{font:inherit;color:inherit;touch-action:manipulation}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+h1[tabindex="-1"]:focus,h2[tabindex="-1"]:focus{outline:none}
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap}
+.ic{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;flex:none}
+
+.shell{max-width:1480px;margin:0 auto;display:grid;gap:20px}
+.top h1{font-size:1.5rem;margin:0 0 4px;letter-spacing:-.01em;text-wrap:balance}
+.top p{margin:0;color:var(--fg-2);max-width:80ch}
+.top a{color:var(--accent)}
+.workspace{display:grid;gap:24px;grid-template-columns:240px minmax(0,1fr) 300px;align-items:start}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:14px}
+.idx,.side{position:sticky;top:16px}
+.idx-title{font-size:.9375rem;margin:2px 8px 0}
+.idx-group h2{font-size:.6875rem;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:16px 8px 4px;font-weight:700}
+.idx-items{display:grid;gap:2px}
+.idx-item{display:flex;align-items:center;width:100%;min-height:44px;padding:0 12px;border:0;background:none;border-radius:12px;text-align:left;cursor:pointer}
+.idx-item:hover{background:var(--fill)}
+.idx-item[aria-current="page"]{background:var(--accent-soft);color:var(--accent);font-weight:600}
+.side{display:grid;gap:16px}
+.notes-title{font-size:1.125rem;margin:4px 0 2px}
+.eyebrow{display:block;font-size:.75rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:0}
+.refs{font-family:ui-monospace,Menlo,Consolas,monospace;font-size:.75rem;color:var(--fg-2);margin:0 0 10px}
+.notes-list{margin:0;padding-left:18px;display:grid;gap:8px}
+.sim h2{font-size:.9375rem;margin:0 0 4px}
+.sim h3{font-size:.75rem;letter-spacing:.06em;text-transform:uppercase;color:var(--fg-2);margin:12px 0 4px}
+.switch-row{display:flex;justify-content:space-between;align-items:center;gap:12px;min-height:44px;cursor:pointer}
+.switch{appearance:none;-webkit-appearance:none;width:46px;height:28px;border-radius:14px;background:var(--fill-strong);position:relative;cursor:pointer;flex:none;margin:0;transition:background .15s}
+.switch::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .15s}
+.switch:checked{background:var(--accent)}
+.switch:checked::after{transform:translateX(18px)}
+.presets{display:grid;gap:6px}
+.preset{display:flex;align-items:center;min-height:44px;padding:0 12px;border:0;border-radius:12px;background:var(--fill);font-size:.875rem;font-weight:600;text-align:left;cursor:pointer}
+.preset[aria-pressed="true"]{background:var(--accent-soft);color:var(--accent)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;padding:0 20px;border-radius:999px;border:0;background:var(--fill);font-weight:600;cursor:pointer;transition:transform .12s ease}
+.btn:active{transform:scale(.97);background:var(--fill-strong)}
+.btn-tall{width:100%;min-height:52px;margin-top:16px}
+@media (max-width:1180px){
+  .workspace{grid-template-columns:minmax(0,1fr)}
+  .idx,.side{position:static}
+  .idx-items{display:flex;flex-wrap:wrap;gap:6px}
+  .idx-item{width:auto;background:var(--fill)}
+}
+
+/* Celular */
+.stage{display:flex;justify-content:center;min-width:0}
+.phone{width:390px;max-width:100%;height:844px;padding:11px;border-radius:58px;background:var(--frame);box-shadow:var(--shadow)}
+.screen{position:relative;height:100%;border-radius:47px;overflow:hidden;background:var(--app-bg);display:flex;flex-direction:column;isolation:isolate}
+.status{height:48px;flex:none;display:flex;justify-content:space-between;align-items:center;padding:6px 30px 0;font-weight:600;font-size:15px;font-variant-numeric:tabular-nums}
+.status-r{display:flex;gap:6px;align-items:center}
+.sig{display:flex;gap:2px;align-items:flex-end;height:11px}
+.sig i{width:3px;background:currentColor;border-radius:1px}
+.batt{width:25px;height:12px;border:1.5px solid currentColor;border-radius:4px;padding:1.5px}
+.batt i{display:block;height:100%;width:70%;background:currentColor;border-radius:1.5px}
+.app-scroll{flex:1;min-height:0;overflow-y:auto;padding:4px 16px 112px;scrollbar-width:none}
+.home-ind{position:absolute;bottom:8px;left:50%;width:134px;height:5px;margin-left:-67px;border-radius:3px;background:var(--fg);opacity:.8;z-index:70;pointer-events:none}
+@media (max-width:440px){.phone{padding:6px;border-radius:44px;height:800px}.screen{border-radius:38px}}
+.large-head{padding:8px 0 12px}
+.large-title{font-size:2.125rem;font-weight:700;letter-spacing:-.02em;margin:0;line-height:1.1}
+.glass{background:var(--glass-fill);-webkit-backdrop-filter:blur(22px) saturate(1.7);backdrop-filter:blur(22px) saturate(1.7);border:1px solid var(--glass-line);box-shadow:0 8px 28px rgba(15,20,35,.16)}
+.tabbar{position:absolute;left:16px;right:16px;bottom:24px;height:64px;border-radius:32px;display:grid;grid-template-columns:repeat(3,1fr);padding:6px;z-index:20}
+.tab{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:none;border-radius:26px;font-size:.6875rem;font-weight:600;color:var(--fg-2);cursor:default}
+.tab[aria-current="page"]{color:var(--accent);background:var(--accent-soft)}
+
+/* Mapa */
+.map-card{background:var(--app-card);border-radius:22px;padding:16px 10px 12px;margin-bottom:16px}
+.map-svg{display:block;width:100%;height:auto}
+.map-card .map-svg{max-height:420px}
+.part path{stroke:var(--body-base);stroke-width:2.2;stroke-linejoin:round}
+.part.st-open path{fill:var(--win-open)}
+.part.st-rest path{fill:var(--win-rest)}
+.part.st-cool path{fill:var(--hatch)}
+.part.st-off path,.part-n path{fill:var(--body-plate)}
+.part-n path{stroke:var(--body-base);stroke-width:2.2;stroke-linejoin:round}
+.part.sel path{stroke:var(--fg);stroke-width:2.6}
+.base path{fill:var(--body-base);stroke:var(--body-base);stroke-width:2.2;stroke-linejoin:round}
+.tap .part{cursor:pointer}
+.hatch-bg{fill:color-mix(in srgb,var(--win-cool) 38%,var(--body-base))}
+.hatch-ln{stroke:var(--win-cool);stroke-width:2.6}
+.map-lbl{fill:var(--fg-2);font-size:13px;font-family:var(--font);font-weight:600}
+.legend{display:flex;flex-wrap:wrap;justify-content:center;gap:6px 14px;list-style:none;margin:8px 0 0;padding:0;font-size:.8125rem;color:var(--fg-2)}
+.legend li{display:flex;align-items:center;gap:6px}
+.sw{width:14px;height:14px;border-radius:4px;display:inline-block;flex:none}
+.sw.st-open{background:var(--win-open)}
+.sw.st-rest{background:var(--win-rest)}
+.sw.st-cool{background:repeating-linear-gradient(45deg,var(--win-cool) 0 2px,color-mix(in srgb,var(--win-cool) 35%,transparent) 2px 5px)}
+.sw.st-off{background:var(--body-plate);box-shadow:inset 0 0 0 1.5px var(--body-base)}
+.group-box{background:var(--app-card);border-radius:22px;overflow:hidden;list-style:none;margin:0;padding:0}
+.row{display:flex;align-items:center;gap:14px;width:100%;min-height:60px;padding:10px 16px;background:none;border:0;text-align:left;cursor:pointer;position:relative}
+li + li > .row::before{content:"";position:absolute;top:0;left:16px;right:0;border-top:1px solid var(--line)}
+.row:active{background:var(--fill)}
+.row[aria-current="true"]{background:var(--fill)}
+.row-main{flex:1;min-width:0;display:grid;gap:2px}
+.row-title{font-weight:600;font-size:1.0625rem}
+.row-meta{color:var(--fg-2);font-size:.875rem;display:flex;align-items:center;gap:6px;font-variant-numeric:tabular-nums}
+.chev{color:var(--fg-2)}
+.backdrop{position:absolute;inset:0;background:rgba(8,10,16,.32);display:flex;align-items:flex-end;z-index:40;padding:8px}
+.sheet{width:100%;border-radius:39px;padding:8px 20px 26px;background:var(--app-card)}
+.grabber{width:36px;height:5px;border-radius:3px;background:var(--fill-strong);margin:0 auto 14px}
+.sheet-title{font-size:1.375rem;font-weight:700;margin:0 0 4px}
+.state-line{display:flex;align-items:center;gap:8px;margin:4px 0 12px;font-weight:600}
+.sheet-fig{max-width:240px;margin:0 auto}
+
+/* Quadros fora do celular */
+.board{width:100%;max-width:960px;display:grid;gap:20px}
+.board-card{background:var(--app-card);border-radius:22px;padding:16px;border:1px solid var(--line)}
+.board-card h2{font-size:1.125rem;margin:0 0 2px}
+.board-card p{margin:0 0 12px;color:var(--fg-2)}
+.hero-fig{max-width:620px;margin:0 auto}
+.states{display:grid;gap:16px;grid-template-columns:repeat(4,minmax(0,1fr))}
+.state-card{background:var(--app-card);border-radius:22px;padding:12px 8px 14px;border:1px solid var(--line);text-align:center}
+.state-card h3{display:flex;align-items:center;justify-content:center;gap:6px;font-size:.9375rem;margin:8px 0 0}
+.groups{display:grid;gap:12px;grid-template-columns:repeat(auto-fill,minmax(150px,1fr))}
+.groups .state-card h3{font-size:.875rem}
+@media (max-width:760px){.states{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+
+<div class="shell">
+  <header class="top">
+    <h1>Protótipo do Heavy Duty v3</h1>
+    <p>Mapa do corpo (US-F08-01) com a figura redesenhada: figura masculina plana, de frente e de costas, com uma placa por músculo. As outras telas continuam na <a href="../v1/index.html">v1</a> e na <a href="../v2/index.html">v2</a>. Dados de exemplo; a interface segue <code>DESIGN.md</code>.</p>
+  </header>
+  <div class="workspace">
+    <nav class="idx card" id="idx" aria-label="Telas do protótipo"></nav>
+    <main class="stage" id="stage"></main>
+    <aside class="side">
+      <section class="card" id="notes" aria-live="polite"></section>
+      <section class="card sim" aria-label="Simulação">
+        <h2>Simulação</h2>
+        <label class="switch-row" for="opt-dark">Tema escuro <input type="checkbox" class="switch" id="opt-dark"></label>
+        <h3>Estado dos grupos</h3>
+        <div class="presets" id="presets"></div>
+      </section>
+    </aside>
+  </div>
+</div>
+
+<script>
+(function(){
+const GROUPS=[
+  ['chest','Peito'],['back','Costas'],['lower-back','Lombar'],['shoulders','Ombros'],['biceps','Bíceps'],['triceps','Tríceps'],
+  ['abs','Abdômen'],['quadriceps','Quadríceps'],['hamstrings','Posteriores de coxa'],['glutes','Glúteos'],['calves','Panturrilhas']
+];
+const NAME=Object.fromEntries(GROUPS);
+const STATE={open:'Em janela',rest:'Descansando',cool:'Esfriando',off:'Fora do programa'};
+const EXAMPLE={
+  chest:['open','fecha amanhã às 18h'],triceps:['open','fecha amanhã às 18h'],abs:['open','fecha hoje às 21h'],
+  shoulders:['rest','abre amanhã às 7h'],back:['rest','abre amanhã às 9h'],biceps:['rest','abre amanhã às 9h'],'lower-back':['rest','abre amanhã às 9h'],
+  quadriceps:['cool','a janela passou há 2 dias'],glutes:['cool','a janela passou há 2 dias'],hamstrings:['cool','a janela passou há 2 dias'],
+  calves:['off','']
+};
+const PRESETS=[
+  ['example','Exemplo: os quatro estados'],['open','Todos em janela'],['rest','Todos descansando'],['cool','Todos esfriando'],['off','Nenhum no programa']
+];
+const DETAIL={open:'fecha amanhã às 18h',rest:'abre amanhã às 9h',cool:'a janela passou há 2 dias',off:''};
+
+/* Figura: meia figura do lado esquerdo da tela (x ≤ 100), espelhada em x = 200 − x. A figura ocupa 200 × 440.
+   Cada região tem a chave do grupo do catálogo (slug da API) ou de um músculo fora do catálogo, que fica neutro. */
+const FIGURE={
+  front:{
+    base:[
+      ['M 100 6 C 112 6 120 15 120 28 C 120 40 116 49 110 55 C 106 58 103 60 100 60 C 97 60 94 58 90 55 C 84 49 80 40 80 28 C 80 15 88 6 100 6 Z',1],
+      ['M 88 50 L 112 50 L 113 76 L 87 76 Z',1],
+      ['M 100 62 L 86 64 L 64 82 L 49 92 L 44 114 L 58 126 L 66 150 L 70 192 L 64 216 L 60 246 L 100 246 Z'],
+      ['M 48 96 C 42 110 39 140 37 176 L 57 179 C 61 160 63 140 62 118 Z'],
+      ['M 37 172 C 30 188 28 212 29 240 L 42 240 C 48 220 56 200 58 178 Z'],
+      ['M 30 236 C 26 246 23 260 24 272 C 25 281 30 285 34 282 C 36 280 36 276 36 272 C 38 274 41 272 41 267 C 42 258 42 246 41 236 Z'],
+      ['M 60 238 C 58 268 63 300 69 320 C 64 346 65 380 77 406 L 92 406 C 94 380 98 346 95 320 C 97 300 99 270 99 236 Z'],
+      ['M 77 404 L 92 404 C 94 414 95 422 95 428 C 95 434 89 437 83 437 C 75 437 70 433 72 427 C 74 419 76 411 77 404 Z']
+    ],
+    parts:[
+      ['neck','M 89 58 C 92 64 96 70 99 74 L 99 79 C 94 78 90 76 87 73 C 87 68 88 62 89 58 Z'],
+      ['back','M 87 66 C 86 71 86 75 87 78 C 82 80 76 82 70 84 C 75 79 81 72 87 66 Z'],
+      ['shoulders','M 68 84 C 56 84 46 94 46 110 C 46 120 49 128 54 134 C 57 122 61 110 66 100 C 69 94 72 89 75 86 C 73 85 71 84 68 84 Z'],
+      ['chest','M 77 85 C 84 86 92 87 99 87 L 99 124 C 92 131 80 133 70 130 C 65 128 62 124 60 120 C 62 109 66 99 71 92 C 73 89 75 87 77 85 Z'],
+      ['back','M 59 123 C 62 128 66 132 69 134 C 69 144 69 152 69 160 C 65 152 62 141 59 123 Z'],
+      ['biceps','M 53 134 C 58 138 61 146 61 156 C 61 166 58 174 54 178 C 50 180 46 178 45 174 C 45 160 46 146 50 136 C 51 134 52 133 53 134 Z'],
+      ['triceps','M 45 116 C 47 122 48 128 48 134 C 44 148 42 162 42 175 C 39 172 38 164 38 156 C 39 140 41 128 45 116 Z'],
+      ['forearms','M 41 180 C 34 188 30 202 30 218 C 30 227 30 233 31 238 L 36 238 C 37 222 41 204 47 185 C 45 182 43 180 41 180 Z'],
+      ['forearms','M 49 183 C 53 181 57 182 57 187 C 55 207 47 225 41 238 L 38 238 C 40 222 43 204 49 183 Z'],
+      ['abs','M 99 133 L 99 152 L 85 153 C 84 145 84 139 86 135 C 90 133 95 132 99 133 Z'],
+      ['abs','M 99 156 L 99 175 L 85 176 L 85 157 Z'],
+      ['abs','M 99 179 L 99 197 L 86 196 C 85 190 85 185 85 180 Z'],
+      ['abs','M 99 201 L 99 228 C 95 224 90 214 87 201 Z'],
+      ['abs','M 71 134 C 76 135 80 137 82 140 L 82 194 C 80 202 76 208 72 211 C 72 196 72 180 71 166 C 70 155 70 144 71 134 Z'],
+      ['hips','M 65 216 C 72 214 79 210 84 204 C 87 214 92 224 97 232 C 88 229 78 226 72 226 C 70 222 68 219 65 216 Z'],
+      ['quadriceps','M 60 252 C 63 240 68 232 72.5 229 C 75.5 252 75 280 73 305 C 71 311 68 312 66 308 C 62 294 59 280 59.5 266 C 59.5 260 59.5 256 60 252 Z'],
+      ['quadriceps','M 74.5 229 C 79 230 85 233 88.5 238 C 89.5 260 88 282 84 302 C 82 309 77.5 310 75.5 305 C 77.5 280 77.5 254 74.5 229 Z'],
+      ['quadriceps','M 91 285 C 95 290 96 299 95 306 C 93 313 87 314 84 308 C 86 298 88 291 91 285 Z'],
+      ['adductors','M 89 238 C 93 239 96 240 98 241 C 98 258 96 270 92 281 C 91 266 90 252 89 238 Z'],
+      ['hips','M 62 220 C 65 222 68 225 70 228 C 66 234 63 241 61 248 C 60 238 61 228 62 220 Z'],
+      ['shins','M 70 325 C 75 322 80 322 83 325 C 83 350 82 374 81 398 C 79 402 76 401 75 396 C 70 384 66 370 65 356 C 64 344 66 333 70 325 Z'],
+      ['calves','M 85 325 C 92 327 97 337 97 351 C 96 366 93 378 88 388 C 87 368 86 346 85 325 Z']
+    ]
+  },
+  back:{
+    base:[
+      ['M 100 6 C 112 6 120 15 120 28 C 120 40 117 49 112 55 C 108 58 104 60 100 60 C 96 60 92 58 88 55 C 83 49 80 40 80 28 C 80 15 88 6 100 6 Z',1],
+      ['M 88 48 L 112 48 L 113 76 L 87 76 Z',1],
+      ['M 100 56 L 86 64 L 64 82 L 49 92 L 44 114 L 58 126 L 66 150 L 70 192 L 64 216 L 60 266 L 100 266 Z'],
+      ['M 48 96 C 42 110 39 140 37 176 L 57 179 C 61 160 63 140 62 118 Z'],
+      ['M 37 172 C 30 188 28 212 29 240 L 42 240 C 48 220 56 200 58 178 Z'],
+      ['M 30 236 C 26 246 23 260 24 272 C 25 281 30 285 34 282 C 36 280 36 276 36 272 C 38 274 41 272 41 267 C 42 258 42 246 41 236 Z'],
+      ['M 60 238 C 58 268 63 300 69 320 C 64 346 66 380 77 406 L 92 406 C 94 380 98 346 95 320 C 97 300 99 270 99 236 Z'],
+      ['M 77 404 L 92 404 C 94 413 94 422 93 428 C 91 435 81 435 78 429 C 75 421 76 412 77 404 Z']
+    ],
+    parts:[
+      ['back','M 99 56 C 97 64 92 72 82 78 C 76 81 70 83 64 85 C 72 90 80 96 86 104 C 92 117 96 133 99 152 Z'],
+      ['shoulders','M 63 87 C 53 88 46 97 46 110 C 46 120 49 128 54 134 C 57 122 61 110 66 101 C 69 96 72 92 75 90 C 71 88 67 87 63 87 Z'],
+      ['back','M 70 98 C 76 97 81 100 84 106 C 80 116 73 121 64 124 C 63 116 66 105 70 98 Z'],
+      ['back','M 62 128 C 71 127 80 121 86 111 C 90 123 93 136 94 150 C 94 162 92 176 88 190 C 82 194 77 196 72 197 C 70 179 68 161 66 147 C 65 140 63 134 62 128 Z'],
+      ['lower-back','M 96 156 C 98 156 99 158 99 162 L 99 213 L 91 213 C 89 206 89 196 91 186 C 93 176 95 166 96 156 Z'],
+      ['obliques','M 72 200 C 78 198 84 198 88 204 C 89 208 89 211 88 213 C 80 213 74 214 67 216 C 69 210 70 205 72 200 Z'],
+      ['triceps','M 47 118 C 50 128 52 140 50 154 C 48 160 45 164 42 166 C 40 150 42 132 47 118 Z'],
+      ['triceps','M 53 135 C 56 129 59 127 61 126 C 62 141 60 158 56 172 C 52 175 47 173 45 169 C 50 160 54 148 53 135 Z'],
+      ['forearms','M 41 180 C 34 188 30 202 30 218 C 30 227 30 233 31 238 L 36 238 C 37 222 41 204 47 185 C 45 182 43 180 41 180 Z'],
+      ['forearms','M 49 183 C 53 181 57 182 57 187 C 55 207 47 225 41 238 L 38 238 C 40 222 43 204 49 183 Z'],
+      ['glutes','M 99 221 L 99 262 C 92 268 81 268 72 263 C 65 258 61 248 61 238 C 61 229 63 223 67 219 C 76 215 90 215 99 221 Z'],
+      ['hamstrings','M 62 268 C 67 270 72 271 77 271 C 78 287 77 303 75 316 C 72 318 70 316 69 312 C 64 298 61 284 62 268 Z'],
+      ['hamstrings','M 79 271 C 82 272 86 272 89 271 C 89 289 87 304 83 317 C 80 319 78 317 77 313 C 79 300 80 286 79 271 Z'],
+      ['hamstrings','M 91 269 C 94 269 96 268 98.5 267 C 98.5 286 96 302 92 314 C 89 312 88.5 308 88.5 304 C 90 292 91 280 91 269 Z'],
+      ['calves','M 73 322 C 68 330 66 344 67 358 C 68 366 72 372 79 376 C 80 360 81 340 80 322 Z'],
+      ['calves','M 83 322 C 90 322 96 332 96 348 C 96 361 92 371 85 377 C 83 361 83 340 83 322 Z'],
+      ['calves','M 70 371 C 74 379 79 383 82 385 C 86 383 90 379 93 373 C 92 385 90 395 88 403 L 80 403 C 76 393 72 383 70 371 Z']
+    ]
+  }
+};
+
+function mirror(d){
+  const out=[];let cmd='',i=0;
+  for(const t of d.trim().split(/[\s,]+/)){
+    if(/^[A-Za-z]$/.test(t)){cmd=t;i=0;out.push(t);continue;}
+    const n=parseFloat(t);
+    out.push(i%2===0?String(+(200-n).toFixed(2)):t);i++;
+  }
+  return out.join(' ');
+}
+/* opts: {states, sel, ids, tap} — states: slug → 'open'|'rest'|'cool'|'off'. */
+function figure(view,ox,opts){
+  const F=FIGURE[view];
+  const base=F.base.map(([d,center])=>`<path d="${d}"/>`+(center?'':`<path d="${mirror(d)}"/>`)).join('');
+  const regions=new Map();
+  for(const [key,d] of F.parts){
+    if(!regions.has(key))regions.set(key,[]);
+    regions.get(key).push(d,mirror(d));
+  }
+  const order=[...regions.keys()].sort((a,b)=>(a===opts.sel)-(b===opts.sel));
+  const parts=order.map(key=>{
+    const paths=regions.get(key).map(d=>`<path d="${d}"/>`).join('');
+    const id=opts.ids?` id="body-${view}-${key}"`:'';
+    if(!NAME[key])return `<g${id} class="part-n" data-muscle="${key}">${paths}</g>`;
+    const st=opts.states[key]||'off';
+    return `<g${id} class="part st-${st}${opts.sel===key?' sel':''}" data-group="${key}" data-state="${st}">${paths}</g>`;
+  }).join('');
+  return `<g transform="translate(${ox} 0)"><g class="base">${base}</g>${parts}</g>`;
+}
+let hatchSeq=0;
+function bodySVG(opts){
+  const hid='hatch-'+(++hatchSeq);
+  const showLabels=opts.labels!==false;
+  return `<svg class="map-svg${opts.tap?' tap':''}" viewBox="0 0 420 ${showLabels?464:444}" style="--hatch:url(#${hid})" aria-hidden="true">
+    <defs><pattern id="${hid}" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(45)"><rect width="6" height="6" class="hatch-bg"/><line x1="0" y1="0" x2="0" y2="6" class="hatch-ln"/></pattern></defs>
+    ${figure('front',4,opts)}${figure('back',216,opts)}
+    ${showLabels?'<text x="104" y="459" text-anchor="middle" class="map-lbl">Frente</text><text x="316" y="459" text-anchor="middle" class="map-lbl">Costas</text>':''}</svg>`;
+}
+
+const SCREENS=[
+  {id:'mapa',kind:'phone',title:'Mapa do corpo',refs:'US-F08-01 · F07 · D29 · D92 · D93',notes:[
+    'A figura é nova: masculina, plana, de frente e de costas, com uma placa arredondada por músculo, separadas por contornos escuros. Cabeça, mãos e pés ficam na cor da base, sem detalhe.',
+    'Cada um dos 11 grupos é uma região com id estável, no padrão body-<frente|costas>-<slug> (body-front-chest, body-back-hamstrings), e o atributo data-group com o slug do catálogo da API.',
+    'Os músculos fora do catálogo (pescoço, antebraços, quadril, adutores, tibiais e flanco) ficam neutros, na cor das placas.',
+    'Na frente aparecem também uma parte de costas (trapézio e a borda do dorsal), de tríceps e de panturrilhas, como no corpo real. Atrás aparecem ombros (deltoide posterior).',
+    'O toque num grupo destaca o contorno do grupo nas duas vistas e abre o detalhe. A figura é decorativa para o leitor de tela: a lista abaixo diz o mesmo em texto.',
+    'Panturrilhas está fora do programa de exemplo: fica na cor das placas neutras e não entra no nível geral (D29).']},
+  {id:'estados',kind:'board',title:'Figura e estados',refs:'US-F08-01 · DESIGN.md 11.1 · 18.1',notes:[
+    'Em janela usa --color-window-open, descansando usa --color-window-rest e esfriando usa --color-window-cooling com hachura, para o estado não depender só da cor.',
+    'Fora do programa, e grupo sem janela, usam a cor das placas neutras, como os músculos fora do catálogo.',
+    'A base (contorno, cabeça, mãos e pés) e as placas neutras usam duas cores novas, só do protótipo: --body-base e --body-plate. Elas entram na Seção 18 do DESIGN.md antes de virar código.',
+    'Use a chave Tema escuro na simulação para conferir os dois temas.']},
+  {id:'grupos',kind:'board',title:'Grupos da figura',refs:'US-F08-01 · D30',notes:[
+    'Cada cartão destaca um grupo do catálogo, na ordem do D30, para conferir quais placas pertencem a ele.',
+    'O trapézio entra em costas, e o oblíquo entra em abdômen. O PO pode mudar essa associação antes de levar a figura ao app.']}
+];
+const SCREEN=Object.fromEntries(SCREENS.map(s=>[s.id,s]));
+const ICON={
+  dumbbell:'<rect x="5" y="7" width="3.5" height="10" rx="1.2"/><rect x="15.5" y="7" width="3.5" height="10" rx="1.2"/><path d="M2.5 10v4M21.5 10v4M8.5 12h7"/>',
+  body:'<circle cx="12" cy="4.8" r="2.2"/><path d="M7.5 9h9l-1.2 5.5H8.7zM9.6 14.5 9 21M14.4 14.5 15 21M7.5 9 5 14M16.5 9 19 14"/>',
+  calendar:'<rect x="4" y="5.5" width="16" height="14.5" rx="3"/><path d="M4 10.5h16M9 3.5v4M15 3.5v4"/>',
+  chevronR:'<path d="M9.5 6l6 6-6 6"/>'
+};
+const icon=n=>`<svg class="ic" viewBox="0 0 24 24" aria-hidden="true">${ICON[n]}</svg>`;
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+
+let S={screen:'mapa',preset:'example',sel:null};
+function stateOf(g){return S.preset==='example'?EXAMPLE[g][0]:S.preset;}
+function detailOf(g){return S.preset==='example'?EXAMPLE[g][1]:DETAIL[S.preset];}
+function states(){return Object.fromEntries(GROUPS.map(([g])=>[g,stateOf(g)]));}
+const legend=()=>`<ul class="legend">${['open','rest','cool','off'].map(s=>`<li><i class="sw st-${s}"></i>${STATE[s]}</li>`).join('')}</ul>`;
+
+function mapView(){
+  const rows=GROUPS.map(([g,n])=>{const st=stateOf(g),d=detailOf(g);
+    return `<li><button class="row" data-act="select" data-arg="${g}"${S.sel===g?' aria-current="true"':''}><span class="row-main"><span class="row-title">${n}</span><span class="row-meta"><i class="sw st-${st}" aria-hidden="true"></i>${STATE[st]}${d?' · '+d:''}</span></span><span class="chev">${icon('chevronR')}</span></button></li>`;}).join('');
+  return `<div class="app-scroll"><header class="large-head"><h1 class="large-title">Mapa</h1></header>
+    <div class="map-card">${bodySVG({states:states(),sel:S.sel,ids:true,tap:true})}${legend()}</div>
+    <ul class="group-box" aria-label="Grupos musculares">${rows}</ul></div>`;
+}
+function groupSheet(){
+  const g=S.sel,st=stateOf(g),d=detailOf(g);
+  return `<div class="backdrop" data-act="close"><div class="sheet" role="dialog" aria-label="Detalhe do grupo ${esc(NAME[g])}"><div class="grabber"></div>
+    <h2 class="sheet-title">${esc(NAME[g])}</h2><p class="state-line"><i class="sw st-${st}" aria-hidden="true"></i>${STATE[st]}${d?' · '+d:''}</p>
+    <div class="sheet-fig">${bodySVG({states:{[g]:st==='off'?'off':st},sel:g,labels:false})}</div>
+    <button class="btn btn-tall" data-act="close">Fechar</button></div></div>`;
+}
+function tabbar(){
+  const tabs=[['Treino','dumbbell'],['Mapa','body'],['Período','calendar']];
+  return `<nav class="tabbar glass" aria-label="Seções">${tabs.map(([l,i])=>`<button class="tab"${l==='Mapa'?' aria-current="page"':''} tabindex="-1">${icon(i)}<span>${l}</span></button>`).join('')}</nav>`;
+}
+function phoneHTML(){
+  return `<div class="phone"><div class="screen" role="region" aria-label="Tela do celular">
+    <div class="status" aria-hidden="true"><span>10:00</span><span class="status-r"><span class="sig"><i style="height:4px"></i><i style="height:6px"></i><i style="height:8px"></i><i style="height:11px"></i></span><span class="batt"><i></i></span></span></div>
+    ${mapView()}${tabbar()}${S.sel?groupSheet():''}<div class="home-ind" aria-hidden="true"></div></div></div>`;
+}
+function statesBoard(){
+  const card=s=>`<div class="state-card">${bodySVG({states:Object.fromEntries(GROUPS.map(([g])=>[g,s])),labels:false})}<h3><i class="sw st-${s}" aria-hidden="true"></i>${STATE[s]}</h3></div>`;
+  return `<div class="board" id="board-estados"><section class="board-card"><h2 tabindex="-1">Figura e estados</h2><p>A figura do mapa com o estado escolhido na simulação.</p>
+    <div class="hero-fig">${bodySVG({states:states(),sel:S.sel,ids:true,tap:true})}</div>${legend()}</section>
+    <div class="states">${['open','rest','cool','off'].map(card).join('')}</div></div>`;
+}
+function groupsBoard(){
+  return `<div class="board" id="board-grupos"><section class="board-card"><h2 tabindex="-1">Grupos da figura</h2><p>Cada cartão mostra um grupo em janela e os outros neutros.</p>
+    <div class="groups">${GROUPS.map(([g,n])=>`<div class="state-card">${bodySVG({states:{[g]:'open'},labels:false})}<h3>${n}</h3></div>`).join('')}</div></section></div>`;
+}
+
+const idx=document.getElementById('idx'),stage=document.getElementById('stage'),notes=document.getElementById('notes'),presets=document.getElementById('presets');
+idx.innerHTML=`<h2 class="idx-title">Telas</h2><div class="idx-group"><h2>Celular · onda 7a (F08)</h2><div class="idx-items"><button class="idx-item" data-act="go" data-arg="mapa">Mapa do corpo</button></div></div><div class="idx-group"><h2>Quadros da figura</h2><div class="idx-items">${SCREENS.filter(s=>s.kind==='board').map(s=>`<button class="idx-item" data-act="go" data-arg="${s.id}">${esc(s.title)}</button>`).join('')}</div></div>`;
+function render(){
+  idx.querySelectorAll('.idx-item').forEach(b=>{if(b.dataset.arg===S.screen)b.setAttribute('aria-current','page');else b.removeAttribute('aria-current');});
+  presets.innerHTML=PRESETS.map(([k,l])=>`<button class="preset" data-act="preset" data-arg="${k}" aria-pressed="${S.preset===k}">${esc(l)}</button>`).join('');
+  stage.innerHTML=S.screen==='mapa'?phoneHTML():S.screen==='estados'?statesBoard():groupsBoard();
+  const s=SCREEN[S.screen];
+  notes.innerHTML=`<p class="eyebrow">${s.kind==='phone'?'Celular · onda 7a (F08)':'Quadro da figura'}</p><h2 class="notes-title">${esc(s.title)}</h2><p class="refs">${esc(s.refs)}</p><ul class="notes-list">${s.notes.map(n=>`<li>${esc(n)}</li>`).join('')}</ul>`;
+}
+function go(id){
+  if(!SCREEN[id])id='mapa';
+  S.screen=id;S.sel=null;
+  if(location.hash.slice(1)!==id){try{history.replaceState(null,'','#'+id);}catch(_){}}
+  render();
+}
+document.addEventListener('click',e=>{
+  const part=e.target.closest('.tap [data-group]');
+  if(part){S.sel=part.dataset.group;render();return;}
+  const b=e.target.closest('[data-act]');if(!b)return;
+  const act=b.dataset.act,arg=b.dataset.arg;
+  if(act==='go')go(arg);
+  else if(act==='select'){S.sel=arg;render();}
+  else if(act==='close'){if(e.target===b||b.tagName==='BUTTON'){S.sel=null;render();}}
+  else if(act==='preset'){S.preset=arg;render();}
+});
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&S.sel){S.sel=null;render();}});
+const dark=document.getElementById('opt-dark');
+dark.checked=matchMedia('(prefers-color-scheme: dark)').matches;
+dark.addEventListener('change',e=>{document.documentElement.setAttribute('data-theme',e.target.checked?'dark':'light');});
+window.addEventListener('hashchange',()=>{const h=location.hash.slice(1);if(h&&h!==S.screen&&SCREEN[h])go(h);});
+const h0=location.hash.slice(1);
+go(SCREEN[h0]?h0:'mapa');
+})();
+</script>
