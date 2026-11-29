@@ -335,7 +335,7 @@ Pela ADR-010, estes dados são calculados pela API a cada leitura, a partir de `
 | Conteúdo do resumo semanal (ADR-041) | Resumo semanal |
 | Janelas aproveitadas, perdidas e abertas de cada semana (a meta semanal fica em `weekly_goals`) | Janela aproveitada |
 
-O nível geral, o grupo que limita e a sugestão da letra pelas janelas também não são tabela, mas o celular é quem os calcula, com as regras do pacote `@heavy-duty/game`, a partir das cópias de `GET /api/today`, das janelas e dos níveis (ADR-034, adendo da onda 6b). A API dá só a letra da rotação da US-F03-01, em `GET /api/today`.
+O nível geral e a sugestão da letra pelas janelas também não são tabela, mas o celular é quem os calcula, com as regras do pacote `@heavy-duty/game`, a partir das cópias de `GET /api/today`, das janelas e dos níveis (ADR-034, adendo da onda 6b). A API dá só a letra da rotação da US-F03-01, em `GET /api/today`.
 
 ## Pendências do modelo
 
