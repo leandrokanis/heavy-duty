@@ -220,7 +220,7 @@ A US-F10-01 acrescenta os pontos provisórios da série sobre o mesmo reducer (A
 
 A US-F10-02 acrescenta o nível de cada grupo muscular, provisório durante o treino (ADR-034):
 
-1. O treino do dia lê `GET /api/levels` junto com `GET /api/windows` e guarda a cópia em `programCache`, na linha `levels` (`sync/levels-cache.ts`), com a mesma regra da cópia das janelas: 200 troca a cópia, 401 apaga, rede, tempo esgotado e 5xx usam a cópia. A saída da conta apaga a cópia. Cada selo de janela da letra ganha o selo da faixa e uma barra curta do nível do grupo, com ", nível N" no nome da linha (D61).
+1. O treino do dia lê `GET /api/levels` junto com `GET /api/windows` e guarda a cópia em `programCache`, na linha `levels` (`sync/levels-cache.ts`), com a mesma regra da cópia das janelas: 200 troca a cópia, 401 apaga, rede, tempo esgotado e 5xx usam a cópia. A saída da conta apaga a cópia. O nível do grupo não aparece na linha da letra: cada grupo mostra só o ícone do estado da janela (D109, que revisa a D61), e o nível fica no mapa do corpo.
 2. No "Começar", `today-screen.tsx` congela os níveis em `WorkoutSession.levels` (`frozenLevelsOf`). Sem nível conhecido, o descanso não mostra barra até a API responder.
 3. `lastSetLevelsOf` recalcula, sobre a base, as séries que a base ainda não tem, com `groupGainOf` e `addGroupGain` do pacote: o grupo principal recebe o ganho da D54 com as séries planejadas do grupo na letra do treino do dia, o secundário (`secondaryMuscleGroups` do treino do dia) a metade dos pontos da série, cada um com o ×2 da própria janela congelada (D55). A base é a dos níveis congelados, ou a resposta da API com o número de séries que ela já tem.
 4. No descanso, `LevelPanel` mostra a barra de cada grupo da última série, com o selo da faixa (`LevelBadge`), o ganho e o valor da barra na `progressbar` "Nível de peito" ("Nível 4, 15 de 49 pontos"). A subida entra na região viva ("Peito subiu para o nível 4"). A entrada numa faixa e o nível 20 mostram `LevelCelebration` em tela cheia por `LEVEL_CELEBRATION_MS` (1,7 s), decorativa e sem pegar o toque. O texto e a tela cheia vêm dos níveis congelados, para a resposta da API não repetir o anúncio.
@@ -232,7 +232,7 @@ As regras de produto e de interface do dia a dia estão em `apps/ui/CLAUDE.md` e
 
 A US-F10-03 acrescenta o esfriamento, calculado pela API (`GET /api/levels`, com `cooling` e `nextDropAt`):
 
-1. No treino do dia, o grupo esfriando mostra o selo de nível sem a cor da faixa, na cor `--color-window-cooling`, e a barra curta em listras, ao lado do selo da janela, que já diz "esfriando".
+1. No mapa do corpo, o grupo esfriando mostra o selo de nível sem a cor da faixa, na cor `--color-window-cooling`, e a barra curta em listras. No treino do dia, a linha da letra mostra só o ícone de esfriando (D109).
 2. O ×2 da volta (D53) entra no provisório pela janela congelada: o grupo cuja primeira série do treino veio depois do `closesAt` da janela rende em dobro, e os pontos mostrados da série também dobram. A janela que fecha no meio do treino deixa de dobrar (D56).
 3. A perda não roda no aparelho durante o treino: os níveis congelados no "Começar" já trazem a perda até a leitura, e o treino interrompe o esfriamento.
 

@@ -25,10 +25,15 @@ Then(
 
     await expect(items).toHaveCount(expected.length)
     for (const [index, text] of expected.entries()) {
-      await expect(items.nth(index)).toHaveText(new RegExp(`^${text}`))
+      await expect(items.nth(index)).toHaveText(text)
     }
   },
 )
+
+Then('the day {string} should show no level seal', async ({ page }, letter: string) => {
+  await expect(letterButton(page, letter).getByRole('listitem')).not.toHaveCount(0)
+  await expect(letterButton(page, letter).locator('[data-tier], [data-level-bar]')).toHaveCount(0)
+})
 
 Then('the day {string} should show no windows', async ({ page }, letter: string) => {
   await expect(letterButton(page, letter)).toBeVisible()

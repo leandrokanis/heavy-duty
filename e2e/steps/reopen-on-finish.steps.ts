@@ -109,6 +109,6 @@ Then(
       .getByRole('listitem')
 
     await expect(items).toHaveCount(1)
-    await expect(items.first()).toHaveText(new RegExp(`^${badge}`))
+    await expect(items.first()).toHaveText(badge)
   },
 )

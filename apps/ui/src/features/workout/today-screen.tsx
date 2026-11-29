@@ -263,7 +263,6 @@ function TodayContent({
         suggestedLetter={suggestedLetterOf(today, windows, levels, nowMs)}
         onSelect={onSelect}
         windows={windows}
-        levels={levels}
         nowMs={nowMs}
       />
     </div>

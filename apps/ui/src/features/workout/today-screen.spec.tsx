@@ -772,6 +772,12 @@ function windowsBody(closesAtMs: number) {
   }
 }
 
+// The group and its state span several elements of one list item (D109).
+function windowBadge(text: string) {
+  return (_: string, element: Element | null) =>
+    element?.getAttribute('role') === 'listitem' && element.textContent === text
+}
+
 describe('Given letter A trains chest, whose window closes in 30 s', () => {
   describe('When the athlete opens the app', () => {
     it('Then letter A should show chest open until the closing', async () => {
@@ -781,7 +787,7 @@ describe('Given letter A trains chest, whose window closes in 30 s', () => {
 
       renderToday()
 
-      expect(await screen.findByText(/^Peito · fecha hoje/)).toBeInTheDocument()
+      expect(await screen.findByText(windowBadge('Peito, em janela'))).toBeInTheDocument()
     })
   })
 
@@ -791,13 +797,13 @@ describe('Given letter A trains chest, whose window closes in 30 s', () => {
       stubFetch(json(200, todayBody()))
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 30_000))
       renderToday()
-      await screen.findByText(/^Peito · fecha hoje/)
+      await screen.findByText(windowBadge('Peito, em janela'))
 
       await act(async () => {
         vi.advanceTimersByTime(60_000)
       })
 
-      expect(screen.getByText('Peito · esfriando há menos de 1 h')).toBeInTheDocument()
+      expect(screen.getByText(windowBadge('Peito, esfriando'))).toBeInTheDocument()
     })
   })
 
@@ -849,7 +855,7 @@ describe("Given A trains chest, which opens in 30 s, B trains triceps in its win
       windowsAnswer = () => json(200, suggestionWindowsBody(WINDOWS_NOW_MS + 30_000))
 
       renderToday()
-      await screen.findByText(/^Peito · abre/)
+      await screen.findByText(windowBadge('Peito, descansando'))
 
       expect(suggestedLetters()).toEqual(['B'])
     })
@@ -861,7 +867,7 @@ describe("Given A trains chest, which opens in 30 s, B trains triceps in its win
       stubFetch(json(200, today))
       windowsAnswer = () => json(200, suggestionWindowsBody(WINDOWS_NOW_MS + 30_000))
       renderToday()
-      await screen.findByText(/^Peito · abre/)
+      await screen.findByText(windowBadge('Peito, descansando'))
 
       await act(async () => {
         vi.advanceTimersByTime(60_000)
@@ -879,7 +885,7 @@ describe('Given the phone kept the windows of the last opening with network', ()
       stubFetch(json(200, todayBody()))
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 3_600_000))
       renderToday()
-      await screen.findByText(/^Peito · fecha hoje/)
+      await screen.findByText(windowBadge('Peito, em janela'))
       cleanup()
       vi.setSystemTime(WINDOWS_NOW_MS + 5 * 3_600_000)
       stubFetch(json(200, todayBody()))
@@ -889,7 +895,7 @@ describe('Given the phone kept the windows of the last opening with network', ()
 
       renderToday()
 
-      expect(await screen.findByText('Peito · esfriando há 4 h')).toBeInTheDocument()
+      expect(await screen.findByText(windowBadge('Peito, esfriando'))).toBeInTheDocument()
     })
   })
 })
@@ -913,7 +919,7 @@ describe('Given a set of chest still in the queue when the letters open', () => 
 
       renderToday(send, queue)
 
-      expect(await screen.findByText(/^Peito · fecha hoje/)).toBeInTheDocument()
+      expect(await screen.findByText(windowBadge('Peito, em janela'))).toBeInTheDocument()
     })
   })
 })
