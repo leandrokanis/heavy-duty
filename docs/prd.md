@@ -4,8 +4,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.9 |
-| Data | 27/11/2026 |
+| Versão | 0.10 |
+| Data | 29/11/2026 |
 | Status | Rascunho — sujeito a revisão humana |
 | Classificação | Público |
 | Elaboração | Elaborado com apoio de IA (Lean Inception solo, método de Paulo Caroli, traduzido para SAFe) |
@@ -233,8 +233,9 @@ Todas as ondas passam nas regras do Caroli (conferidas com código): até 3 func
 | 6b | F10 (memória muscular e nível geral), F12, F15b | Memória muscular, nível geral, treino do dia pelas janelas e meta semanal |
 | 7a | F08, F09, F17 (sem o resumo semanal) | Mapa do corpo e avisos no celular e por e-mail |
 | 7b | F11, F19, F17 (resumo semanal) | Períodos, retrato, sequência de semanas, medalhas e ranking: início do primeiro período de 12 semanas |
+| 8 | Ajustes na F03, na F07, na F10 e na F12, com a US-F03-10 | Interface e usabilidade: resumo completo no fim do treino, um só botão de som, treino do dia mais limpo e letra sugerida em destaque (D109 a D113) |
 
-A divisão das ondas 6 e 7 em partes, cada uma com deploy próprio, e as features F18 e F19 vêm da D35 e da D36. A divisão veio depois da conferência com as regras do Caroli e não foi reconferida com código. A F18 e a F19 ficam fora do cálculo do WSJF. As telas de administração no Mac entram depois da onda 7 (D37). A onda 4b vem da D49, depois do uso real do MVP, e não foi conferida com as regras do Caroli; a F20 fica fora do cálculo do WSJF.
+A divisão das ondas 6 e 7 em partes, cada uma com deploy próprio, e as features F18 e F19 vêm da D35 e da D36. A divisão veio depois da conferência com as regras do Caroli e não foi reconferida com código. A F18 e a F19 ficam fora do cálculo do WSJF. As telas de administração no Mac entram depois da onda 7 (D37). A onda 4b vem da D49, depois do uso real do MVP, e não foi conferida com as regras do Caroli; a F20 fica fora do cálculo do WSJF. A onda 8 vem do feedback de uso do PO em 2026-11-29, depois da onda 7b, com as decisões D109 a D113; também não foi conferida com as regras do Caroli e não tem feature nova.
 
 ---
 
@@ -360,6 +361,9 @@ Funcionalidade: Administração via MCP
 - **US-F03-07.** Como atleta, quero que o exercício por tempo conte sozinho, com contagem regressiva de 3 segundos e sinal sonoro no começo e no fim, para fazer a série sem olhar o relógio.
 - **US-F03-08.** Como atleta, quero ver o tempo total do treino durante todo o treino e no resumo final, para controlar a duração do treino. *(onda 4b)*
 - **US-F03-09.** Como atleta, quero descartar o treino em andamento, para não guardar no histórico um treino que não valeu. *(onda 4b)*
+- **US-F03-10.** Como atleta, quero ver no fim do treino o que eu fiz, para conferir o treino antes de sair da academia. *(onda 8)*
+
+O resumo do fim do treino segue a D110, e o treino encerrado antes continua sem a tela de treino concluído (D48). Um só botão de som, fixo no canto superior esquerdo das telas do treino, liga e desliga todos os sons: cronômetro, descanso e jogo (D111).
 
 ```gherkin
 # language: pt
@@ -457,6 +461,36 @@ Funcionalidade: Execução do treino
   Cenário: descarte cancelado
     Quando o atleta escolhe descartar o treino e não confirma
     Então o treino continua de onde parou
+
+  Cenário: resumo completo no fim do treino
+    Dado que o atleta começou o treino da letra "A" há 52 minutos
+    Quando ele registra a última série do treino
+    Então a tela de treino concluído mostra o tempo total de 52 minutos
+    E mostra os pontos do treino e a posição do treino no período
+    E mostra a lista dos exercícios feitos
+
+  Cenário: séries e carga total de cada exercício
+    Dado que o atleta fez o Supino reto com 3 séries de 40 kg × 10 repetições
+    Quando a tela de treino concluído aparece
+    Então o Supino reto aparece com as 3 séries de 40 kg × 10 repetições
+    E com a carga total de 1.200 kg
+
+  Cenário: exercício pulado no resumo
+    Dado que o atleta pulou a Prancha e não voltou a ela
+    Quando a tela de treino concluído aparece
+    Então a Prancha não aparece entre os exercícios feitos
+    E aparece entre os exercícios que ficaram de fora
+
+  Cenário: treino encerrado antes não tem resumo
+    Dado que o atleta registrou 3 séries do treino da letra "A"
+    Quando ele encerra o treino e confirma
+    Então o app volta para a lista de letras, sem a tela de treino concluído
+
+  Cenário: um só botão de som
+    Dado que o atleta está na tela de série, de cronômetro ou de descanso
+    Quando ele toca no botão de som, no canto superior esquerdo
+    Então os sinais do cronômetro, do descanso e do jogo deixam de tocar
+    E a escolha continua nas outras telas do treino e no próximo treino
 ```
 
 ### F05. Descanso do programa
@@ -653,7 +687,7 @@ Funcionalidade: Simulação da janela
 - **US-F07-02.** Como atleta, quero ver no treino do dia quais grupos de cada letra estão em janela e até quando, para escolher o treino sem pensar.
 - **US-F07-03.** Como atleta, quero ver no fim do treino quando cada grupo trabalhado reabre, para saber o efeito do treino que acabei de fazer.
 
-A janela de cada grupo é calculada a partir do último treino do grupo, pelo músculo principal ou secundário: ela abre depois de uma base mais o volume ajustado do treino, com teto, e fecha a um prazo fixo do treino (D47). Um grupo está descansando antes de a janela abrir, em janela enquanto ela está aberta e esfriando depois de ela fechar sem treino. A janela só aparece no celular depois da EN01-02.
+A janela de cada grupo é calculada a partir do último treino do grupo, pelo músculo principal ou secundário: ela abre depois de uma base mais o volume ajustado do treino, com teto, e fecha a um prazo fixo do treino (D47). Um grupo está descansando antes de a janela abrir, em janela enquanto ela está aberta e esfriando depois de ela fechar sem treino. A janela só aparece no celular depois da EN01-02. No treino do dia, cada grupo da letra aparece só com o ícone de estado da janela, sem o horário, e o horário fica no detalhe do grupo, no mapa do corpo (D109).
 
 ```gherkin
 # language: pt
@@ -688,12 +722,12 @@ Funcionalidade: Janela de atividade por grupo
     Dado que costas e bíceps estão em janela até amanhã às 20h
     E que a letra B treina costas, bíceps e lombar
     Quando o atleta abre o treino do dia
-    Então a letra B mostra costas e bíceps em janela até amanhã às 20h
+    Então a letra B mostra costas e bíceps com o ícone de em janela, sem o horário
 
   Cenário: grupo descansando na letra
     Dado que a janela de peito abre amanhã às 9h
     Quando o atleta abre o treino do dia
-    Então a letra que treina peito mostra peito descansando até amanhã às 9h
+    Então a letra que treina peito mostra peito com o ícone de descansando, sem o horário
 
   Cenário: treino do dia sem histórico
     Dado que nenhum treino foi registrado
@@ -719,7 +753,7 @@ Funcionalidade: Janela de atividade por grupo
 - **US-F10-04 (6b).** Como atleta, quero pontos em dobro enquanto um grupo está abaixo do melhor nível, para recuperar rápido o que perdi.
 - **US-F10-05 (6b).** Como atleta, quero ver o nível geral e o grupo que o limita, para saber qual grupo treinar.
 
-Parâmetros de partida (D41 e D43), recalculáveis com os dados reais (ADR-010): a série que bate o plano vale 10 pontos, até o dobro do plano; os pontos valem em dobro com algum grupo do exercício em janela; o nível *n* custa 40 + 3 × (*n* − 1) pontos; o grupo esfriando perde cerca de 40 pontos por dia. A memória muscular não soma com o ×2 da janela. Fora da janela, a série rende pontos comuns (D52), e o primeiro treino do grupo depois de um esfriamento rende em dobro (D53). O ganho do grupo, o multiplicador, a perda e o recorde seguem as decisões D54 a D62. A memória muscular, o melhor nível e o nível geral seguem as decisões D63 a D68.
+Parâmetros de partida (D41 e D43), recalculáveis com os dados reais (ADR-010): a série que bate o plano vale 10 pontos, até o dobro do plano; os pontos valem em dobro com algum grupo do exercício em janela; o nível *n* custa 40 + 3 × (*n* − 1) pontos; o grupo esfriando perde cerca de 40 pontos por dia. A memória muscular não soma com o ×2 da janela. Fora da janela, a série rende pontos comuns (D52), e o primeiro treino do grupo depois de um esfriamento rende em dobro (D53). O ganho do grupo, o multiplicador, a perda e o recorde seguem as decisões D54 a D62. A memória muscular, o melhor nível e o nível geral seguem as decisões D63 a D68. Na onda 8, o nível geral mostra só o selo da faixa e o número, sem o grupo que limita, e o toque nele não faz nada (D112).
 
 ```gherkin
 # language: pt
@@ -812,22 +846,18 @@ Funcionalidade: Pontos, nível e esfriamento
   Cenário: nível geral
     Dado que o programa ativo treina peito no nível 9, costas no nível 7 e quadríceps no nível 4
     Quando o atleta abre o treino do dia
-    Então o nível geral aparece como 4, limitado por quadríceps
+    Então o nível geral aparece como 4, com o selo da faixa
+    E o nome de quadríceps não aparece
 
   Cenário: grupo fora do programa
     Dado que panturrilhas está no nível 1 e o programa ativo não treina panturrilhas
     Quando o atleta abre o treino do dia
     Então panturrilhas não limita o nível geral
 
-  Cenário: atalho do nível geral
-    Dado que quadríceps limita o nível geral e está em janela ou esfriando
+  Cenário: nível geral sem atalho
+    Dado que quadríceps limita o nível geral
     Quando o atleta toca no nível geral
-    Então o app mostra a letra que mais treina quadríceps
-
-  Cenário: grupo que limita está descansando
-    Dado que quadríceps limita o nível geral e está descansando
-    Quando o atleta toca no nível geral
-    Então o app mostra quando a janela de quadríceps abre, sem levar à letra
+    Então nada acontece
 ```
 
 ### F18. Recordes (onda 6a)
@@ -866,7 +896,7 @@ Funcionalidade: Recordes
 
 - **US-F12-01.** Como atleta, quero que o treino do dia sugira a letra pelas janelas, para não precisar decidir o que treinar.
 
-A regra segue a D39: sai da sugestão a letra cujos grupos estão na maioria descansando; entre as outras, grupos esfriando pesam mais que grupos em janela, e o grupo mais fraco desempata. Sem histórico, vale a sugestão da US-F03-01. A maioria descansando, os pesos e os desempates seguem as decisões D69 a D71, e a regra roda no celular (ADR-034, adendo da onda 6b).
+A regra segue a D39: sai da sugestão a letra cujos grupos estão na maioria descansando; entre as outras, grupos esfriando pesam mais que grupos em janela, e o grupo mais fraco desempata. Sem histórico, vale a sugestão da US-F03-01. A maioria descansando, os pesos e os desempates seguem as decisões D69 a D71, e a regra roda no celular (ADR-034, adendo da onda 6b). A letra sugerida tem um destaque de cor próprio, que a separa das outras letras sem depender só da cor (D113).
 
 ```gherkin
 # language: pt
@@ -894,6 +924,12 @@ Funcionalidade: Sugestão pelas janelas
     Dado que nenhum treino foi registrado
     Quando o atleta abre o treino do dia
     Então a sugestão segue a regra da US-F03-01
+
+  Cenário: letra sugerida em destaque
+    Dado que a letra C é a sugerida
+    Quando o atleta abre o treino do dia
+    Então a letra C aparece com o destaque de cor da letra sugerida e o rótulo "Sugerida"
+    E as outras letras aparecem sem o destaque
 ```
 
 ### F15b. Indicador de janelas aproveitadas (onda 6b)
@@ -1210,7 +1246,7 @@ Funcionalidade: Avisos por e-mail
 | D26 | O botão de encerrar sai do canto superior da tela de treino e vai para a folha da sequência do treino (US-F03-04), longe do polegar e do lugar onde se espera o voltar |
 | D27 | O exercício por tempo tem contagem regressiva de 3 segundos e cronômetro de execução, com sinais sonoros no começo, nos últimos 3 segundos e no fim. O fim registra a série e inicia o descanso (US-F03-07) |
 | D28 | O nível de cada grupo vai de 1 a 20 e mede a forma atual: aproveitando todas as janelas, o grupo chega ao 20 em cerca de 4 semanas (parâmetro). Os pontos são relativos ao plano, e cada grupo recebe o mesmo total por treino completo. O nível premia a regularidade; o recorde premia a força |
-| D29 | O nível geral é o nível do grupo mais fraco entre os que o programa treina, e não a média. O app mostra qual grupo limita o nível geral e leva à letra que mais treina esse grupo |
+| D29 | O nível geral é o nível do grupo mais fraco entre os que o programa treina, e não a média. O app mostra qual grupo limita o nível geral e leva à letra que mais treina esse grupo (revisada pela D112) |
 | D30 | Catálogo inicial com 11 grupos musculares: peito, costas (latíssimo, trapézio e romboides), lombar (eretores da espinha), ombros, bíceps, tríceps, abdômen, quadríceps, posteriores de coxa, glúteos e panturrilhas. O exercício separa músculos principais e secundários; o secundário conta metade, como proposta para a Q08 (responde em parte à H13) |
 | D31 | O aviso de janela é um por letra, não um por grupo, para os 11 grupos não virarem ruído (F09) |
 | D32 | Avisos por e-mail entram na onda 7 (F17): aviso de janela por letra, aviso de queda de nível e resumo semanal. Todo aviso vai pelos dois canais, celular e e-mail. O envio é por servidor SMTP próprio no kasparov, para manter a NFR01 (ADR-007) |
@@ -1220,7 +1256,7 @@ Funcionalidade: Avisos por e-mail
 | D36 | A onda 6 se divide em 6a (pontos, nível e esfriamento da F10; F18) e 6b (memória muscular e nível geral da F10; F12; F15b), e a onda 7 em 7a (F08; F09; F17 sem o resumo semanal) e 7b (F11; F19; resumo semanal da F17). Cada parte tem deploy próprio. O primeiro período começa com o deploy da 7b |
 | D37 | As telas de administração no Mac entram depois da onda 7 (responde à Q10) |
 | D38 | A janela estreia com uma regra de partida tirada da literatura e do protótipo, ajustada com os dados do MVP (EN01). O cálculo e a simulação pelo MCP vêm antes da janela no celular, que só aparece depois de o PO validar a regra. O volume por grupo fica só no MCP por ora |
-| D39 | A sugestão pelas janelas segue a proposta da Q06: sai da sugestão a letra cujos grupos estão na maioria descansando; entre as outras, grupos esfriando pesam mais que grupos em janela, e o grupo mais fraco desempata. O atalho do nível geral só leva à letra do grupo mais fraco se ele estiver em janela ou esfriando (responde à Q06) |
+| D39 | A sugestão pelas janelas segue a proposta da Q06: sai da sugestão a letra cujos grupos estão na maioria descansando; entre as outras, grupos esfriando pesam mais que grupos em janela, e o grupo mais fraco desempata. O atalho do nível geral só leva à letra do grupo mais fraco se ele estiver em janela ou esfriando (responde à Q06; o atalho foi retirado pela D112) |
 | D40 | O músculo secundário conta metade do volume para o grupo (responde à Q08 e confirma a proposta da D30) |
 | D41 | Pontos e nível começam com os parâmetros do `gamificacao.md`: 10 pontos pela série que bate o plano, até o dobro; pontos em dobro em janela; o nível *n* custa 40 + 3 × (*n* − 1) pontos; o nível 20 em cerca de 4 semanas aproveitando todas as janelas. Os parâmetros mudam com a calibração (responde à Q11) |
 | D42 | A sequência de semanas tem uma proteção por período (responde à Q12) |
@@ -1241,15 +1277,15 @@ Funcionalidade: Avisos por e-mail
 | D57 | No exercício com carga planejada 0, a razão entre o feito e o planejado usa as repetições; no exercício por tempo, usa os segundos. Assim o volume planejado nunca é zero |
 | D58 | A perda de quem esfria é contínua, em pontos inteiros por hora, desde o fechamento da janela. A barra do nível 20 fica cheia (97 pontos) e esvazia como as outras; na queda, a barra do nível de baixo começa cheia (D43) |
 | D59 | O recorde segue a F18, e não o protótipo: maior carga para um número de repetições, ou mais repetições com a mesma carga. A primeira série de um exercício não é recorde, só exercício de repetição tem recorde na onda 6a, e a série anterior do mesmo treino conta |
-| D60 | O som do jogo tem chave própria (`heavy-duty:game-sound`), separada do som do cronômetro, na folha da sequência do treino. O bipe do descanso é funcional; o som dos pontos é decorativo |
-| D61 | O treino do dia mostra o selo e a barra de nível de cada grupo ao lado do selo da janela, na linha da letra, como no protótipo v1 |
+| D60 | O som do jogo tem chave própria (`heavy-duty:game-sound`), separada do som do cronômetro, na folha da sequência do treino. O bipe do descanso é funcional; o som dos pontos é decorativo (revisada pela D111) |
+| D61 | O treino do dia mostra o selo e a barra de nível de cada grupo ao lado do selo da janela, na linha da letra, como no protótipo v1 (revisada pela D109) |
 | D62 | O resumo do treino com o total de pontos fica fora da onda 6a; os pontos do treino e o ranking chegam na onda 7b (F19) |
 | D63 | A memória muscular vale enquanto o grupo está abaixo do melhor nível, em qualquer estado da janela, e não só esfriando, como no protótipo v1. Razão: o PRD vale sobre o protótipo (`docs/prototipo/README.md`), o ×2 dura só até o melhor nível, e a D52 já declara neutro o treino cedo |
 | D64 | A série que cruza o melhor nível rende toda em ×2, pelo estado do grupo antes da série. Razão: uma conta só por série, igual no celular e na API; a diferença é de poucos pontos |
 | D65 | A série com mais de um ×2 mostra uma marca só, nesta ordem: janela ×2, memória muscular ↺ ×2, bem-vindo de volta ×2. Razão: os bônus não somam (D41, D53), e uma marca só não sugere o quádruplo |
 | D66 | O melhor nível é derivado do histórico: só o esfriamento não o reduz, e a correção, a remoção de treino e a recalibração o refazem. Razão: segue a ADR-010 e a ADR-034; um máximo guardado errado daria ×2 indevido para sempre |
 | D67 | O nível geral conta os grupos principais das letras do programa ativo, sem os secundários. No empate de nível, limita o grupo com o menor saldo na barra e, depois, o primeiro na ordem do catálogo. Razão: segue o protótipo v1 e a sugestão pelas janelas; lombar e abdômen, treinados como secundários, limitariam o nível geral (risco "nível geral duro demais", `gamificacao.md`) |
-| D68 | O toque no nível geral leva à letra com mais séries planejadas do grupo que limita, com empate pela ordem do programa, e abre a folha "Começar" (D25). O grupo sem janela também leva à letra. Com o grupo descansando, o app mostra numa linha quando a janela abre, sem folha. Razão: o detalhe do grupo só chega com o mapa do corpo (onda 7a), e a folha mantém a confirmação da D25 (completa a D29 e a D39) |
+| D68 | O toque no nível geral leva à letra com mais séries planejadas do grupo que limita, com empate pela ordem do programa, e abre a folha "Começar" (D25). O grupo sem janela também leva à letra. Com o grupo descansando, o app mostra numa linha quando a janela abre, sem folha. Razão: o detalhe do grupo só chega com o mapa do corpo (onda 7a), e a folha mantém a confirmação da D25 (completa a D29 e a D39; revisada pela D112) |
 | D69 | Na sugestão pelas janelas, a letra tem a maioria descansando quando mais da metade dos grupos principais distintos dela está descansando. Os pesos por grupo são: esfriando 3, em janela 2, sem janela 2 e descansando −2. Razão: o PRD fala em "maioria dos grupos"; os pesos vêm do protótipo v1, a única fonte com números, como na D54; o grupo sem janela vale como em janela, porque está recuperado e não perde nível |
 | D70 | O empate na sugestão é resolvido pelo menor nível entre os grupos da letra e, depois, pela rotação da US-F03-01. Razão: mantém a D39, e as letras que empatam pelas janelas seguem a sequência do programa, como antes da onda 6b |
 | D71 | Quando todas as letras têm a maioria dos grupos descansando, todas disputam a sugestão pela mesma pontuação. Razão: a sugestão nunca some, e o treino cedo é neutro (D47) |
@@ -1290,6 +1326,11 @@ Funcionalidade: Avisos por e-mail
 | D106 | O resumo semanal sai na segunda-feira às 7h, no fuso da D96, com a semana do período que terminou, só por e-mail. Com o servidor parado nessa hora, o resumo sai na volta, até 24 h depois; passado esse prazo, não sai. Razão: a semana já terminou ("quando termina a semana"), o horário cumpre a D80 sem exceção e a volta segue a D86; o PRD pede o resumo por e-mail, e a tela Período mostra o mesmo conteúdo no app (responde à Q14 no horário; ADR-041) |
 | D107 | O resumo semanal traz as janelas aproveitadas e a meta, as janelas perdidas, os pontos da semana, a sequência de semanas, os níveis que mudaram na semana, os recordes só pelo nome do exercício e as medalhas da semana, sem carga, com o botão "Abrir o app" e o link de desligar. Razão: segue o conteúdo mínimo da ADR-007 e o e-mail "Sua semana" do protótipo v1 (ADR-041) |
 | D108 | A barra de abas tem três abas: Treino (`/`), Mapa (`/mapa`) e Período (`/periodo`). O histórico e os avisos ficam como ícones no cabeçalho do treino do dia, e o ícone "Mapa" sai do cabeçalho. A barra não aparece na tela de treino em andamento nem no histórico. Razão: é o que a D92 anunciou ("três seções"); o histórico é consulta, e o fluxo da academia não muda (`DESIGN.md`, Seções 9.1 e 9.2) |
+| D109 | No treino do dia, cada grupo da letra aparece só com o ícone de estado da janela, sem o horário e sem o selo e a barra de nível da D61. O horário continua no detalhe do grupo, no mapa do corpo (D93). Razão: feedback de uso do PO em 2026-11-29: a linha de cada letra, com o estado e o horário de cada grupo, deixava a tela poluída; o mapa do corpo já mostra o detalhe de cada grupo (revisa a US-F07-02 e a D61) |
+| D110 | A tela de treino concluído mostra o tempo total, os pontos do treino e a posição no período (D105), e a lista dos exercícios feitos, cada um com as séries (carga × repetições, ou o tempo) e a carga total do exercício (volume). Os exercícios pulados e não feitos continuam indicados em "Ficaram de fora". A D48 continua: o treino encerrado antes volta para a lista de letras, sem essa tela. Razão: feedback de uso do PO em 2026-11-29: o atleta quer conferir o treino antes de sair da academia, sem abrir o histórico (US-F03-10) |
+| D111 | Um só botão de som, fixo no canto superior esquerdo das telas do treino, liga e desliga todos os sons: cronômetro, descanso e jogo. As chaves "Som" do cronômetro e do descanso e a chave "Som do jogo" da folha da sequência saem, e as duas preferências guardadas no aparelho viram uma só. Razão: feedback de uso do PO em 2026-11-29: os botões de som ficavam em lugares inconvenientes durante o treino (revisa a D60) |
+| D112 | O nível geral, na faixa de jogo, mostra só o selo da faixa e o número do nível, sem o grupo que limita, e o toque nele não faz nada. O cálculo do nível geral continua o da D67. Razão: feedback de uso do PO em 2026-11-29; o grupo de cada nível continua no mapa do corpo (D93) (revisa a D29 e a D68) |
+| D113 | A letra sugerida ganha um destaque de cor próprio, que a separa das outras letras, com os tokens de cor do `DESIGN.md` e sem depender só da cor: o rótulo "Sugerida" continua. Razão: feedback de uso do PO em 2026-11-29: a letra sugerida pelas janelas não se destacava o bastante das outras (complementa a US-F12-01) |
 
 ---
 
@@ -1297,8 +1338,8 @@ Funcionalidade: Avisos por e-mail
 
 | Objetivo | Features | Stories |
 |---|---|---|
-| O5. Um toque por passo | F03, F04, F05 | US-F03-01, US-F03-02, US-F03-03, US-F03-04, US-F03-05, US-F03-06, US-F03-07, US-F03-08, US-F03-09, US-F04-01, US-F04-02, US-F05-01, US-F05-02, US-F05-03 |
-| O4. Progressão de carga | F02, F03, F06, F20; depois F15a, F18 e F10 | US-F02-01, US-F02-02, US-F03-02, US-F06-01, US-F20-01, US-F20-02, US-F15a-01, US-F18-01 |
+| O5. Um toque por passo | F03, F04, F05 | US-F03-01, US-F03-02, US-F03-03, US-F03-04, US-F03-05, US-F03-06, US-F03-07, US-F03-08, US-F03-09, US-F03-10, US-F04-01, US-F04-02, US-F05-01, US-F05-02, US-F05-03 |
+| O4. Progressão de carga | F02, F03, F06, F20; depois F15a, F18 e F10 | US-F02-01, US-F02-02, US-F03-02, US-F03-10, US-F06-01, US-F20-01, US-F20-02, US-F15a-01, US-F18-01 |
 | O1. Regularidade | F07, F08, F09, F10, F11, F12, F15b, F17, F19 (pós-MVP); o MVP gera os dados para a EN01 | EN01-01, EN01-02, US-F07-01 a US-F07-03, US-F10-01 a US-F10-05, US-F12-01, US-F15b-01, US-F15b-02, US-F08-01, US-F09-01, US-F09-02, US-F11-01 a US-F11-03, US-F17-01 a US-F17-04, US-F19-01, US-F19-02 |
 | NFR01. Dados próprios | F14, F16 | US-F14-01, US-F14-02, US-F16-01 |
 | Administração | F01, F02, F06, F16 | US-F01-01, US-F01-02, US-F02-01, US-F02-02, US-F06-01, US-F06-02, US-F16-01 |
@@ -1306,6 +1347,6 @@ Funcionalidade: Avisos por e-mail
 ---
 
 ## Próximos passos sugeridos
-1. Entregar a onda 7b inteira num PR só da `dev` para a `main`: o deploy abre o período 1 (D95). Cada story tem uma issue no GitHub, com as dependências.
+1. Entregar a onda 8 inteira num PR só da `dev` para a `main`, com as decisões D109 a D113. Cada story e cada ajuste têm uma issue no GitHub, no milestone "Onda 8: interface e usabilidade".
 2. Testar a entrega de e-mail pelo kasparov antes da onda 7a (R09).
 3. Recalibrar a janela com o histórico real pela simulação da EN01-01 (ADR-031).
