@@ -673,7 +673,8 @@ export function WorkoutScreen({
       <div className="mt-auto flex flex-col gap-(--space-12) pb-(--space-32)">
         {finished ? null : <QueueNotices align="center" />}
         {resting && upcoming ? <UpNext upcoming={upcoming} /> : null}
-        <div className="relative">
+        {/* A column, so the inline-flex buttons stretch to the width of the screen. */}
+        <div className="relative flex flex-col">
           {shownPoints ? (
             <PointsFloat
               key={shownPoints.setId}

@@ -219,6 +219,25 @@ Then(
   },
 )
 
+// The button fills the content box of the screen, between the side margins (BUG-72).
+Then('the {string} button should span the width of the screen', async ({ page }, name: string) => {
+  const button = page.getByRole('button', { name })
+  await settledBox(button)
+  const gaps = await button.evaluate((element) => {
+    const screen = element.closest('main')
+    if (!screen) throw new Error('The button is outside the screen')
+    const style = getComputedStyle(screen)
+    const screenBox = screen.getBoundingClientRect()
+    const box = element.getBoundingClientRect()
+    return {
+      left: Math.round(box.left - (screenBox.left + Number.parseFloat(style.paddingLeft))),
+      right: Math.round(screenBox.right - Number.parseFloat(style.paddingRight) - box.right),
+    }
+  })
+
+  expect(gaps).toEqual({ left: 0, right: 0 })
+})
+
 Then('only one set should be recorded in the workout', async ({ page, program }) => {
   const workoutId = workoutIdOf(program)
   await expect.poll(() => readWorkoutSets(workoutId).length).toBe(1)
