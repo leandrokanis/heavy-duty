@@ -22,14 +22,10 @@ Given('the app counts the sounds it plays', async ({ page }) => {
   })
 })
 
-Given('the athlete turns the game sound off in the sequence', async ({ page }) => {
-  await page.getByRole('button', { name: /^Sequência do treino/ }).click()
-  const dialog = page.getByRole('dialog')
-  const sound = dialog.getByRole('button', { name: 'Som do jogo' })
+Given('the athlete turns the sound off at the top of the screen', async ({ page }) => {
+  const sound = page.getByRole('button', { name: 'Som' })
   await sound.click()
   await expect(sound).toHaveAttribute('aria-pressed', 'false')
-  await dialog.getByRole('button', { name: 'Fechar' }).click()
-  await expect(dialog).toHaveCount(0)
 })
 
 // The points are decorative and hidden from the screen reader; the live region speaks them.

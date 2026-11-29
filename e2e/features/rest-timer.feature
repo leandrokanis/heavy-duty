@@ -64,6 +64,15 @@ Feature: Rest that counts down on its own and a "Próximo" that skips it
     Then the rest should show "0:03"
     And the ring of the rest should be in the warning tone
 
+  @D111
+  Scenario: one sound switch at the top left, on a narrow screen
+    Given the athlete uses a 320 px wide screen
+    And the athlete started the day "A" at "2026-11-21T18:30:00.000Z"
+    Then the switch "Som" should be pressed at the top left of the screen
+    When the athlete taps "Próximo" at "2026-11-21T18:31:05.000Z"
+    Then the rest should show "1:30"
+    And the switch "Som" should be pressed at the top left of the screen
+
   @US-F05-03
   Scenario: rest sped up
     Given the athlete started the day "A" at "2026-11-21T18:30:00.000Z"

@@ -4,6 +4,7 @@ import { Progress } from '@base-ui/react/progress'
 import { Check, ChevronRight, List, Volume2, VolumeX } from 'lucide-react'
 import { useCallback, useEffect, useReducer, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
+import { IconButton } from '@/components/ui/icon-button'
 import { MotionButton } from '@/components/ui/motion-button'
 import { useToast } from '@/components/ui/toast'
 import { MedalToast, medalAnnouncementOf } from '@/features/medals/medal-toast'
@@ -32,7 +33,7 @@ import { ReopenSummary } from './reopen-summary'
 import { SequenceSheet } from './sequence-sheet'
 import { SetDots } from './set-dots'
 import { SetPips } from './set-pips'
-import { GAME_SOUND_KEY, useSoundPreference } from './sound-preference'
+import { useSoundPreference } from './sound-preference'
 import { cueBetween } from './timer-cues'
 import { RingSvg, TimerRing } from './timer-ring'
 import type { TodayExercise } from './today.types'
@@ -236,18 +237,18 @@ function vibrate(pattern: number[]): void {
 }
 
 // One sound per recorded set, and the sound and the vibration of a record after it, all under the
-// switch of the game sound (D60).
+// single switch of the sound (D111).
 function useGameSounds(
   shown: SetPointsView | null,
   isRecord: boolean,
   tonePlayer: TonePlayer,
-  gameSoundOn: boolean,
+  soundOn: boolean,
 ): void {
   const playedSetId = useRef<string | null>(null)
   useEffect(() => {
     if (shown === null || playedSetId.current === shown.setId) return
     playedSetId.current = shown.setId
-    if (!gameSoundOn) return
+    if (!soundOn) return
     try {
       tonePlayer.play(shown.bonus === null ? 'points' : 'pointsDoubled')
       if (isRecord) tonePlayer.play('record')
@@ -255,7 +256,7 @@ function useGameSounds(
       // The points and the record show without the sound.
     }
     if (isRecord) vibrate(RECORD_VIBRATION_MS)
-  }, [shown, isRecord, tonePlayer, gameSoundOn])
+  }, [shown, isRecord, tonePlayer, soundOn])
 }
 
 // When the queue empties, every set recorded so far is in the API: the levels it answers replace
@@ -447,12 +448,11 @@ export function WorkoutScreen({
     onFinish()
   }
   const [soundOn, setSoundOn] = useSoundPreference()
-  const [gameSoundOn, setGameSoundOn] = useSoundPreference(GAME_SOUND_KEY)
   const shownPoints = shownPointsOf(state)
   const isRecord =
     shownPoints !== null &&
     recordSetIdsOf(state.session.day.exercises, state.recorded).has(shownPoints.setId)
-  useGameSounds(shownPoints, isRecord, tonePlayer, gameSoundOn)
+  useGameSounds(shownPoints, isRecord, tonePlayer, soundOn)
   const levelsFromApi = useLevelsFromApi(state.recorded.length)
   const levelRows = lastSetLevelsOf(state, levelsFromApi ?? undefined)
   // The text and the full screen come from the levels frozen at the start, so the answer of the
@@ -466,22 +466,6 @@ export function WorkoutScreen({
   const restMsLeft = restMsLeftOf(state, nowMs)
   const restHeld = state.restHoldStartedAtMs !== null
   useReleaseInBackground(restHeld, dispatch)
-  // One switch for the timer and the rest: the preference is the same (heavy-duty:sound).
-  const soundSwitch = (
-    <Button
-      variant="secondary"
-      size="workout"
-      aria-pressed={soundOn}
-      icon={soundOn ? Volume2 : VolumeX}
-      onClick={() => {
-        // Turning the sound on is a tap, so the browser lets the audio play from here.
-        if (!soundOn) tonePlayer.unlock()
-        setSoundOn(!soundOn)
-      }}
-    >
-      Som
-    </Button>
-  )
   const upcoming = upcomingExercise(state)
   useScreenWakeLock(resting || timerOpen)
   const recordedCount = state.recorded.filter(
@@ -517,31 +501,49 @@ export function WorkoutScreen({
   }
   return (
     <main className="mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline)">
-      <div className="mx-auto flex items-center gap-(--space-8)">
-        <MotionButton
-          ref={topControlRef}
-          tapScale={1}
-          aria-label={`Sequência do treino, letra ${day.letter}, exercício ${exerciseNumber} de ${day.exercises.length}`}
-          className="flex min-h-(--target-workout) cursor-pointer select-none items-center gap-(--space-12) rounded-(--radius-capsule) pt-(--space-4) pr-(--space-12) pb-(--space-4) pl-(--space-8) transition-colors duration-(--duration-fast) data-disabled:opacity-45 data-pressed:bg-(--color-fill)"
-          disabled={timerOpen}
-          focusableWhenDisabled
-          onClick={() => dispatch({ type: 'openSheet', sheet: 'sequence' })}
-        >
-          <LetterBadge letter={day.letter} size={30} />
-          <Progress.Root
-            aria-label="Exercícios"
-            getAriaValueText={() => `${exerciseNumber} de ${day.exercises.length}`}
-            max={day.exercises.length}
-            value={exerciseNumber}
-          >
-            <ExerciseBar items={sequence} />
-          </Progress.Root>
-          <List aria-hidden="true" size={18} className="shrink-0 text-(--color-label-secondary)" />
-        </MotionButton>
-        <WorkoutClock
-          startedAtMs={Date.parse(state.session.startedAt)}
-          endedAtMs={finished && state.finish ? Date.parse(state.finish.finishedAt) : null}
+      <div className="flex items-center gap-(--space-8)">
+        {/* One switch for every sound of the workout, fixed at the top left (D111). */}
+        <IconButton
+          size="workout"
+          aria-label="Som"
+          aria-pressed={soundOn}
+          icon={soundOn ? Volume2 : VolumeX}
+          onClick={() => {
+            // Turning the sound on is a tap, so the browser lets the audio play from here.
+            if (!soundOn) tonePlayer.unlock()
+            setSoundOn(!soundOn)
+          }}
         />
+        <div className="flex min-w-0 flex-1 items-center justify-center gap-(--space-8)">
+          <MotionButton
+            ref={topControlRef}
+            tapScale={1}
+            aria-label={`Sequência do treino, letra ${day.letter}, exercício ${exerciseNumber} de ${day.exercises.length}`}
+            className="flex min-h-(--target-workout) min-w-0 cursor-pointer select-none items-center gap-(--space-12) rounded-(--radius-capsule) pt-(--space-4) pr-(--space-12) pb-(--space-4) pl-(--space-8) transition-colors duration-(--duration-fast) data-disabled:opacity-45 data-pressed:bg-(--color-fill)"
+            disabled={timerOpen}
+            focusableWhenDisabled
+            onClick={() => dispatch({ type: 'openSheet', sheet: 'sequence' })}
+          >
+            <LetterBadge letter={day.letter} size={30} />
+            <Progress.Root
+              aria-label="Exercícios"
+              getAriaValueText={() => `${exerciseNumber} de ${day.exercises.length}`}
+              max={day.exercises.length}
+              value={exerciseNumber}
+            >
+              <ExerciseBar items={sequence} />
+            </Progress.Root>
+            <List
+              aria-hidden="true"
+              size={18}
+              className="shrink-0 text-(--color-label-secondary)"
+            />
+          </MotionButton>
+          <WorkoutClock
+            startedAtMs={Date.parse(state.session.startedAt)}
+            endedAtMs={finished && state.finish ? Date.parse(state.finish.finishedAt) : null}
+          />
+        </div>
       </div>
       {resting ? (
         <>
@@ -562,17 +564,14 @@ export function WorkoutScreen({
               />
             ) : null}
             {dots}
-            <div className="flex flex-wrap items-center justify-center gap-(--space-12)">
-              {lastSet ? (
-                <LastSetButton
-                  ref={lastSetButtonRef}
-                  set={lastSet.set}
-                  record={lastSet.record}
-                  onOpen={() => dispatch({ type: 'openSheet', sheet: 'correction' })}
-                />
-              ) : null}
-              {soundSwitch}
-            </div>
+            {lastSet ? (
+              <LastSetButton
+                ref={lastSetButtonRef}
+                set={lastSet.set}
+                record={lastSet.record}
+                onOpen={() => dispatch({ type: 'openSheet', sheet: 'correction' })}
+              />
+            ) : null}
             <LevelPanel rows={levelRows} />
           </div>
         </>
@@ -666,7 +665,6 @@ export function WorkoutScreen({
                 totalSeconds={shownValuesOf(state).seconds as number}
               />
             ) : null}
-            {timerOpen ? soundSwitch : null}
           </div>
         </>
       )}
@@ -729,12 +727,6 @@ export function WorkoutScreen({
         items={sequence}
         finished={finished}
         canSkip={canSkipOf(state)}
-        gameSoundOn={gameSoundOn}
-        onGameSoundChange={(next) => {
-          // Turning the sound on is a tap, so the browser lets the audio play from here.
-          if (next) tonePlayer.unlock()
-          setGameSoundOn(next)
-        }}
         returnFocusRef={topControlRef}
         onClose={() => dispatch({ type: 'closeSheet', nowMs: Date.now() })}
         onPick={(exerciseIndex) => {

@@ -1,6 +1,6 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { GAME_SOUND_KEY, readSoundOn, useSoundPreference, writeSoundOn } from './sound-preference'
+import { readSoundOn, useSoundPreference, writeSoundOn } from './sound-preference'
 
 afterEach(() => {
   localStorage.clear()
@@ -73,18 +73,35 @@ describe('Given a localStorage that throws', () => {
   })
 })
 
-describe('Given the game sound turned off (D60)', () => {
-  describe('When both preferences are read', () => {
-    it('Then only the game sound should be off, under its own key', () => {
-      const { result } = renderHook(() => useSoundPreference(GAME_SOUND_KEY))
+describe('Given a device with the two old preferences (D111)', () => {
+  describe.each([
+    { sound: 'on', game: 'off', expected: false },
+    { sound: 'off', game: 'on', expected: false },
+    { sound: 'on', game: 'on', expected: true },
+  ])(
+    'When the timer sound is $sound, the game sound is $game and the preference is read',
+    ({ sound, game, expected }) => {
+      it(`Then the sound should be ${expected ? 'on' : 'off'}, under the single key`, () => {
+        localStorage.setItem('heavy-duty:sound', sound)
+        localStorage.setItem('heavy-duty:game-sound', game)
 
-      act(() => result.current[1](false))
+        expect({
+          read: readSoundOn(),
+          saved: localStorage.getItem('heavy-duty:sound'),
+          game: localStorage.getItem('heavy-duty:game-sound'),
+        }).toEqual({ read: expected, saved: expected ? 'on' : 'off', game: null })
+      })
+    },
+  )
 
-      expect({
-        game: readSoundOn(GAME_SOUND_KEY),
-        timer: readSoundOn(),
-        saved: localStorage.getItem('heavy-duty:game-sound'),
-      }).toEqual({ game: false, timer: true, saved: 'off' })
+  describe('When only the game sound was saved, off', () => {
+    it('Then the sound should be off', () => {
+      localStorage.setItem('heavy-duty:game-sound', 'off')
+
+      expect({ read: readSoundOn(), game: localStorage.getItem('heavy-duty:game-sound') }).toEqual({
+        read: false,
+        game: null,
+      })
     })
   })
 })

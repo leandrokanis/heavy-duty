@@ -8,7 +8,8 @@ export type ExerciseBarProps = {
 }
 
 const ROOT_CLASS = {
-  compact: 'flex w-[132px] shrink-0 gap-(--space-4)',
+  // Shrinks on a narrow screen, so the control fits beside the sound switch (D111).
+  compact: 'flex w-[132px] min-w-0 gap-(--space-4)',
   full: 'flex w-full gap-(--space-4)',
 } as const
 
