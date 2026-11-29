@@ -8,10 +8,11 @@ O protótipo é a referência visual do app: layout, cor, tipografia, animação
 |---|---|---|---|
 | v1 | 2026-11-21 | `v1/` | Fluxo da academia (treino do dia, série, descanso, sequência, exercício por tempo, confirmações de início e fim), gamificação (pontos, níveis por grupo muscular, faixas, medalhas, aviso de queda, mapa do corpo com 11 grupos), avisos por e-mail e notas de design ao lado de cada tela |
 | v2 | 2026-11-23 | `v2/` | Histórico no celular (F20, US-F20-01): entrada pelo treino do dia, lista dos treinos feitos e detalhe só de leitura. As outras telas continuam na v1 |
+| v3 | 2026-11-29 | `v3/` | Mapa do corpo (F08, US-F08-01) com a figura redesenhada: figura masculina plana, de frente e de costas, com uma placa por músculo e uma região por grupo muscular. Traz o mapa no celular, a figura nos quatro estados e a associação das placas a cada grupo. Substitui a figura do mapa da v1; as outras telas continuam na v1 e na v2 |
 
 ## Como abrir
 
-Abra `v1/index.html` ou `v2/index.html` no navegador. A tela do celular fica no centro, com as notas de design e os controles de simulação ao lado. A v2 tem só as telas do histórico no celular; para as outras telas, a v1 continua a referência.
+Abra `v1/index.html`, `v2/index.html` ou `v3/index.html` no navegador. A tela do celular fica no centro, com as notas de design e os controles de simulação ao lado. A v2 tem só as telas do histórico no celular, e a v3, só o mapa do corpo; para as outras telas, a v1 continua a referência.
 
 ## Como o protótipo se relaciona com os outros documentos
 
