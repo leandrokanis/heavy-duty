@@ -1,7 +1,7 @@
 export type LetterBadgeProps = {
   letter: string
   size: 44 | 30
-  // The letter suggested for today: the inner ring in the label colour, as the current set.
+  // The letter suggested for today: filled with the accent, as the prominent choice (D113).
   suggested?: boolean
 }
 
@@ -15,7 +15,7 @@ export function LetterBadge({ letter, size, suggested = false }: LetterBadgeProp
   return (
     <span
       data-suggested={suggested ? '' : undefined}
-      className={`inline-flex shrink-0 items-center justify-center rounded-(--radius-circle) bg-(--color-fill) font-(--font-weight-bold) text-(--color-label) leading-none data-[suggested]:bg-(--color-background-grouped) data-[suggested]:shadow-[inset_0_0_0_3px_var(--color-label)] ${SIZE_CLASS[size]}`}
+      className={`inline-flex shrink-0 items-center justify-center rounded-(--radius-circle) bg-(--color-fill) font-(--font-weight-bold) text-(--color-label) leading-none data-[suggested]:bg-(--color-accent) data-[suggested]:text-(--color-on-accent) ${SIZE_CLASS[size]}`}
     >
       {letter}
     </span>

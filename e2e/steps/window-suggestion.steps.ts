@@ -1,4 +1,4 @@
-import { expect } from '@playwright/test'
+import { expect, type Page } from '@playwright/test'
 import { createBdd, type DataTable } from 'playwright-bdd'
 import { postPlannedExercise } from './catalog-api.js'
 import { test } from './group-window-fixtures.js'
@@ -6,7 +6,7 @@ import { programIdOf } from './program-fixtures.js'
 import { addDay, createProgram, toExerciseSlug, toLoadG, toTarget } from './program-helpers.js'
 import { recordWorkout } from './workout-fixtures.js'
 
-const { Given } = createBdd(test)
+const { Given, Then } = createBdd(test)
 
 const HOUR_MS = 60 * 60 * 1000
 
@@ -57,5 +57,40 @@ Given(
       sets,
       new Date(Date.now() - hours * HOUR_MS).toISOString(),
     )
+  },
+)
+
+// The colour a CSS token resolves to on the page, in the theme in use.
+async function tokenColor(page: Page, token: string): Promise<string> {
+  return page.evaluate((name) => {
+    const probe = document.createElement('span')
+    probe.style.color = `var(${name})`
+    document.body.append(probe)
+    const color = getComputedStyle(probe).color
+    probe.remove()
+    return color
+  }, token)
+}
+
+// The letter circle is the first text of each row; the suggested one is filled with the accent.
+Then(
+  'only the day {string} should show the colour of the suggested day',
+  async ({ page }, letter: string) => {
+    const accent = await tokenColor(page, '--color-accent')
+    const rows = page.getByRole('main').getByRole('listitem').getByRole('button')
+    const circles = await rows.evaluateAll((buttons) =>
+      buttons.map((button) => {
+        const circle = button.firstElementChild as HTMLElement
+        return { letter: circle.textContent, background: getComputedStyle(circle).backgroundColor }
+      }),
+    )
+    const label = page
+      .getByRole('button', { name: /Sugerida/ })
+      .getByText('Sugerida', { exact: true })
+
+    expect(
+      circles.filter(({ background }) => background === accent).map((row) => row.letter),
+    ).toEqual([letter])
+    await expect(label).toHaveCSS('color', accent)
   },
 )

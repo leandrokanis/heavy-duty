@@ -50,7 +50,7 @@ export function LetterList({ days, suggestedLetter, onSelect, windows, nowMs }: 
                 <WindowBadgeList badges={badges} />
               </span>
               {suggested ? (
-                <span className="rounded-(--radius-capsule) bg-(--color-fill) px-(--space-12) py-(--space-4) font-(--font-weight-semibold) text-(length:--font-size-footnote)">
+                <span className="rounded-(--radius-capsule) bg-(--color-accent-soft) px-(--space-12) py-(--space-4) font-(--font-weight-semibold) text-(--color-accent) text-(length:--font-size-footnote)">
                   Sugerida
                 </span>
               ) : null}

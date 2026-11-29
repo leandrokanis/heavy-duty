@@ -233,7 +233,7 @@ O HIG não especifica botão de ação central sobre a barra de abas. Se o app a
 
 | Papel | Token | Uso |
 |---|---|---|
-| Destaque | `--color-accent` | Só elemento interativo: botão proeminente, aba ativa, link |
+| Destaque | `--color-accent` | Só elemento interativo: botão proeminente, aba ativa, link e a letra sugerida no treino do dia, que é a escolha proeminente da lista (D113) |
 | Texto | `--color-label`, `--color-label-secondary` | Texto principal e secundário |
 | Fundo | `--color-background`, `--color-background-grouped` | Camada de conteúdo |
 | Separador | `--color-separator` | Divisores e bordas de grupo |
@@ -439,7 +439,7 @@ Na coluna "Contraste alto", "igual" mantém o valor do tema. Dois valores entre 
 | `--color-fill-strong` | `rgba(118,124,140,.28)` | `rgba(140,148,166,.30)` | `#596173` `#9EA6B6` | Trilho de progresso, puxador e estado pressionado | Protótipo v1, `--fill-strong`; contraste alto do Projeto |
 | `--color-accent` | `#2F55E4` | `#7B96FF` | igual | Só elemento interativo (Seção 11.1) | Protótipo v1, `--accent` |
 | `--color-on-accent` | `#FFFFFF` | `#0A0F22` | igual | Texto e ícone sobre a cor de destaque | Protótipo v1, `--accent-fg` |
-| `--color-accent-soft` | `rgba(47,85,228,.12)` | `rgba(123,150,255,.16)` | igual | Fundo do valor da roda durante o arrasto | Protótipo v1, `--accent-soft` |
+| `--color-accent-soft` | `rgba(47,85,228,.12)` | `rgba(123,150,255,.16)` | igual | Fundo do valor da roda durante o arrasto e do rótulo "Sugerida" | Protótipo v1, `--accent-soft` |
 | `--color-success` | `#1E8A4C` | `#41C47F` | igual | Ícone de série registrada e de envio concluído e marca do treino concluído | Protótipo v1, `--success` |
 | `--color-success-soft` | `rgba(30,138,76,.16)` | `rgba(65,196,127,.16)` | igual | Fundo do círculo de treino concluído | Protótipo v1, `.ok-bg` |
 | `--color-warning` | `#A86200` | `#F0A63A` | igual | Ícone da pílula de envio pendente, anel e tempo do cronômetro nos últimos 3 s | Protótipo v1, `--warning` |
@@ -473,6 +473,7 @@ Regras de uso da cor, além das da Seção 11.1:
 - Sucesso e atenção marcam só ícone e indicador. Texto normal usa `--color-label` (Seção 11.3). A exceção é o tempo do cronômetro nos últimos 3 s, em `--color-warning`: é texto grande (4 rem, peso 700) e mede 4,29:1 no tema claro, acima do mínimo de 3:1 do texto grande.
 - O selo de janela marca o estado com o indicador em `--color-window-*` e com o texto em `--color-label`, porque `--color-window-rest` mede menos de 3:1 sobre o fundo claro. O esfriando tem hachura além da cor (Seção 11.1).
 - No treino do dia, cada grupo da letra mostra o nome e só o ícone do estado da janela, sem horário nem nível (D109): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-label-secondary` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando), com 14 px. A forma do ícone separa os estados sem depender da cor, e o descansando usa o texto secundário porque o ícone é o único sinal visual e precisa de 3:1. O nome acessível do grupo traz o estado (", em janela", ", descansando", ", esfriando").
+- A letra sugerida no treino do dia tem o círculo em `--color-accent`, com a letra em `--color-on-accent` (5,93:1 no tema claro e 6,93:1 no escuro), e o rótulo "Sugerida" em `--color-accent` sobre `--color-accent-soft` (4,99:1 e 4,89:1). As outras letras ficam com o círculo em `--color-fill`. O rótulo "Sugerida" continua, para o destaque não depender só da cor (D113, US-F12-01).
 - O texto sobre vidro usa só `--color-label`. O texto secundário sobre vidro mede 3,20:1 no tema claro e 2,49:1 no escuro, abaixo do mínimo.
 - O texto de erro sobre `--color-fill` mede 4,30:1 no tema claro, abaixo de 4,5:1. A ação destrutiva da folha usa texto `--color-danger` sobre `--color-background-elevated`, com 5,33:1 no tema claro e 6,24:1 no escuro (EN-S1-03).
 
