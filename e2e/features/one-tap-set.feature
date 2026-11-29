@@ -24,6 +24,14 @@ Feature: Mark the set as done with one tap
     And the rest should show "1:29" one second later
     And the "Próximo" button should be at least 56 px tall in the lower half of the screen
 
+  @BUG-72
+  Scenario: "Próximo" spans the width of the screen
+    Given the athlete started the day "A" at "2026-11-21T18:30:00.000Z"
+    Then the "Próximo" button should span the width of the screen
+    When the athlete taps "Próximo" at "2026-11-21T18:31:05.000Z"
+    Then the rest should show "1:30"
+    And the "Próximo" button should span the width of the screen
+
   Scenario: accidental double tap
     Given the athlete started the day "A" at "2026-11-21T18:30:00.000Z"
     When the athlete taps "Próximo" twice in a row
