@@ -55,6 +55,29 @@ Then(
   },
 )
 
+const FRONT_GROUPS = ['chest', 'shoulders', 'biceps', 'triceps', 'abs', 'quadriceps', 'calves']
+const BACK_GROUPS = ['back', 'lower-back', 'shoulders', 'triceps', 'glutes', 'hamstrings', 'calves']
+
+Then(
+  'the figure should draw the front and the back with one region for each of the 11 groups',
+  async ({ page }) => {
+    const ids = await page
+      .locator('svg [data-group]')
+      .evaluateAll((regions) => regions.map((region) => region.id))
+    const slugs = await page
+      .locator('svg [data-group]')
+      .evaluateAll((regions) => [...new Set(regions.map((region) => region.dataset.group))])
+
+    expect(ids).toEqual(
+      expect.arrayContaining([
+        ...FRONT_GROUPS.map((slug) => `body-front-${slug}`),
+        ...BACK_GROUPS.map((slug) => `body-back-${slug}`),
+      ]),
+    )
+    expect(slugs).toHaveLength(11)
+  },
+)
+
 Then('every part of {string} on the figure should be hatched', async ({ page }, slug: string) => {
   const fills = await figurePart(page, slug).evaluateAll((parts) =>
     parts.map((part) => part.getAttribute('fill') ?? ''),

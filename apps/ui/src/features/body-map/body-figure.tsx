@@ -1,82 +1,59 @@
 import { type MouseEvent, useId } from 'react'
+import { FIGURE, type FigureView, NEUTRAL_MUSCLES } from './body-figure-paths'
 import { type BodyMapGroup, type FigureState, figureStateOf } from './body-map'
 
-type Shape =
-  | { kind: 'rect'; x: number; y: number; width: number; height: number; rx: number }
-  | { kind: 'ellipse'; cx: number; cy: number; rx: number; ry: number }
-  | { kind: 'circle'; cx: number; cy: number; r: number }
+const FIGURE_WIDTH = 200
+const VIEW_OFFSET: Record<FigureView, number> = { front: 4, back: 216 }
+const VIEWS: FigureView[] = ['front', 'back']
 
-// A group of the catalog, or null for a part with no group (head, neck, forearms, front hips and shins).
-type Part = { group: string | null; shape: Shape }
-
-const rect = (x: number, y: number, width: number, height: number, rx: number): Shape => ({
-  kind: 'rect',
-  x,
-  y,
-  width,
-  height,
-  rx,
-})
-
-// The figure of prototype v1 (viewBox 300 × 330), drawn around the centre x of each side.
-function partsOf(x: number, back: boolean): Part[] {
-  const side = (group: string | null, shape: Shape): Part => ({ group, shape })
-  const torso: Part[] = back
-    ? [
-        side('back', rect(x - 23, 54, 46, 58, 16)),
-        side('lower-back', rect(x - 19, 115, 38, 39, 12)),
-      ]
-    : [side('chest', rect(x - 21, 54, 42, 40, 14)), side('abs', rect(x - 18, 98, 36, 56, 12))]
-  const arm = back ? 'triceps' : 'biceps'
-  const thigh = back ? 'hamstrings' : 'quadriceps'
-  const thighY = back ? 189 : 184
-  const thighHeight = back ? 52 : 57
-  return [
-    side(null, { kind: 'circle', cx: x, cy: 26, r: 16 }),
-    side(null, rect(x - 7, 41, 14, 10, 4)),
-    side('shoulders', { kind: 'ellipse', cx: x - 30, cy: 64, rx: 15, ry: 12 }),
-    side('shoulders', { kind: 'ellipse', cx: x + 30, cy: 64, rx: 15, ry: 12 }),
-    ...torso,
-    side(arm, rect(x - 51, 78, 16, 50, 8)),
-    side(arm, rect(x + 35, 78, 16, 50, 8)),
-    side(null, rect(x - 55, 132, 14, 48, 7)),
-    side(null, rect(x + 41, 132, 14, 48, 7)),
-    back
-      ? side('glutes', rect(x - 21, 157, 42, 28, 12))
-      : side(null, rect(x - 18, 158, 36, 22, 10)),
-    side(thigh, rect(x - 19, thighY, 18, thighHeight, 9)),
-    side(thigh, rect(x + 1, thighY, 18, thighHeight, 9)),
-    side(back ? 'calves' : null, rect(x - 18, 245, 16, 51, 8)),
-    side(back ? 'calves' : null, rect(x + 2, 245, 16, 51, 8)),
-  ]
+function mirrored(d: string): string {
+  let command = ''
+  let index = 0
+  return d
+    .trim()
+    .split(/[\s,]+/)
+    .map((token) => {
+      if (/^[A-Za-z]$/.test(token)) {
+        command = token
+        index = 0
+        return token
+      }
+      const value = Number(token)
+      const isX = command !== 'Z' && index % 2 === 0
+      index += 1
+      return isX ? String(FIGURE_WIDTH - value) : token
+    })
+    .join(' ')
 }
 
-const FRONT_X = 75
-const BACK_X = 225
-const PARTS: Part[] = [...partsOf(FRONT_X, false), ...partsOf(BACK_X, true)]
+type Region = { key: string; paths: string[] }
+
+// Both halves of each part, gathered by region in the order the prototype draws them.
+function regionsOf(view: FigureView): Region[] {
+  const regions = new Map<string, string[]>()
+  for (const { key, d } of FIGURE[view].parts) {
+    regions.set(key, [...(regions.get(key) ?? []), d, mirrored(d)])
+  }
+  return [...regions].map(([key, paths]) => ({ key, paths }))
+}
+
+const BASE: Record<FigureView, string[]> = {
+  front: FIGURE.front.base.flatMap(({ d, centred }) => (centred ? [d] : [d, mirrored(d)])),
+  back: FIGURE.back.base.flatMap(({ d, centred }) => (centred ? [d] : [d, mirrored(d)])),
+}
+const REGIONS: Record<FigureView, Region[]> = { front: regionsOf('front'), back: regionsOf('back') }
 
 const FLAT_FILL: Record<Exclude<FigureState, 'cooling'>, string> = {
   open: 'var(--color-window-open)',
   resting: 'var(--color-window-rest)',
-  neutral: 'var(--color-fill-strong)',
+  neutral: 'var(--color-body-plate)',
 }
 
-function ShapeOf({ shape, ...props }: { shape: Shape } & Record<string, unknown>) {
-  if (shape.kind === 'circle') return <circle cx={shape.cx} cy={shape.cy} r={shape.r} {...props} />
-  if (shape.kind === 'ellipse') {
-    return <ellipse cx={shape.cx} cy={shape.cy} rx={shape.rx} ry={shape.ry} {...props} />
-  }
-  return (
-    <rect
-      x={shape.x}
-      y={shape.y}
-      width={shape.width}
-      height={shape.height}
-      rx={shape.rx}
-      {...props}
-    />
-  )
-}
+const PLATE_STROKE = {
+  stroke: 'var(--color-body-base)',
+  strokeWidth: 2.2,
+  strokeLinejoin: 'round',
+} as const
 
 export type BodyFigureProps = {
   groups: BodyMapGroup[]
@@ -92,10 +69,11 @@ export function BodyFigure({
   groups,
   selectedSlug,
   onSelect,
-  className = 'max-h-[290px]',
+  className = 'max-h-[420px]',
 }: BodyFigureProps) {
   const hatchId = useId()
-  const stateOf = (slug: string): FigureState => {
+  const stateOf = (slug: string): FigureState | null => {
+    if (NEUTRAL_MUSCLES.has(slug)) return null
     const group = groups.find((listed) => listed.slug === slug)
     return group ? figureStateOf(group) : 'neutral'
   }
@@ -103,9 +81,11 @@ export function BodyFigure({
     const slug = (event.target as Element).closest('[data-group]')?.getAttribute('data-group')
     if (slug) onSelect?.(slug)
   }
+  // Only the figure of the map carries the ids, so a page with snapshots keeps them unique.
+  const withIds = onSelect !== undefined
   return (
     <svg
-      viewBox="0 0 300 330"
+      viewBox="0 0 420 464"
       aria-hidden="true"
       className={`block h-auto w-full ${className}`}
       onClick={onSelect ? select : undefined}
@@ -113,57 +93,82 @@ export function BodyFigure({
       <defs>
         <pattern
           id={hatchId}
-          width="7"
-          height="7"
+          width="6"
+          height="6"
           patternUnits="userSpaceOnUse"
           patternTransform="rotate(45)"
         >
-          <rect width="7" height="7" fill="var(--color-window-cooling)" opacity="0.35" />
-          <line x1="0" y1="0" x2="0" y2="7" stroke="var(--color-window-cooling)" strokeWidth="3" />
+          <rect
+            width="6"
+            height="6"
+            fill="color-mix(in srgb, var(--color-window-cooling) 38%, var(--color-body-base))"
+          />
+          <line
+            x1="0"
+            y1="0"
+            x2="0"
+            y2="6"
+            stroke="var(--color-window-cooling)"
+            strokeWidth="2.6"
+          />
         </pattern>
       </defs>
-      {PARTS.map(({ group, shape }, index) => {
-        if (group === null) {
-          // biome-ignore lint/suspicious/noArrayIndexKey: the parts are a fixed drawing.
-          return <ShapeOf key={index} shape={shape} fill="var(--color-fill-strong)" />
-        }
-        const state = stateOf(group)
-        const selected = group === selectedSlug
+      {VIEWS.map((view) => {
+        const regions = [...REGIONS[view]].sort(
+          (a, b) => Number(a.key === selectedSlug) - Number(b.key === selectedSlug),
+        )
         return (
-          <ShapeOf
-            // biome-ignore lint/suspicious/noArrayIndexKey: the parts are a fixed drawing.
-            key={index}
-            shape={shape}
-            data-group={group}
-            data-state={state}
-            data-selected={selected ? '' : undefined}
-            fill={state === 'cooling' ? `url(#${hatchId})` : FLAT_FILL[state]}
-            stroke={selected ? 'var(--color-label)' : 'var(--color-background-grouped)'}
-            strokeWidth={selected ? 3 : 2}
-            className={onSelect ? 'cursor-pointer' : undefined}
-          />
+          <g key={view} transform={`translate(${VIEW_OFFSET[view]} 0)`}>
+            <g fill="var(--color-body-base)" {...PLATE_STROKE}>
+              {BASE[view].map((d) => (
+                <path key={d} d={d} />
+              ))}
+            </g>
+            {regions.map(({ key, paths }) => {
+              const id = withIds ? `body-${view}-${key}` : undefined
+              const state = stateOf(key)
+              const drawn = paths.map((d) => <path key={d} d={d} />)
+              if (state === null) {
+                return (
+                  <g key={key} id={id} data-muscle={key} fill={FLAT_FILL.neutral} {...PLATE_STROKE}>
+                    {drawn}
+                  </g>
+                )
+              }
+              const selected = key === selectedSlug
+              return (
+                <g
+                  key={key}
+                  id={id}
+                  data-group={key}
+                  data-state={state}
+                  data-selected={selected ? '' : undefined}
+                  fill={state === 'cooling' ? `url(#${hatchId})` : FLAT_FILL[state]}
+                  {...PLATE_STROKE}
+                  stroke={selected ? 'var(--color-label)' : PLATE_STROKE.stroke}
+                  strokeWidth={selected ? 2.6 : PLATE_STROKE.strokeWidth}
+                  className={onSelect ? 'cursor-pointer' : undefined}
+                >
+                  {drawn}
+                </g>
+              )
+            })}
+          </g>
         )
       })}
-      <text
-        x={FRONT_X}
-        y="320"
-        textAnchor="middle"
-        fill="var(--color-label-secondary)"
-        fontSize="12"
-        fontWeight="600"
-      >
-        Frente
-      </text>
-      <text
-        x={BACK_X}
-        y="320"
-        textAnchor="middle"
-        fill="var(--color-label-secondary)"
-        fontSize="12"
-        fontWeight="600"
-      >
-        Costas
-      </text>
+      {VIEWS.map((view) => (
+        <text
+          key={view}
+          x={VIEW_OFFSET[view] + FIGURE_WIDTH / 2}
+          y="459"
+          textAnchor="middle"
+          fill="var(--color-label-secondary)"
+          fontSize="13"
+          fontWeight="600"
+        >
+          {view === 'front' ? 'Frente' : 'Costas'}
+        </text>
+      ))}
     </svg>
   )
 }
