@@ -54,6 +54,31 @@ Then('{string} should rise from {string}', async ({ page }, points: string, _but
   await expect(pointsOf(page, points)).not.toContainText('×2')
 })
 
+// A frame wider than the screen lets the phone zoom the page out, which moves every fixed sheet
+// until the next touch, so each frame of the rise is checked, not only the last one.
+Then(
+  '{string} should rise from {string} within the width of the screen',
+  async ({ page }, points: string, _button: string) => {
+    const frames = await pointsOf(page, points).evaluate((element) => {
+      const animations = element.getAnimations()
+      for (const animation of animations) animation.pause()
+      const widthPx = document.documentElement.clientWidth
+      const inside = Array.from({ length: 21 }, (_, step) => {
+        for (const animation of animations) {
+          const { duration } = animation.effect?.getComputedTiming() ?? {}
+          animation.currentTime = (Number(duration) * step) / 20
+        }
+        const box = element.getBoundingClientRect()
+        return box.left >= 0 && box.right <= widthPx
+      })
+      for (const animation of animations) animation.finish()
+      return inside
+    })
+    expect(frames).not.toContain(false)
+    await expectAboveNext(page, points)
+  },
+)
+
 Then(
   '{string} should rise from {string} with the mark {string}',
   async ({ page }, points: string, _button: string, mark: string) => {
