@@ -12,7 +12,7 @@
   --fill:rgba(118,124,140,.14); --fill-strong:rgba(118,124,140,.28);
   --accent:#2F55E4; --accent-fg:#FFFFFF; --accent-soft:rgba(47,85,228,.12);
   --app-bg:#F2F3F7; --app-card:#FFFFFF; --frame:#1A1D24;
-  --win-open:#0A8EA0; --win-rest:#AEB4C0; --win-cool:#6576A0;
+  --win-open:#0A8EA0; --win-rest:#D8453B; --win-cool:#6576A0;
   --body-base:#8A91A1; --body-plate:#DFE2E8;
   --glass-fill:rgba(252,252,254,.74); --glass-line:rgba(255,255,255,.7);
   --shadow:0 10px 30px rgba(20,24,40,.14);
@@ -22,7 +22,7 @@
   --fill:rgba(140,148,166,.16); --fill-strong:rgba(140,148,166,.30);
   --accent:#7B96FF; --accent-fg:#0A0F22; --accent-soft:rgba(123,150,255,.16);
   --app-bg:#06070A; --app-card:#171A22; --frame:#2A2E37;
-  --win-open:#2BC4D8; --win-rest:#545C6B; --win-cool:#8E9CC2;
+  --win-open:#2BC4D8; --win-rest:#EE5E54; --win-cool:#8E9CC2;
   --body-base:#2A2F3A; --body-plate:#404654;
   --glass-fill:rgba(34,37,46,.72); --glass-line:rgba(255,255,255,.10);
   --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark;
@@ -32,7 +32,7 @@
   --fill:rgba(140,148,166,.16); --fill-strong:rgba(140,148,166,.30);
   --accent:#7B96FF; --accent-fg:#0A0F22; --accent-soft:rgba(123,150,255,.16);
   --app-bg:#06070A; --app-card:#171A22; --frame:#2A2E37;
-  --win-open:#2BC4D8; --win-rest:#545C6B; --win-cool:#8E9CC2;
+  --win-open:#2BC4D8; --win-rest:#EE5E54; --win-cool:#8E9CC2;
   --body-base:#2A2F3A; --body-plate:#404654;
   --glass-fill:rgba(34,37,46,.72); --glass-line:rgba(255,255,255,.10);
   --shadow:0 10px 30px rgba(0,0,0,.5); color-scheme:dark;
@@ -316,6 +316,7 @@ const SCREENS=[
     'Panturrilhas está fora do programa de exemplo: fica na cor das placas neutras e não entra no nível geral (D29).']},
   {id:'estados',kind:'board',title:'Figura e estados',refs:'US-F08-01 · DESIGN.md 11.1 · 18.1',notes:[
     'Em janela usa --color-window-open, descansando usa --color-window-rest e esfriando usa --color-window-cooling com hachura, para o estado não depender só da cor.',
+    'Descansando passa a vermelho (#D8453B no tema claro, #EE5E54 no escuro), a pedido do PO, no lugar do cinza do DESIGN.md. O novo valor de --color-window-rest entra na Seção 18.1 do DESIGN.md quando a figura for para o app, e muda também o selo de janela do treino do dia. O vermelho fica perto de --color-danger, reservado para erro e ação destrutiva.',
     'Fora do programa, e grupo sem janela, usam a cor das placas neutras, como os músculos fora do catálogo.',
     'A base (contorno, cabeça, mãos e pés) e as placas neutras usam duas cores novas, só do protótipo: --body-base e --body-plate. Elas entram na Seção 18 do DESIGN.md antes de virar código.',
     'Use a chave Tema escuro na simulação para conferir os dois temas.']},
