@@ -17,10 +17,9 @@ function capitalized(name: string): string {
 }
 
 // Each state has a shape of its own, as the colour cannot be its only sign (DESIGN.md, Section 11.1).
-// Resting is drawn in the secondary label: the window-rest colour measures under 3:1 on light.
 const STATE_ICON: Record<WindowBadgeState, { icon: LucideIcon; color: string; text: string }> = {
   open: { icon: Sun, color: 'text-(--color-window-open)', text: 'em janela' },
-  resting: { icon: Hourglass, color: 'text-(--color-label-secondary)', text: 'descansando' },
+  resting: { icon: Hourglass, color: 'text-(--color-window-rest)', text: 'descansando' },
   cooling: { icon: Snowflake, color: 'text-(--color-window-cooling)', text: 'esfriando' },
 }
 

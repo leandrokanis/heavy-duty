@@ -10,7 +10,7 @@ export function capitalized(name: string): string {
 const INDICATOR_COLOR = {
   open: 'var(--color-window-open)',
   resting: 'var(--color-window-rest)',
-  neutral: 'var(--color-fill-strong)',
+  neutral: 'var(--color-body-plate)',
 } as const
 
 // The colour of the figure, beside the text of the state; the cooling one is hatched (DESIGN.md 18.1).
@@ -21,7 +21,10 @@ export function StateIndicator({ group }: { group: BodyMapGroup }) {
       aria-hidden="true"
       data-hatched={state === 'cooling' ? '' : undefined}
       className="size-[10px] shrink-0 rounded-(--radius-circle)"
-      style={{ background: state === 'cooling' ? HATCH : INDICATOR_COLOR[state] }}
+      style={{
+        background: state === 'cooling' ? HATCH : INDICATOR_COLOR[state],
+        boxShadow: state === 'neutral' ? 'inset 0 0 0 1.5px var(--color-body-base)' : undefined,
+      }}
     />
   )
 }
