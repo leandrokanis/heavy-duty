@@ -251,12 +251,10 @@ function TodayContent({
   return (
     <div className="flex flex-col gap-(--space-16)">
       <GameStrip
-        overallLevel={overallLevelViewOf(today, levels, windows, nowMs)}
+        overallLevel={overallLevelViewOf(today, levels)}
         week={countOfThisWeek(week, nowMs)}
         streak={shownStreakOf(period)}
         weekPoints={weekPointsOf(period, nowMs)}
-        nowMs={nowMs}
-        onSelectDay={onSelect}
       />
       <LetterList
         days={today.days}

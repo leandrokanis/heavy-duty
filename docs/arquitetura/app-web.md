@@ -14,7 +14,7 @@
 - Funcionar sem sinal no fluxo da academia, com a fila do armazenamento local (NFR06).
 - Instalar como PWA, com manifesto e service worker (NFR05).
 - Mostrar o jogo: janelas, níveis, mapa do corpo, período, medalhas e ranking (ondas 5 a 7). O cálculo é da API (ADR-010). Pontos, barra de nível e recorde aparecem provisórios durante o treino, calculados no aparelho com as regras do pacote `@heavy-duty/game`, e o valor da API os substitui quando a fila de envio esvazia (ADR-034). Na onda 7b, os pontos do treino e a posição no ranking pessoal também aparecem provisórios no treino concluído (ADR-034, adendo da onda 7b), e a medalha nova aparece só quando a fila esvazia, sem provisório (ADR-040).
-- Calcular no treino do dia a sugestão da letra pelas janelas e o nível geral com o grupo que limita, como valor final, com as regras do pacote `@heavy-duty/game`, as cópias da API e o relógio do aparelho (ADR-034, adendo da onda 6b).
+- Calcular no treino do dia a sugestão da letra pelas janelas e o nível geral, como valor final, com as regras do pacote `@heavy-duty/game`, as cópias da API e o relógio do aparelho (ADR-034, adendo da onda 6b).
 - Ativar os avisos no app instalado e mostrar, pelo service worker, o aviso que chega por Web Push (onda 7a, ADR-035).
 - Oferecer as telas de administração no Mac, depois do MVP (D22).
 
@@ -246,10 +246,10 @@ A US-F10-04 acrescenta a memória muscular: o grupo abaixo do melhor nível rend
 
 ## Nível geral e faixa de jogo
 
-A US-F10-05 acrescenta o nível geral, calculado no aparelho como valor final (ADR-034, adendo da onda 6b; D29, D67, D68, D78):
+A US-F10-05 acrescenta o nível geral, calculado no aparelho como valor final (ADR-034, adendo da onda 6b; D29, D67, D78). A D112 tira do cartão o grupo que limita e o atalho da D68:
 
-1. `overallLevelViewOf` (`features/workout/overall-level.ts`) junta a cópia do treino do dia, os níveis e as janelas: `overallLevelOf` do pacote dá o menor nível entre os grupos principais das letras do programa ativo, com o grupo que limita (empate pelo menor saldo na barra, depois pela ordem do catálogo); o estado da janela do grupo sai de `windowBadgesOf`, pelo relógio do aparelho; e `letterForGroupOf` dá a letra com mais séries planejadas do grupo, com empate pela ordem do programa.
-2. `GameStrip` mostra no topo do treino do dia o `OverallLevelButton`. Com o grupo em janela, esfriando ou sem janela, o toque abre a `StartSheet` da letra (D25). Com o grupo descansando, o toque mostra "<Grupo> abre <quando>" numa linha `role="status"`, sem folha.
+1. `overallLevelViewOf` (`features/workout/overall-level.ts`) junta a cópia do treino do dia e os níveis: `overallLevelOf` do pacote dá o menor nível entre os grupos principais das letras do programa ativo, e `tierOf`, a faixa do selo. A `letterForGroupOf` do pacote continua, para o aviso de queda da API (D84).
+2. `GameStrip` mostra no topo do treino do dia o `OverallLevelItem`, só de leitura: o selo com o número e a legenda "nível geral", com `role="img"` e o nome "Nível geral N de 20". O toque não faz nada.
 3. Sem níveis conhecidos, a faixa não aparece. Sem sinal, o cálculo usa as cópias do aparelho; a API não devolve o nível geral.
 
 ## Meta semanal na faixa de jogo

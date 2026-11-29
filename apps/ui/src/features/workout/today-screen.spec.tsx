@@ -998,30 +998,32 @@ describe('Given the program trains chest at level 2 and abs at level 3 (US-F10-0
       tier: 'bronze',
     })),
   }
-  const overallLevel = () => screen.findByRole('button', { name: /^Nível geral/ })
+  const overallLevel = () => screen.findByRole('img', { name: /^Nível geral/ })
 
   describe('When the athlete opens the app', () => {
-    it('Then the game strip should show overall level 2, limited by chest, not by calves out of the program', async () => {
+    it('Then the game strip should show only the medal of overall level 2, with no group (D112)', async () => {
       levelsAnswer = () => json(200, levelsBody)
       stubFetch(json(200, todayBody()))
 
       renderToday()
 
-      const button = await overallLevel()
+      const item = await overallLevel()
       expect({
-        name: button.getAttribute('aria-label'),
-        strip: button.closest('section')?.getAttribute('aria-label'),
-        text: button.textContent,
+        name: item.getAttribute('aria-label'),
+        strip: item.closest('section')?.getAttribute('aria-label'),
+        text: item.textContent,
+        tier: item.querySelector('[data-tier]')?.getAttribute('data-tier'),
       }).toEqual({
-        name: 'Nível geral 2 de 20, limitado por peito. Treinar a letra A',
+        name: 'Nível geral 2 de 20',
         strip: 'Faixa de jogo',
-        text: '2nível geralPeito',
+        text: '2nível geral',
+        tier: 'bronze',
       })
     })
   })
 
-  describe('When chest is open and the athlete taps the overall level', () => {
-    it('Then the sheet to start letter A should open', async () => {
+  describe('When the athlete taps the overall level', () => {
+    it('Then nothing should happen: no button, no sheet and no line (D112)', async () => {
       vi.useFakeTimers({ toFake: ['Date'], now: WINDOWS_NOW_MS })
       levelsAnswer = () => json(200, levelsBody)
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 3_600_000))
@@ -1030,39 +1032,11 @@ describe('Given the program trains chest at level 2 and abs at level 3 (US-F10-0
 
       fireEvent.click(await overallLevel())
 
-      expect(
-        within(await screen.findByRole('dialog')).getByRole('button', { name: 'Começar' }),
-      ).toBeTruthy()
-    })
-  })
-
-  describe('When chest is resting and the athlete taps the overall level', () => {
-    it('Then the opening of chest should show in a line, with no sheet', async () => {
-      vi.useFakeTimers({ toFake: ['Date'], now: WINDOWS_NOW_MS })
-      levelsAnswer = () => json(200, levelsBody)
-      windowsAnswer = () =>
-        json(200, {
-          now: new Date(WINDOWS_NOW_MS).toISOString(),
-          groups: [
-            {
-              muscleGroup: { slug: 'chest', name: 'peito' },
-              state: 'resting',
-              lastTrainedAt: new Date(WINDOWS_NOW_MS - 3_600_000).toISOString(),
-              opensAt: new Date(WINDOWS_NOW_MS + 6 * 3_600_000).toISOString(),
-              closesAt: new Date(WINDOWS_NOW_MS + 120 * 3_600_000).toISOString(),
-            },
-          ],
-        })
-      stubFetch(json(200, todayBody()))
-      renderToday()
-      await screen.findByRole('button', { name: /^Nível geral.*, que abre/ })
-
-      fireEvent.click(await overallLevel())
-
       expect({
-        line: screen.getByText(/^Peito abre /).getAttribute('role'),
+        button: screen.queryByRole('button', { name: /^Nível geral/ }),
         sheet: screen.queryByRole('dialog'),
-      }).toEqual({ line: 'status', sheet: null })
+        line: within(screen.getByRole('region', { name: 'Faixa de jogo' })).queryByRole('status'),
+      }).toEqual({ button: null, sheet: null, line: null })
     })
   })
 

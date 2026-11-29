@@ -10,7 +10,7 @@ const { Given, When, Then } = createBdd(test)
 const MIN_TOUCH_PX = 44
 
 function overallLevel(page: Page) {
-  return page.getByRole('region', { name: 'Faixa de jogo' }).getByRole('button', {
+  return page.getByRole('region', { name: 'Faixa de jogo' }).getByRole('img', {
     name: /^Nível geral/,
   })
 }
@@ -38,43 +38,34 @@ When('the athlete taps the overall level', async ({ page }) => {
 })
 
 Then(
-  'the overall level should show {int}, limited by {string}',
-  async ({ page }, level: number, group: string) => {
-    const button = overallLevel(page)
-    await expect(button).toHaveAccessibleName(
-      new RegExp(`^Nível geral ${level} de 20, limitado por ${group.toLowerCase()}[.,]`),
-    )
-    await expect(button).toContainText(group)
-    await expect(button.locator('[data-tier]')).toHaveText(String(level))
+  'the overall level should show only the medal of level {int}',
+  async ({ page }, level: number) => {
+    const item = overallLevel(page)
+    await expect(item).toHaveAccessibleName(`Nível geral ${level} de 20`)
+    await expect(item).toHaveText(`${level}nível geral`)
+    await expect(item.locator('[data-tier]')).toHaveText(String(level))
   },
 )
 
-Then('the sheet to start the day {string} should show', async ({ page }, letter: string) => {
-  const sheet = page.getByRole('dialog')
-  await expect(sheet.getByRole('heading')).toHaveText(new RegExp(`^${letter}(\\s|$)`))
-  await expect(sheet.getByRole('button', { name: 'Começar' })).toBeVisible()
+Then('no sheet and no line should show', async ({ page }) => {
+  await expect(page.getByRole('region', { name: 'Faixa de jogo' }).getByRole('button')).toHaveCount(
+    0,
+  )
+  await expect(page.getByRole('region', { name: 'Faixa de jogo' }).getByRole('status')).toHaveCount(
+    0,
+  )
+  await expect(page.getByRole('dialog')).toHaveCount(0)
 })
 
-Then(
-  'the screen should show when the window of {string} opens, with no sheet',
-  async ({ page }, group: string) => {
-    await expect(page.getByRole('status').filter({ hasText: `${group} abre ` })).toBeVisible()
-    await expect(page.getByRole('dialog')).toHaveCount(0)
-  },
-)
+Then('the overall level should fit the screen with no horizontal overflow', async ({ page }) => {
+  const box = await settledBox(overallLevel(page))
+  const overflow = await page.evaluate(
+    () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
+  )
 
-Then(
-  'the overall level should have a touch area of at least 44 px and no horizontal overflow',
-  async ({ page }) => {
-    const box = await settledBox(overallLevel(page))
-    const overflow = await page.evaluate(
-      () => document.documentElement.scrollWidth - document.documentElement.clientWidth,
-    )
-
-    expect({
-      tall: (box?.height ?? 0) >= MIN_TOUCH_PX,
-      wide: (box?.width ?? 0) >= MIN_TOUCH_PX,
-      overflow,
-    }).toEqual({ tall: true, wide: true, overflow: 0 })
-  },
-)
+  expect({
+    tall: (box?.height ?? 0) >= MIN_TOUCH_PX,
+    wide: (box?.width ?? 0) >= MIN_TOUCH_PX,
+    overflow,
+  }).toEqual({ tall: true, wide: true, overflow: 0 })
+})
