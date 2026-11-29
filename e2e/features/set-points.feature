@@ -18,7 +18,7 @@ Feature: Points of each set
   Scenario: set that meets the plan
     Given the athlete started the day "A" on the real clock
     When the athlete taps "Próximo" on the screen
-    Then "+10" should rise from "Próximo"
+    Then "+10" should rise from "Próximo" within the width of the screen
     And the screen should announce "Série 1 de 3 registrada, 10 pontos"
     And the points sound should play
 
