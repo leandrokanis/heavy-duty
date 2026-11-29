@@ -29,9 +29,9 @@ Feature: Activity window on the workout of the day
     And 1 sets of "Rosca direta" of 10 reps with "10 kg" are recorded 50 hours ago
     When the athlete opens the app
     Then the day "B" should show these windows:
-      | window         |
-      | Costas · fecha |
-      | Bíceps · fecha |
+      | window            |
+      | Costas, em janela |
+      | Bíceps, em janela |
 
   Scenario: Group resting in the letter
     Given an active program with goal "hypertrophy" and the day "A":
@@ -40,8 +40,8 @@ Feature: Activity window on the workout of the day
     And 1 sets of "Supino declinado" of 10 reps with "10 kg" are recorded 1 hour ago
     When the athlete opens the app
     Then the day "A" should show these windows:
-      | window       |
-      | Peito · abre |
+      | window             |
+      | Peito, descansando |
 
   Scenario: Workout of the day without history
     Given an active program with goal "hypertrophy" and the day "A":
@@ -57,8 +57,8 @@ Feature: Activity window on the workout of the day
     And 1 sets of "Agachamento livre" of 10 reps with "10 kg" are recorded 170 hours ago
     When the athlete opens the app
     Then the day "A" should show these windows:
-      | window                           |
-      | Quadríceps · esfriando há 2 dias |
+      | window                |
+      | Quadríceps, esfriando |
 
   Scenario: Without a connection
     Given an active program with goal "hypertrophy" and the day "A":
@@ -67,13 +67,13 @@ Feature: Activity window on the workout of the day
     And 1 sets of "Remada baixa" of 10 reps with "10 kg" are recorded 50 hours ago
     And the athlete opened the app with a connection and the service worker controls it
     And the day "A" should show these windows:
-      | window         |
-      | Costas · fecha |
+      | window            |
+      | Costas, em janela |
     And the connection drops
     When the page is reloaded
     Then the day "A" should show these windows:
-      | window         |
-      | Costas · fecha |
+      | window            |
+      | Costas, em janela |
 
   Scenario: Badges keep the row usable on a narrow screen
     Given an active program with goal "hypertrophy" and the day "B":

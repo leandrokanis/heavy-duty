@@ -22,11 +22,12 @@ async function levelOf(body: unknown, slug: string): Promise<GroupLevel> {
 }
 
 Then(
-  'the day {string} should show {string} cooling at level {int} with the bar at {int} %',
-  async ({ page }, letter: string, group: string, level: number, percent: number) => {
-    const row = page.getByRole('button', { name: new RegExp(`^${letter}(\\s|$)`) })
-    const item = row.getByRole('listitem').filter({ hasText: group })
-    await expect(item).toHaveText(new RegExp(`^${group} · esfriando .*, nível ${level}`))
+  'the body map should show {string} cooling at level {int} with the bar at {int} %',
+  async ({ page }, group: string, level: number, percent: number) => {
+    const item = page
+      .getByRole('list', { name: 'Grupos musculares' })
+      .getByRole('button', { name: new RegExp(`^${group}, Esfriando .*, nível ${level}`) })
+    await expect(item).toBeVisible()
     await expect(item.locator('[data-tier]')).toHaveAttribute('data-cold', '')
     const bar = item.locator('[data-level-bar]')
     await expect(bar).toHaveAttribute('data-cooling', '')

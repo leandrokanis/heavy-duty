@@ -4,7 +4,6 @@ import { ChevronRight } from 'lucide-react'
 import { MotionButton } from '@/components/ui/motion-button'
 import { muscleGroupsOfDay } from '@/shared/muscle-groups-of-day'
 import { LetterBadge } from './letter-badge'
-import type { MuscleGroupLevels } from './levels.types'
 import type { TodayDay } from './today.types'
 import { WindowBadgeList } from './window-badge-list'
 import { windowBadgesOf } from './window-badges'
@@ -15,23 +14,13 @@ export type LetterListProps = {
   suggestedLetter: string | null
   onSelect: (day: TodayDay) => void
   windows: ActivityWindows | null
-  levels?: MuscleGroupLevels | null
   nowMs: number
-  timeZone?: string
 }
 
 // The divider starts where the name starts: row padding (16) + badge (44) + gap (16).
 const DIVIDER_LEFT = 'left-[76px]'
 
-export function LetterList({
-  days,
-  suggestedLetter,
-  onSelect,
-  windows,
-  levels,
-  nowMs,
-  timeZone,
-}: LetterListProps) {
+export function LetterList({ days, suggestedLetter, onSelect, windows, nowMs }: LetterListProps) {
   return (
     <ul className="m-0 flex list-none flex-col overflow-hidden rounded-(--radius-card) bg-(--color-background-grouped) p-0">
       {days.map((day, index) => {
@@ -58,12 +47,7 @@ export function LetterList({
                 <span className="truncate font-(--font-weight-semibold) text-(length:--font-size-headline)">
                   {day.label}
                 </span>
-                <WindowBadgeList
-                  badges={badges}
-                  levels={levels}
-                  nowMs={nowMs}
-                  timeZone={timeZone}
-                />
+                <WindowBadgeList badges={badges} />
               </span>
               {suggested ? (
                 <span className="rounded-(--radius-capsule) bg-(--color-fill) px-(--space-12) py-(--space-4) font-(--font-weight-semibold) text-(length:--font-size-footnote)">

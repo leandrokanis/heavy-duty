@@ -40,7 +40,6 @@ function renderList(windows: ActivityWindows | null) {
       onSelect={vi.fn()}
       windows={windows}
       nowMs={NOW_MS}
-      timeZone="America/Sao_Paulo"
     />,
   )
 }
@@ -53,7 +52,7 @@ describe('Given letter A trains chest and triceps and letter B trains only abs, 
       const [a, b] = screen.getAllByRole('button')
 
       expect({ a: a?.textContent, b: b?.textContent }).toEqual({
-        a: 'ASuperiorPeito · fecha qui 20hTríceps · abre amanhã 9hSugerida',
+        a: 'ASuperiorPeito, em janelaTríceps, descansandoSugerida',
         b: 'BCore',
       })
     })

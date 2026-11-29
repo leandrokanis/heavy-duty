@@ -19,8 +19,8 @@ Feature: Cooling and loss of level
 
   Scenario: bar drains after the window
     Given 3 sets of "Agachamento livre" of 10 reps with "40 kg" are recorded 126 hours ago
-    When the athlete opens the app
-    Then the day "A" should show "Quadríceps" cooling at level 2 with the bar at 23 %
+    When the athlete opens the body map from the workout of the day
+    Then the body map should show "Quadríceps" cooling at level 2 with the bar at 23 %
 
   Scenario: drop of level
     Given 3 sets of "Agachamento livre" of 10 reps with "40 kg" are recorded 200 hours ago
