@@ -5,6 +5,7 @@ import {
   formatLoadKg,
   formatRestClock,
   formatSetShort,
+  formatVolumeKg,
 } from './format'
 
 describe('Given a load in grams', () => {
@@ -66,6 +67,19 @@ describe('Given the time since the start of the workout in ms', () => {
       [-5_000, '0:00'],
     ])('Then %i ms should read %s', (elapsedMs, expected) => {
       expect(formatElapsedClock(elapsedMs)).toBe(expected)
+    })
+  })
+})
+
+describe('Given a volume in grams (US-F03-10)', () => {
+  describe.each([
+    { volumeG: 1_200_000, text: '1.200' },
+    { volumeG: 127_500, text: '127,5' },
+    { volumeG: 12_345_500, text: '12.345,5' },
+    { volumeG: 0, text: '0' },
+  ])('When $volumeG g is formatted', ({ volumeG, text }) => {
+    it(`Then should read "${text}"`, () => {
+      expect(formatVolumeKg(volumeG)).toBe(text)
     })
   })
 })

@@ -32,6 +32,18 @@ Feature: Reopening of the groups on the finished workout
     When the athlete records every set skipping the rests
     Then the finished workout should show the reopening of "Ombros, Tríceps"
 
+  @US-F03-10
+  Scenario: Summary of the finished workout
+    Given the athlete started the day "A" on the real clock
+    And the athlete skips "Supino inclinado" in the sequence
+    When the athlete records every set skipping the rests
+    Then the finished workout should show the total time and the points of the workout
+    And the finished workout should list these exercises done:
+      | exercise         | sets                          | total                |
+      | Elevação lateral | Série 1: 8 kg, 12 repetições  | Carga total · 96 kg  |
+      | Tríceps testa    | Série 1: 15 kg, 12 repetições | Carga total · 180 kg |
+    And "Supino inclinado" should be left out of the workout
+
   Scenario: Without a connection
     Given the athlete started the day "A" on the real clock
     And the API does not answer the sets

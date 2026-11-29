@@ -156,6 +156,14 @@ A US-F03-08 acrescenta o tempo total:
 3. O treino concluído mostra "Tempo total · N min" (`formatDurationMinutes` de `finishedAt − startedAt`) abaixo do título.
 4. O treino encerrado antes, com `finish`, mostra o aviso "Treino encerrado · N min" pelo `Toast`, depois de enfileirar o fim e antes de voltar à lista de letras (D48). O histórico já mostra a duração do treino (US-F20-01).
 
+## Resumo do treino concluído
+
+A US-F03-10 completa o treino concluído (D110):
+
+1. `doneExercisesOf` (`done-exercises.ts`) junta as séries registradas por exercício do programa, na ordem da letra, com a marca do recorde (`recordSetIdsOf`), a carga total em `volumeG` (carga × repetições) e, no exercício por tempo, os segundos somados, fora do volume (D46).
+2. `DoneExercisesSummary` (`done-exercises-summary.tsx`) mostra a seção "Exercícios feitos", antes de "Ficaram de fora": o nome de cada exercício, "Carga total · 1.200 kg" (`formatVolumeKg`) ou "Tempo · 75 s", e as séries com `RecordedSetItem`, o mesmo item da folha da sequência e do histórico. O exercício pulado com série feita aparece nas duas seções.
+3. No treino concluído, o rodapé com "Fechar" fica fixo no fim da tela (`sticky`), porque o resumo pode passar da altura da tela.
+
 ## Fluxo da série com um toque
 
 A US-F03-02 liga o botão "Próximo" da tela de treino, e a US-F05-01 completa o descanso:

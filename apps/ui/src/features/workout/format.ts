@@ -10,6 +10,13 @@ export function formatLoadKg(loadG: number): string {
   return `${kg},${fraction}`
 }
 
+// The total load of an exercise: "1.200" or "127,5", grouped by thousands as in pt-BR.
+export function formatVolumeKg(volumeG: number): string {
+  const [kg = '0', fraction] = formatLoadKg(volumeG).split(',')
+  const grouped = kg.replace(/\B(?=(\d{3})+(?!\d))/g, '.')
+  return fraction === undefined ? grouped : `${grouped},${fraction}`
+}
+
 export function formatDurationMinutes(seconds: number): string {
   return `${Math.max(1, Math.round(seconds / SECONDS_PER_MINUTE))} min`
 }

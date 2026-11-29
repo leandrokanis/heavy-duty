@@ -15,6 +15,8 @@ import { loadLevels } from '@/sync/levels-cache'
 import { useSyncQueue, useSyncSnapshot } from '@/sync/sync-context'
 import { CorrectionSheet } from './correction-sheet'
 import { DiscardSheet } from './discard-sheet'
+import { doneExercisesOf } from './done-exercises'
+import { DoneExercisesSummary } from './done-exercises-summary'
 import type { AdjustField } from './drag-adjust'
 import { EndSheet } from './end-sheet'
 import { ExerciseBar } from './exercise-bar'
@@ -617,6 +619,9 @@ export function WorkoutScreen({
               )}
             />
           </div>
+          <div className="mt-(--space-24) w-full empty:hidden">
+            <DoneExercisesSummary items={doneExercisesOf(day.exercises, state.recorded)} />
+          </div>
           <div className="mt-(--space-24) w-full">
             <LeftOutSummary items={leftOutOf(state)} />
           </div>
@@ -668,7 +673,14 @@ export function WorkoutScreen({
           </div>
         </>
       )}
-      <div className="mt-auto flex flex-col gap-(--space-12) pb-(--space-32)">
+      {/* The summary of a finished workout can pass the screen; "Fechar" stays in sight (D110). */}
+      <div
+        className={`mt-auto flex flex-col gap-(--space-12) pb-(--space-32) ${
+          finished
+            ? 'sticky bottom-[env(safe-area-inset-bottom)] -mx-(--space-margin-inline) bg-(--color-background) px-(--space-margin-inline) pt-(--space-12)'
+            : ''
+        }`}
+      >
         {finished ? null : <QueueNotices align="center" />}
         {resting && upcoming ? <UpNext upcoming={upcoming} /> : null}
         {/* A column, so the inline-flex buttons stretch to the width of the screen. */}
