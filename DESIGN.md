@@ -356,6 +356,7 @@ O suporte de navegador a `prefers-reduced-transparency` varia [a confirmar na pr
 - A tela DEVERIA ficar acesa durante o descanso, com a Screen Wake Lock API onde o navegador aceitar [a confirmar: suporte no PWA do iPhone em 2026].
 - Exercício com descanso de 0 s NÃO DEVE mostrar a tela de descanso.
 - A última série da letra NÃO DEVE abrir descanso. A tela DEVE mostrar "Treino concluído" e o botão "Fechar", que volta às letras. "Fechar" DEVE ficar ativo com séries na fila, porque as séries já estão salvas na fila e seguem sozinhas para a API (US-F03-03; `docs/arquitetura/app-web.md`, seção "Fluxo da série com um toque").
+- O treino concluído DEVE mostrar o tempo total, os pontos do treino e a posição no período, e a seção "Exercícios feitos": cada exercício com as séries (carga × repetições, ou o tempo) e a carga total, "Carga total · 1.200 kg"; o exercício por tempo mostra "Tempo · 75 s", sem carga total (US-F03-10, D110, D46). "Fechar" DEVE ficar fixo no fim da tela quando o resumo passa da altura da tela.
 
 ## 16. Acessibilidade
 

@@ -1,5 +1,5 @@
 import { expect, type Page } from '@playwright/test'
-import { createBdd } from 'playwright-bdd'
+import { createBdd, type DataTable } from 'playwright-bdd'
 import { test } from './program-fixtures.js'
 import { settledBox } from './touch-target.js'
 
@@ -63,6 +63,45 @@ Then(
   },
 )
 
+Then(
+  'the finished workout should show the total time and the points of the workout',
+  async ({ page }) => {
+    await expect(finishedHeading(page)).toBeVisible()
+    await expect(page.getByText(/^Tempo total · \d+ min$/)).toBeVisible()
+    await expect(page.getByRole('region', { name: 'Pontos do treino' })).toContainText(/^\+\d+/)
+  },
+)
+
+// Each set is read by its sentence for the screen reader, the figures beside it are hidden.
+Then(
+  'the finished workout should list these exercises done:',
+  async ({ page }, table: DataTable) => {
+    const done = page.getByRole('region', { name: 'Exercícios feitos' })
+    const rows = table.hashes()
+    await expect(done.getByRole('heading', { level: 3 })).toHaveText(
+      rows.map(({ exercise }) => exercise ?? ''),
+    )
+    for (const { exercise = '', sets = '', total = '' } of rows) {
+      const item = done.getByRole('listitem').filter({
+        has: page.getByRole('heading', { level: 3, name: exercise }),
+      })
+      await expect(item.getByRole('list', { name: `Séries de ${exercise}` })).toHaveText(
+        new RegExp(`${sets}$`),
+      )
+      await expect(item.getByText(total, { exact: true })).toBeVisible()
+    }
+  },
+)
+
+Then('{string} should be left out of the workout', async ({ page }, name: string) => {
+  await expect(
+    page.getByRole('region', { name: 'Ficaram de fora' }).getByText(name, { exact: true }),
+  ).toBeVisible()
+  await expect(
+    page.getByRole('region', { name: 'Exercícios feitos' }).getByRole('heading', { name }),
+  ).toHaveCount(0)
+})
+
 Then('the finished workout should not show the reopening', async ({ page }) => {
   await expect(finishedHeading(page)).toBeVisible()
   // The send queue holds the sets, so the section has no answer to wait for.
@@ -80,6 +119,8 @@ Then('the button {string} should be inside the visible area', async ({ page }, n
 Then(
   'the button {string} should be visible below the reopening',
   async ({ page }, name: string) => {
+    // The summary above can pass the screen (D110): the end of the page shows the last section.
+    await page.evaluate(() => window.scrollTo(0, document.documentElement.scrollHeight))
     await expect(reopening(page)).toBeVisible()
     const section = await settledBox(reopening(page))
     const button = await settledBox(page.getByRole('button', { name }))

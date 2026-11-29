@@ -600,6 +600,42 @@ describe('Given a phone with the Screen Wake Lock API', () => {
 
 const TRICEPS_ONE_SET = { ...TRICEPS_POLIA, sets: 1 }
 
+describe('Given a letter with triceps-polia of one set and prancha skipped (US-F03-10)', () => {
+  describe('When the athlete records the set and the workout finishes', () => {
+    it('Then the finished workout should list triceps-polia with its set and 240 kg, and prancha only as left out', async () => {
+      vi.useFakeTimers({ now: T0 })
+      stubFetch('pending')
+      renderWorkout([PRANCHA, TRICEPS_ONE_SET])
+      const dialog = await openSequence('Sequência do treino, letra A, exercício 1 de 2')
+      await act(async () => {
+        fireEvent.click(within(dialog).getByRole('button', { name: 'Pular Prancha' }))
+      })
+      await act(async () => vi.advanceTimersByTime(1000))
+
+      await act(async () => tapNext())
+
+      const done = screen.getByRole('region', { name: 'Exercícios feitos' })
+      expect({
+        exercises: within(done)
+          .getAllByRole('heading', { level: 3 })
+          .map(({ textContent }) => textContent),
+        sets: within(done)
+          .getAllByRole('listitem')
+          .flatMap((item) => item.querySelector(':scope > .sr-only')?.textContent ?? []),
+        total: within(done).getByText(/^Carga total/).textContent,
+        leftOut: within(screen.getByRole('region', { name: 'Ficaram de fora' })).getByText(
+          'Prancha',
+        ).textContent,
+      }).toEqual({
+        exercises: ['Tríceps na polia'],
+        sets: ['Série 1: 20 kg, 12 repetições'],
+        total: 'Carga total · 240 kg',
+        leftOut: 'Prancha',
+      })
+    })
+  })
+})
+
 describe('Given a letter with triceps-polia of one set', () => {
   describe('When the athlete taps Próximo', () => {
     it('Then the set should be sent and the screen should show Treino concluído with no rest, no Próximo and no dialog', async () => {
@@ -1853,7 +1889,7 @@ describe('Given the letter B with only prancha, 1 set', () => {
           .filter((body) => 'seconds' in body)
           .map(({ seconds }) => seconds),
         rests: screen.queryAllByRole('timer', { name: 'Descanso' }).length,
-        title: screen.getByRole('heading').textContent,
+        title: screen.getByRole('heading', { level: 1 }).textContent,
         dialogs: screen.queryAllByRole('dialog').length,
         announced: screen.getByRole('status').textContent,
       }).toEqual({
