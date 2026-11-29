@@ -94,8 +94,10 @@
   --color-warning-soft: light-dark(rgba(168, 98, 0, 0.14), rgba(240, 166, 58, 0.14));
   --color-danger: light-dark(#c9302c, #ff6b62);
   --color-window-open: light-dark(#0a8ea0, #2bc4d8);
-  --color-window-rest: light-dark(#aeb4c0, #545c6b);
+  --color-window-rest: light-dark(#d8453b, #ee5e54);
   --color-window-cooling: light-dark(#6576a0, #8e9cc2);
+  --color-body-base: light-dark(#8a91a1, #2a2f3a);
+  --color-body-plate: light-dark(#dfe2e8, #404654);
   --color-game-record: light-dark(#d1246e, #ff5fa2);
   --color-on-game-record: light-dark(#ffffff, #0a0f22);
   --color-backdrop: rgba(8, 10, 16, 0.32);
@@ -214,7 +216,6 @@ body {
     --color-label-secondary: var(--color-label);
     --color-separator: light-dark(#596173, #9ea6b6);
     --color-fill-strong: light-dark(#596173, #9ea6b6);
-    --color-window-rest: light-dark(#596173, #9ea6b6);
   }
 
   .glass {

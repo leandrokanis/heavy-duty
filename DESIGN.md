@@ -241,6 +241,7 @@ O HIG não especifica botão de ação central sobre a barra de abas. Se o app a
 | Atenção | `--color-warning` | Envio pendente sem rede |
 | Erro | `--color-danger` | Falha e ação destrutiva |
 | Janela de atividade | `--color-window-open`, `--color-window-rest`, `--color-window-cooling` | Só o indicador do estado da janela: aberta, descansando e esfriando (onda 5, treino do dia e mapa). O texto do selo usa `--color-label`. A janela aberta também marca o ×2 dos pontos (ondas 6 e 7) |
+| Figura do mapa | `--color-body-base`, `--color-body-plate` | Só a figura do mapa do corpo: contorno, cabeça, mãos e pés, e as placas dos músculos fora do catálogo e dos grupos neutros (protótipo v3) |
 | Pontos e nível | `--color-game-xp`, `--color-game-xp-2` | Só gamificação: pontos, barra e selo de nível (ondas 5 a 7) |
 | Faixa de nível | `--color-tier-1` a `--color-tier-4` | Só gamificação: selo de nível em bronze, prata, ouro e violeta. Cada faixa também tem forma própria (círculo, escudo, hexágono e estrela), para não depender só da cor (`docs/gamificacao.md`) |
 | Medalha e ranking | `--color-game-gold` | Só gamificação: medalhas e posições do ranking pessoal |
@@ -422,7 +423,7 @@ O texto exibido ao usuário é em português do Brasil (`docs/convencoes/codigo.
 
 Os tokens de espaço, alvo de toque, raio, tipografia e duração ficam no bloco `@theme static` de `apps/ui/src/app/globals.css` (ADR-009). Os tokens de cor, material e sombra mudam com o tema e com o contraste, então ficam no `:root`, com `light-dark(<claro>, <escuro>)` e com os valores de contraste alto em `@media (prefers-contrast: more)`. O app segue `prefers-color-scheme` e não tem chave de tema.
 
-A origem "Protótipo v1" é `docs/prototipo/v1/index.html`. A origem "Projeto" marca um valor que o protótipo não define. O teste `apps/ui/src/app/globals.spec.ts` lê as tabelas desta seção e confere cada token no `globals.css`: uma divergência entre o documento e o arquivo faz o teste falhar. Os tokens de gamificação e de janela de atividade (Seção 11.1) entram na onda 5.
+A origem "Protótipo v1" é `docs/prototipo/v1/index.html`, e a origem "Protótipo v3" é `docs/prototipo/v3/index.html`. A origem "Projeto" marca um valor que o protótipo não define. O teste `apps/ui/src/app/globals.spec.ts` lê as tabelas desta seção e confere cada token no `globals.css`: uma divergência entre o documento e o arquivo faz o teste falhar. Os tokens de gamificação e de janela de atividade (Seção 11.1) entram na onda 5.
 
 ### 18.1. Cor
 
@@ -447,8 +448,10 @@ Na coluna "Contraste alto", "igual" mantém o valor do tema. Dois valores entre 
 | `--color-warning-soft` | `rgba(168,98,0,.14)` | `rgba(240,166,58,.14)` | igual | Fundo da pílula da fila de envio | Protótipo v1, `.pill` |
 | `--color-danger` | `#C9302C` | `#FF6B62` | igual | Mensagem de erro e ação destrutiva | Protótipo v1, `--danger` |
 | `--color-window-open` | `#0A8EA0` | `#2BC4D8` | igual | Indicador da janela aberta no selo do grupo (Seção 11.1) | Protótipo v1, `--win-open` |
-| `--color-window-rest` | `#AEB4C0` | `#545C6B` | `#596173` `#9EA6B6` | Indicador da janela descansando no selo do grupo | Protótipo v1, `--win-rest`; contraste alto do Projeto |
+| `--color-window-rest` | `#D8453B` | `#EE5E54` | igual | Indicador da janela descansando, no ícone do treino do dia e no mapa do corpo: 4,34:1 sobre o cartão claro e 5,27:1 sobre o cartão escuro | Protótipo v3, `--win-rest` (decisão do PO, 2026-11-29) |
 | `--color-window-cooling` | `#6576A0` | `#8E9CC2` | igual | Indicador do grupo esfriando no selo, sempre com hachura | Protótipo v1, `--win-cool` |
+| `--color-body-base` | `#8A91A1` | `#2A2F3A` | igual | Base da figura do mapa do corpo: contorno entre as placas, cabeça, mãos e pés | Protótipo v3, `--body-base` |
+| `--color-body-plate` | `#DFE2E8` | `#404654` | igual | Placa neutra da figura do mapa do corpo: músculo fora do catálogo e grupo fora do programa ou sem janela | Protótipo v3, `--body-plate` |
 | `--color-game-record` | `#D1246E` | `#FF5FA2` | igual | Fundo da marca do recorde acesa e do selo "Recorde" (Seção 11.1, US-F18-01) | Protótipo v1, `--game-record` |
 | `--color-on-game-record` | `#FFFFFF` | `#0A0F22` | igual | Texto e ícone sobre `--color-game-record`: 5,0:1 no tema claro e 6,7:1 no escuro | Projeto: o branco do protótipo mede 2,8:1 sobre `#FF5FA2` |
 | `--color-backdrop` | `rgba(8,10,16,.32)` | `rgba(8,10,16,.32)` | igual | Fundo escurecido atrás da folha | Protótipo v1, `.backdrop` |
@@ -472,8 +475,8 @@ Na coluna "Contraste alto", "igual" mantém o valor do tema. Dois valores entre 
 Regras de uso da cor, além das da Seção 11.1:
 
 - Sucesso e atenção marcam só ícone e indicador. Texto normal usa `--color-label` (Seção 11.3). A exceção é o tempo do cronômetro nos últimos 3 s, em `--color-warning`: é texto grande (4 rem, peso 700) e mede 4,29:1 no tema claro, acima do mínimo de 3:1 do texto grande.
-- O selo de janela marca o estado com o indicador em `--color-window-*` e com o texto em `--color-label`, porque `--color-window-rest` mede menos de 3:1 sobre o fundo claro. O esfriando tem hachura além da cor (Seção 11.1).
-- No treino do dia, cada grupo da letra mostra o nome e só o ícone do estado da janela, sem horário nem nível (D109): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-label-secondary` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando), com 14 px. A forma do ícone separa os estados sem depender da cor, e o descansando usa o texto secundário porque o ícone é o único sinal visual e precisa de 3:1. O nome acessível do grupo traz o estado (", em janela", ", descansando", ", esfriando").
+- O selo de janela marca o estado com o indicador em `--color-window-*` e com o texto em `--color-label`. O esfriando tem hachura além da cor (Seção 11.1).
+- No treino do dia, cada grupo da letra mostra o nome e só o ícone do estado da janela, sem horário nem nível (D109): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-window-rest` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando), com 14 px. A forma do ícone separa os estados sem depender da cor, e cada cor mede 3:1 ou mais, porque o ícone é o único sinal visual. O nome acessível do grupo traz o estado (", em janela", ", descansando", ", esfriando").
 - A letra sugerida no treino do dia tem o círculo em `--color-accent`, com a letra em `--color-on-accent` (5,93:1 no tema claro e 6,93:1 no escuro), e o rótulo "Sugerida" em `--color-accent` sobre `--color-accent-soft` (4,99:1 e 4,89:1). As outras letras ficam com o círculo em `--color-fill`. O rótulo "Sugerida" continua, para o destaque não depender só da cor (D113, US-F12-01).
 - O texto sobre vidro usa só `--color-label`. O texto secundário sobre vidro mede 3,20:1 no tema claro e 2,49:1 no escuro, abaixo do mínimo.
 - O texto de erro sobre `--color-fill` mede 4,30:1 no tema claro, abaixo de 4,5:1. A ação destrutiva da folha usa texto `--color-danger` sobre `--color-background-elevated`, com 5,33:1 no tema claro e 6,24:1 no escuro (EN-S1-03).

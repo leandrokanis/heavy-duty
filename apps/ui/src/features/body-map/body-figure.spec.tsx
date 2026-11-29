@@ -31,6 +31,16 @@ function statesOf(container: HTMLElement, slug: string): string[] {
   )
 }
 
+describe('Given a figure only to look at', () => {
+  describe('When it is drawn', () => {
+    it('Then it should carry no id, so a page with several figures keeps the ids unique', () => {
+      const { container } = render(<BodyFigure groups={GROUPS} selectedSlug={null} />)
+
+      expect(container.querySelectorAll('[id^="body-"]')).toHaveLength(0)
+    })
+  })
+})
+
 describe('Given chest open, back resting, quadriceps cooling, abs never trained and calves out of the program', () => {
   describe('When the figure is drawn', () => {
     it('Then each part should take the state of its group, neutral when never trained or out of the program', () => {
@@ -46,8 +56,8 @@ describe('Given chest open, back resting, quadriceps cooling, abs never trained 
         calves: statesOf(container, 'calves'),
       }).toEqual({
         chest: ['open'],
-        back: ['resting'],
-        quadriceps: ['cooling', 'cooling'],
+        back: ['resting', 'resting'],
+        quadriceps: ['cooling'],
         abs: ['neutral'],
         calves: ['neutral', 'neutral'],
       })
@@ -62,6 +72,46 @@ describe('Given chest open, back resting, quadriceps cooling, abs never trained 
       const patternId = container.querySelector('pattern')?.id
 
       expect(fill).toBe(`url(#${patternId})`)
+    })
+
+    it('Then each of the 11 groups should have a region with a stable id, front or back', () => {
+      const { container } = render(
+        <BodyFigure groups={GROUPS} selectedSlug={null} onSelect={vi.fn()} />,
+      )
+
+      const ids = [...container.querySelectorAll('[data-group]')].map((region) => region.id)
+
+      expect(ids).toEqual(
+        expect.arrayContaining([
+          'body-front-chest',
+          'body-front-shoulders',
+          'body-front-biceps',
+          'body-front-abs',
+          'body-front-quadriceps',
+          'body-back-back',
+          'body-back-lower-back',
+          'body-back-triceps',
+          'body-back-glutes',
+          'body-back-hamstrings',
+          'body-back-calves',
+        ]),
+      )
+    })
+
+    it('Then the muscles out of the catalog should be drawn with no group', () => {
+      const { container } = render(
+        <BodyFigure groups={GROUPS} selectedSlug={null} onSelect={vi.fn()} />,
+      )
+
+      const muscles = [...container.querySelectorAll('[data-muscle]')]
+
+      expect({
+        muscles: muscles.map((region) => region.getAttribute('data-muscle')).sort(),
+        grouped: muscles.filter((region) => region.hasAttribute('data-group')).length,
+      }).toEqual({
+        muscles: ['adductors', 'forearms', 'forearms', 'hips', 'neck', 'obliques', 'shins'],
+        grouped: 0,
+      })
     })
 
     it('Then the figure should stay out of the accessibility tree, as the list says the same', () => {

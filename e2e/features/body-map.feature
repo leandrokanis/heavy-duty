@@ -31,6 +31,7 @@ Feature: Body map
       | Costas     | Descansando   |
       | Quadríceps | Esfriando     |
     And the figure should mark "chest" as "open", "back" as "resting" and "quadriceps" as "cooling"
+    And the figure should draw the front and the back with one region for each of the 11 groups
 
   Scenario: State without depending on colour alone
     When the athlete opens the body map from the workout of the day

@@ -173,7 +173,7 @@ describe('Given globals.css', () => {
         .filter(([name, value]) => normalise(readToken(moreContrast, name as string)) !== value)
         .map(([name]) => name)
 
-      expect({ count: expected.length, mismatches }).toEqual({ count: 4, mismatches: [] })
+      expect({ count: expected.length, mismatches }).toEqual({ count: 3, mismatches: [] })
     })
 
     it('Then should not keep the provisional values', () => {
