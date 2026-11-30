@@ -2,7 +2,7 @@
 
 | Campo | Valor |
 |---|---|
-| Status | Aceita |
+| Status | Substituída por ADR-042 na parte do fluxo |
 | Data | 2026-11-22 |
 | Decisor | PO |
 | Requisitos relacionados | ADR-028, ADR-029, `docs/convencoes/git.md`, `docs/qualidade.md` |
