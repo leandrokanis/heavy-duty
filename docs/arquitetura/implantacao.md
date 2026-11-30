@@ -4,8 +4,8 @@ Este documento descreve como uma mudança chega à produção: o CI no GitHub, a
 
 ## Caminho de uma mudança
 
-1. O push da branch da tarefa roda o workflow `.github/workflows/ci.yml`: lint, tipos, testes, contrato da API, e2e, auditoria de dependências, build das quatro imagens e teste de fumaça da pilha. Com os checks verdes, a tarefa entra na `dev` por merge fast-forward (`docs/convencoes/git.md`, Seção 5).
-2. O PR da `dev` para a `main` roda o mesmo workflow. O merge na `main` roda de novo. Com tudo verde, o job `images` publica as imagens no GHCR com as tags `sha-<commit>` e `main`.
+1. O push da branch de trabalho roda o workflow `.github/workflows/ci.yml`: lint, tipos, testes, contrato da API, e2e, auditoria de dependências, build das quatro imagens e teste de fumaça da pilha. O PR da branch para a `dev` roda o mesmo workflow, e com os checks verdes o mantenedor faz o merge (`docs/convencoes/git.md`, Seção 5).
+2. O PR de release, da `dev` para a `main`, roda o mesmo workflow. O PO faz o merge, e o push do merge na `main` roda o workflow de novo. Com tudo verde, o job `images` publica as imagens no GHCR com as tags `sha-<commit>` e `main`.
 3. O job `deploy` chama o webhook de deploy do Coolify. O Coolify baixa as imagens da tag `main` e recria os contêineres.
 
 O push na `dev` e em qualquer outra branch roda as verificações e o build, mas não publica nem faz deploy.
@@ -68,9 +68,11 @@ O `.env.example` ainda não lista estas variáveis: a inclusão, só com os nome
 | `COOLIFY_TOKEN` | Segredo do repositório | Token de API do Coolify, com permissão de deploy |
 | Ambiente `production` | Environments do repositório | Agrupa o job `deploy`; aceita regra de aprovação, se o PO quiser |
 | Branch padrão | Configurações gerais | `dev` |
-| Proteção da `dev` | Branches do repositório | Exige os checks `Lint, types, tests and API contract`, `End-to-end tests` e `Production images` no commit enviado e histórico linear; bloqueia push forçado e remoção |
-| Proteção da `main` | Branches do repositório | Exige PR e os checks `Lint, types, tests and API contract`, `End-to-end tests` e `Production images`; bloqueia push forçado. O mantenedor avança a `main` por fast-forward com a isenção de administrador (ADR-030) |
-| Tipos de merge | Configurações gerais | Squash e rebase desligados. O botão de merge do PR não é usado (ADR-030) |
+| Proteção da `dev` | Branches do repositório | Recomendação: exige PR e os checks `Lint, types, tests and API contract`, `End-to-end tests` e `Production images`, com histórico linear; bloqueia push forçado e remoção (ADR-042) |
+| Proteção da `main` | Branches do repositório | Recomendação: exige PR e os checks `Lint, types, tests and API contract`, `End-to-end tests` e `Production images`, sem histórico linear, para aceitar o merge commit; bloqueia push forçado e remoção, sem isenção de administrador (ADR-042) |
+| Tipos de merge | Configurações gerais | Recomendação: "Create a merge commit" no PR de release, da `dev` para a `main`, para os commits da `dev` entrarem na `main` com o mesmo hash; squash ou rebase no PR para a `dev`. O rebase no PR de release cria cópias dos commits e faz a `main` divergir da `dev` (ADR-042) |
+
+A escolha dos tipos de merge e as regras de proteção das branches são configuração do PO. As linhas marcadas como recomendação seguem a ADR-042 e podem não refletir a configuração atual do repositório.
 
 ## Configuração inicial
 

@@ -1,4 +1,4 @@
-# Weekly dependency updates (ADR-028, ADR-029); each update is a pull request to dev that runs the CI.
+# Weekly dependency updates (ADR-028, ADR-042); each update is a pull request to dev that runs the CI.
 version: 2
 updates:
   - package-ecosystem: npm

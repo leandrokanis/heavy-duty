@@ -1,6 +1,6 @@
-# Continuous integration and deployment (ADR-028, ADR-029, docs/qualidade.md).
-# Every push to any branch runs the checks and builds the images, so a task branch is green
-# before its fast-forward into dev; only a green push to main publishes and deploys.
+# Continuous integration and deployment (ADR-028, ADR-042, docs/qualidade.md).
+# Every push to any branch runs the checks and builds the images, so a work branch is green
+# before its pull request into dev; only a green push to main publishes and deploys.
 name: CI
 
 on:

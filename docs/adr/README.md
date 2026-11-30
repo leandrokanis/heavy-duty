@@ -34,8 +34,8 @@ Uma ADR registra uma decisão de arquitetura que continua valendo: o contexto, a
 | [ADR-026](026-confirmacao-em-duas-chamadas-no-mcp.md) | Confirmação em duas chamadas nas ferramentas do MCP que alteram o histórico | Aceita |
 | [ADR-027](027-codigo-do-animate-ui-copiado-do-repositorio-oficial.md) | Código do Animate UI copiado do repositório oficial | Aceita |
 | [ADR-028](028-producao-no-coolify-com-imagens-do-github-actions.md) | Produção no Coolify com imagens do GitHub Actions | Aceita |
-| [ADR-029](029-integracao-pela-dev-com-merge-fast-forward.md) | Integração pela branch dev com merge fast-forward | Substituída por ADR-030 na parte da produção |
-| [ADR-030](030-main-por-fast-forward-a-partir-da-dev.md) | Main por fast-forward a partir da dev | Aceita |
+| [ADR-029](029-integracao-pela-dev-com-merge-fast-forward.md) | Integração pela branch dev com merge fast-forward | Substituída por ADR-030 na parte da produção e por ADR-042 na integração da tarefa |
+| [ADR-030](030-main-por-fast-forward-a-partir-da-dev.md) | Main por fast-forward a partir da dev | Substituída por ADR-042 na parte do fluxo |
 | [ADR-031](031-regra-da-janela-de-atividade.md) | Regra da janela de atividade | Aceita |
 | [ADR-032](032-remocao-de-treino-pelo-celular.md) | Remoção de treino pelo celular | Aceita |
 | [ADR-033](033-plano-congelado-na-serie.md) | Plano congelado na série | Aceita |
@@ -47,6 +47,7 @@ Uma ADR registra uma decisão de arquitetura que continua valendo: o contexto, a
 | [ADR-039](039-periodos-e-retrato-congelado.md) | Períodos e retrato congelado | Aceita |
 | [ADR-040](040-medalhas-gravadas-na-conquista.md) | Medalhas gravadas na conquista | Aceita |
 | [ADR-041](041-resumo-semanal-por-email.md) | Resumo semanal por e-mail | Aceita |
+| [ADR-042](042-pull-request-na-dev-e-release-na-main.md) | Pull request para a dev e release por pull request para a main | Aceita |
 
 ## Regras
 
