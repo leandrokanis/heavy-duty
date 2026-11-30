@@ -1,7 +1,13 @@
 import { expect } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
 import { callMcpTool } from './catalog-api.js'
-import { type GroupWindowState, test, windowsResponseOf } from './group-window-fixtures.js'
+import {
+  type GroupWindowState,
+  scenarioNowMs,
+  test,
+  wednesdayNoonOfLastWeekMs,
+  windowsResponseOf,
+} from './group-window-fixtures.js'
 import { programIdOf } from './program-fixtures.js'
 import { toExerciseSlug, toLoadG } from './program-helpers.js'
 import { recordWorkout } from './workout-fixtures.js'
@@ -18,11 +24,22 @@ type GroupWindow = {
   closesAt: string | null
 }
 
-// The API runs with the real clock, so the training is relative to the current instant.
+// A scenario that reads the week of the phone fixes its clock in the middle of last week: a
+// workout minutes before the real clock may fall in the past week on a Monday at 00:00 (D72).
+Given(
+  'the phone clock is fixed at noon on Wednesday of last week',
+  async ({ page, scenarioClock }) => {
+    scenarioClock.fixedNowMs = wednesdayNoonOfLastWeekMs(Date.now())
+    await page.clock.setFixedTime(new Date(scenarioClock.fixedNowMs))
+  },
+)
+
+// The API runs with the real clock, so the training is relative to now: the real clock, or the
+// fixed clock of the phone, which stays before the real one.
 Given(
   '{int} sets of {string} of {int} reps with {string} are recorded {int} hour(s) ago',
   async (
-    { request, program },
+    { request, program, scenarioClock },
     count: number,
     name: string,
     reps: number,
@@ -39,7 +56,7 @@ Given(
       programIdOf(program),
       'A',
       sets,
-      new Date(Date.now() - hours * HOUR_MS).toISOString(),
+      new Date(scenarioNowMs(scenarioClock) - hours * HOUR_MS).toISOString(),
     )
   },
 )
