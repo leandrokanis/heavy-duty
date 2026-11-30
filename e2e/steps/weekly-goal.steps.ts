@@ -1,7 +1,7 @@
 import { expect, type Page } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
 import { callMcpTool } from './catalog-api.js'
-import { test, windowsResponseOf } from './group-window-fixtures.js'
+import { scenarioNowMs, test, windowsResponseOf } from './group-window-fixtures.js'
 import { programIdOf } from './program-fixtures.js'
 import { toExerciseSlug, toLoadG } from './program-helpers.js'
 import { recordWorkout } from './workout-fixtures.js'
@@ -17,12 +17,11 @@ function weeklyGoalItem(page: Page) {
   })
 }
 
-// One minute before the real clock keeps the training in the week of now, except in the first
-// minute of the week.
+// Relative to now, as the hours ago: the real clock, or the fixed clock of the phone.
 Given(
   '{int} sets of {string} of {int} reps with {string} are recorded {int} minute(s) ago',
   async (
-    { request, program },
+    { request, program, scenarioClock },
     count: number,
     name: string,
     reps: number,
@@ -35,7 +34,7 @@ Given(
       programIdOf(program),
       'A',
       sets,
-      new Date(Date.now() - minutes * MINUTE_MS).toISOString(),
+      new Date(scenarioNowMs(scenarioClock) - minutes * MINUTE_MS).toISOString(),
     )
   },
 )
