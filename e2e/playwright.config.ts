@@ -383,8 +383,8 @@ export default defineConfig({
       dependencies: ['cooling-level'],
       use: { ...devices['Pixel 7'] },
     },
-    // Sets the weekly goal, which stays in the database, and reads the week of the real clock, so
-    // it runs alone and one scenario at a time, after the windows used.
+    // Sets and replaces the weekly goals, which stay in the database, and reads the week of the
+    // phone, so it runs alone and one scenario at a time, after the windows used.
     {
       name: 'weekly-goal',
       testMatch: WEEKLY_GOAL_SPEC,
