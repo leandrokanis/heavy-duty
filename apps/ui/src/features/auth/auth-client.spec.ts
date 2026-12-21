@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { todayBody } from '@/features/workout/test-today'
-import { hasCachedToday, loadToday } from '@/sync/today-cache'
+import { loadThrough } from '@/sync/resource-cache'
+import { hasCachedToday, todayResource } from '@/sync/today-cache'
 import { fetchSession, signOut } from './auth-client'
 
 function stubCaches(names: string[]) {
@@ -67,7 +68,7 @@ describe('Given a copy of the workout of the day on the device', () => {
             : new Response(JSON.stringify(todayBody()), { status: 200 }),
         ),
       )
-      await loadToday()
+      await loadThrough(todayResource)
       const before = await hasCachedToday()
 
       await signOut()

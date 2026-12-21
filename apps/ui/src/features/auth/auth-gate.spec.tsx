@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayBody } from '@/features/workout/test-today'
-import { clearCachedToday, hasCachedToday, loadToday } from '@/sync/today-cache'
+import { loadThrough } from '@/sync/resource-cache'
+import { clearCachedToday, hasCachedToday, todayResource } from '@/sync/today-cache'
 import { AuthGate } from './auth-gate'
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
@@ -32,7 +33,7 @@ function json(status: number, body: unknown = {}) {
 
 async function cacheToday() {
   stubFetch(json(200, todayBody()))
-  await loadToday()
+  await loadThrough(todayResource)
 }
 
 afterEach(async () => {

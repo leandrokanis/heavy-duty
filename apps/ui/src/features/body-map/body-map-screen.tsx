@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
 import { goHome, OfflineNotice } from '@/features/auth/offline-notice'
 import { SignInScreen } from '@/features/auth/sign-in-screen'
@@ -9,10 +9,11 @@ import type { MuscleGroupLevels } from '@/features/workout/levels.types'
 import type { Today } from '@/features/workout/today.types'
 import { HATCH } from '@/features/workout/window-badge-list'
 import type { ActivityWindows } from '@/features/workout/windows.types'
-import { loadLevels } from '@/sync/levels-cache'
-import { loadPeriod } from '@/sync/period-cache'
-import { loadToday } from '@/sync/today-cache'
-import { loadWindows } from '@/sync/windows-cache'
+import { levelsResource } from '@/sync/levels-cache'
+import { periodResource } from '@/sync/period-cache'
+import { todayResource } from '@/sync/today-cache'
+import { dataOf, useCachedResource } from '@/sync/use-cached-resource'
+import { windowsResource } from '@/sync/windows-cache'
 import { BodyFigure } from './body-figure'
 import { bodyMapOf } from './body-map'
 import { GroupList } from './group-list'
@@ -20,42 +21,51 @@ import { GroupSheet } from './group-sheet'
 
 const CLOCK_TICK_MS = 60_000
 
-type Copies = {
-  windows: ActivityWindows | null
-  levels: MuscleGroupLevels | null
-  today: Today | null
-  period: CurrentPeriod | null
-}
-
 type ScreenState =
   | { status: 'loading' }
   | { status: 'offline' }
   | { status: 'unauthenticated' }
-  | ({ status: 'ok' } & Copies)
+  | {
+      status: 'ok'
+      windows: ActivityWindows | null
+      levels: MuscleGroupLevels | null
+      today: Today | null
+      period: CurrentPeriod | null
+    }
 
 const PAGE_CLASS =
   'mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline) pt-(--space-12)'
 
-// The API answers or, without signal, the copies on the device answer (ADR-021); the map shows
-// once the windows or the levels are known.
-async function loadCopies(): Promise<ScreenState> {
-  const [windows, levels, today, period] = await Promise.all([
-    loadWindows(),
-    loadLevels(),
-    loadToday(),
-    loadPeriod(),
-  ])
-  if ([windows, levels, today, period].some(({ status }) => status === 'unauthenticated')) {
-    return { status: 'unauthenticated' }
+// The copies on the device show at once and the API replaces them (ADR-021, issue #90); the map
+// shows once the windows or the levels are known.
+function useScreenState(): { state: ScreenState; reload: () => void } {
+  const windows = useCachedResource(windowsResource)
+  const levels = useCachedResource(levelsResource)
+  const today = useCachedResource(todayResource)
+  const period = useCachedResource(periodResource)
+  const all = [windows, levels, today, period]
+  const reload = () => {
+    for (const { reload } of all) reload()
   }
-  if (windows.status !== 'ok' && levels.status !== 'ok') return { status: 'offline' }
-  return {
-    status: 'ok',
-    windows: windows.status === 'ok' ? windows.windows : null,
-    levels: levels.status === 'ok' ? levels.levels : null,
-    today: today.status === 'ok' ? today.today : null,
-    period: period.status === 'ok' ? period.period : null,
+  if (all.some(({ state }) => state.status === 'unauthenticated')) {
+    return { state: { status: 'unauthenticated' }, reload }
   }
+  if (windows.state.status === 'ok' || levels.state.status === 'ok') {
+    return {
+      state: {
+        status: 'ok',
+        windows: dataOf(windows.state),
+        levels: dataOf(levels.state),
+        today: dataOf(today.state),
+        period: dataOf(period.state),
+      },
+      reload,
+    }
+  }
+  if (windows.state.status === 'offline' && levels.state.status === 'offline') {
+    return { state: { status: 'offline' }, reload }
+  }
+  return { state: { status: 'loading' }, reload }
 }
 
 const LEGEND = [
@@ -70,29 +80,23 @@ export type BodyMapScreenProps = {
 }
 
 export function BodyMapScreen({ timeZone }: BodyMapScreenProps = {}) {
-  const [state, setState] = useState<ScreenState>({ status: 'loading' })
+  const { state, reload } = useScreenState()
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [selectedSlug, setSelectedSlug] = useState<string | null>(null)
 
-  const load = useCallback(() => {
-    setState({ status: 'loading' })
-    loadCopies().then((loaded) => {
-      setState(loaded)
-      setNowMs(Date.now())
-    })
-  }, [])
-
+  // The windows count from the time they arrive.
+  const windows = state.status === 'ok' ? state.windows : null
   useEffect(() => {
-    load()
-  }, [load])
+    if (windows) setNowMs(Date.now())
+  }, [windows])
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), CLOCK_TICK_MS)
     return () => clearInterval(timer)
   }, [])
 
-  if (state.status === 'unauthenticated') return <SignInScreen onSignedIn={load} />
-  if (state.status === 'offline') return <OfflineNotice onRetry={load} onHome={goHome} />
+  if (state.status === 'unauthenticated') return <SignInScreen onSignedIn={reload} />
+  if (state.status === 'offline') return <OfflineNotice onRetry={reload} onHome={goHome} />
 
   const groups =
     state.status === 'ok' ? bodyMapOf(state.windows, state.levels, state.today, nowMs) : []

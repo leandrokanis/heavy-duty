@@ -1,7 +1,7 @@
 'use client'
 
 import { PencilLine } from 'lucide-react'
-import { useCallback, useEffect, useState } from 'react'
+import { useEffect, useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
 import { Button } from '@/components/ui/button'
 import { goHome, OfflineNotice } from '@/features/auth/offline-notice'
@@ -11,10 +11,11 @@ import { MedalShelf } from '@/features/medals/medal-shelf'
 import type { Medals } from '@/features/medals/medals.types'
 import { LevelBadge } from '@/features/workout/level-badge'
 import type { MuscleGroupLevels } from '@/features/workout/levels.types'
-import { loadLevels } from '@/sync/levels-cache'
-import { loadMedals } from '@/sync/medals-cache'
-import { loadPeriod, storePeriod } from '@/sync/period-cache'
-import { loadPeriods } from '@/sync/periods-cache'
+import { levelsResource } from '@/sync/levels-cache'
+import { medalsResource } from '@/sync/medals-cache'
+import { periodResource, storePeriod } from '@/sync/period-cache'
+import { periodsResource } from '@/sync/periods-cache'
+import { dataOf, useCachedResource } from '@/sync/use-cached-resource'
 import { IntentionSheet } from './intention-sheet'
 import type { CurrentPeriod, PeriodListItem } from './period.types'
 import { formatPeriodDays, weekOfPeriod } from './period-format'
@@ -44,28 +45,33 @@ type ScreenState =
       medals: Medals | null
     }
 
-async function loadCopies(): Promise<ScreenState> {
-  const [period, levels, list, medals] = await Promise.all([
-    loadPeriod(),
-    loadLevels(),
-    loadPeriods(),
-    loadMedals(),
-  ])
-  if (
-    period.status === 'unauthenticated' ||
-    levels.status === 'unauthenticated' ||
-    list.status === 'unauthenticated'
-  ) {
-    return { status: 'unauthenticated' }
+// The copies on the device show at once and the API replaces them (issue #90); the screen shows
+// once the period is known.
+function useScreenState(): { state: ScreenState; reload: () => void } {
+  const period = useCachedResource(periodResource)
+  const levels = useCachedResource(levelsResource)
+  const list = useCachedResource(periodsResource)
+  const medals = useCachedResource(medalsResource)
+  const all = [period, levels, list, medals]
+  const reload = () => {
+    for (const { reload } of all) reload()
   }
-  if (period.status !== 'ok') return { status: 'offline' }
-  return {
-    status: 'ok',
-    period: period.period,
-    levels: levels.status === 'ok' ? levels.levels : null,
-    periods: list.status === 'ok' ? list.list.periods : null,
-    medals: medals.status === 'ok' ? medals.medals : null,
+  if (all.some(({ state }) => state.status === 'unauthenticated')) {
+    return { state: { status: 'unauthenticated' }, reload }
   }
+  if (period.state.status === 'ok') {
+    return {
+      state: {
+        status: 'ok',
+        period: period.state.data,
+        levels: dataOf(levels.state),
+        periods: dataOf(list.state)?.periods ?? null,
+        medals: dataOf(medals.state),
+      },
+      reload,
+    }
+  }
+  return { state: { status: period.state.status === 'offline' ? 'offline' : 'loading' }, reload }
 }
 
 export type PeriodScreenProps = {
@@ -75,29 +81,17 @@ export type PeriodScreenProps = {
 
 // The period of 12 weeks (US-F11-01): the API answers or, with no signal, the copy on the device.
 export function PeriodScreen({ timeZone }: PeriodScreenProps = {}) {
-  const [state, setState] = useState<ScreenState>({ status: 'loading' })
+  const { state, reload } = useScreenState()
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [editing, setEditing] = useState(false)
-
-  const load = useCallback(() => {
-    setState({ status: 'loading' })
-    loadCopies().then((loaded) => {
-      setState(loaded)
-      setNowMs(Date.now())
-    })
-  }, [])
-
-  useEffect(() => {
-    load()
-  }, [load])
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), CLOCK_TICK_MS)
     return () => clearInterval(timer)
   }, [])
 
-  if (state.status === 'unauthenticated') return <SignInScreen onSignedIn={load} />
-  if (state.status === 'offline') return <OfflineNotice onRetry={load} onHome={goHome} />
+  if (state.status === 'unauthenticated') return <SignInScreen onSignedIn={reload} />
+  if (state.status === 'offline') return <OfflineNotice onRetry={reload} onHome={goHome} />
 
   return (
     <>
@@ -123,7 +117,6 @@ export function PeriodScreen({ timeZone }: PeriodScreenProps = {}) {
               onSaved={(period) => {
                 setEditing(false)
                 void storePeriod(period)
-                setState({ ...state, period })
               }}
             />
           </>

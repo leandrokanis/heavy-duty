@@ -153,8 +153,10 @@ export function createResource<T>({
     },
     async read() {
       if (memory !== null) return memory
+      const asked = generation
       const row = await withDb((db) => db.programCache.get(key))
       const copy = row ? fromRow(row) : undefined
+      if (asked !== generation) return null
       if (copy !== undefined && memory === null) memory = copy
       return memory
     },

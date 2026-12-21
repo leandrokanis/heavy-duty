@@ -2,8 +2,9 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayBody } from '@/features/workout/test-today'
 import type { ActivityWindows } from '@/features/workout/windows.types'
-import { clearCachedToday, loadToday } from './today-cache'
-import { clearCachedWindows, loadWindows } from './windows-cache'
+import { loadThrough } from './resource-cache'
+import { clearCachedToday, todayResource } from './today-cache'
+import { clearCachedWindows, windowsResource } from './windows-cache'
 
 const CACHED: ActivityWindows = {
   now: '2026-11-21T12:00:00.000Z',
@@ -37,7 +38,7 @@ function failsByNetwork() {
 
 async function cachedFromAPreviousOpening() {
   answers(200, CACHED)
-  await loadWindows()
+  await loadThrough(windowsResource)
 }
 
 beforeEach(async () => {
@@ -47,36 +48,40 @@ beforeEach(async () => {
 
 describe('Given cached windows from a previous 200', () => {
   describe('When GET /api/windows fails by network', () => {
-    it('Then loadWindows should return the cached windows', async () => {
+    it('Then the load through the network should return the cached windows', async () => {
       await cachedFromAPreviousOpening()
       failsByNetwork()
 
-      expect(await loadWindows()).toEqual({ status: 'ok', windows: CACHED, fromCache: true })
+      expect(await loadThrough(windowsResource)).toEqual({
+        status: 'ok',
+        data: CACHED,
+        fromCache: true,
+      })
     })
   })
 
   describe('When GET /api/windows answers 200 with newer windows', () => {
-    it('Then loadWindows should return them and the cache should hold them from then on', async () => {
+    it('Then the load through the network should return them and the cache should hold them from then on', async () => {
       await cachedFromAPreviousOpening()
       answers(200, NEWER)
-      const fresh = await loadWindows()
+      const fresh = await loadThrough(windowsResource)
       failsByNetwork()
 
-      expect({ fresh, later: await loadWindows() }).toEqual({
-        fresh: { status: 'ok', windows: NEWER },
-        later: { status: 'ok', windows: NEWER, fromCache: true },
+      expect({ fresh, later: await loadThrough(windowsResource) }).toEqual({
+        fresh: { status: 'ok', data: NEWER },
+        later: { status: 'ok', data: NEWER, fromCache: true },
       })
     })
   })
 
   describe('When GET /api/windows answers 401', () => {
-    it('Then loadWindows should return unauthenticated and the cache should be gone', async () => {
+    it('Then the load through the network should return unauthenticated and the cache should be gone', async () => {
       await cachedFromAPreviousOpening()
       answers(401, { code: 'unauthenticated' })
-      const result = await loadWindows()
+      const result = await loadThrough(windowsResource)
       failsByNetwork()
 
-      expect({ result, afterwards: await loadWindows() }).toEqual({
+      expect({ result, afterwards: await loadThrough(windowsResource) }).toEqual({
         result: { status: 'unauthenticated' },
         afterwards: { status: 'offline' },
       })
@@ -86,10 +91,10 @@ describe('Given cached windows from a previous 200', () => {
 
 describe('Given no cached windows', () => {
   describe('When GET /api/windows fails by network', () => {
-    it('Then loadWindows should return offline', async () => {
+    it('Then the load through the network should return offline', async () => {
       failsByNetwork()
 
-      expect(await loadWindows()).toEqual({ status: 'offline' })
+      expect(await loadThrough(windowsResource)).toEqual({ status: 'offline' })
     })
   })
 })
@@ -98,13 +103,16 @@ describe('Given a cached today and cached windows, side by side in programCache'
   describe('When each is read back by network failure', () => {
     it('Then neither copy should replace the other', async () => {
       answers(200, todayBody([]))
-      await loadToday()
+      await loadThrough(todayResource)
       await cachedFromAPreviousOpening()
       failsByNetwork()
 
-      expect({ today: await loadToday(), windows: await loadWindows() }).toEqual({
-        today: { status: 'ok', today: todayBody([]), fromCache: true },
-        windows: { status: 'ok', windows: CACHED, fromCache: true },
+      expect({
+        today: await loadThrough(todayResource),
+        windows: await loadThrough(windowsResource),
+      }).toEqual({
+        today: { status: 'ok', data: todayBody([]), fromCache: true },
+        windows: { status: 'ok', data: CACHED, fromCache: true },
       })
     })
   })
@@ -112,12 +120,12 @@ describe('Given a cached today and cached windows, side by side in programCache'
 
 describe('Given a cached today', () => {
   describe('When GET /api/windows is requested without a cached copy', () => {
-    it('Then loadWindows should not return the today copy', async () => {
+    it('Then the load through the network should not return the today copy', async () => {
       answers(200, todayBody([]))
-      await loadToday()
+      await loadThrough(todayResource)
       failsByNetwork()
 
-      expect(await loadWindows()).toEqual({ status: 'offline' })
+      expect(await loadThrough(windowsResource)).toEqual({ status: 'offline' })
     })
   })
 })

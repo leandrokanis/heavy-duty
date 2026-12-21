@@ -10,10 +10,11 @@ import {
 import { clearCachedLevels } from '@/sync/levels-cache'
 import { clearCachedPeriod } from '@/sync/period-cache'
 import { createMemoryQueueStore } from '@/sync/queue-store'
+import { loadThrough } from '@/sync/resource-cache'
 import { SyncProvider, sendPendingItem } from '@/sync/sync-context'
 import { createSyncQueue, type SendItem, type SyncQueue } from '@/sync/sync-queue'
 import { pendingSetBody } from '@/sync/test-sets'
-import { clearCachedToday, loadToday, todayResource } from '@/sync/today-cache'
+import { clearCachedToday, todayResource } from '@/sync/today-cache'
 import { clearCachedWeekWindows } from '@/sync/weekly-windows-cache'
 import { clearCachedWindows } from '@/sync/windows-cache'
 import { NO_PROGRAM, PRANCHA, SUPINO_RETO, TRICEPS_POLIA, todayBody, todayDay } from './test-today'
@@ -496,7 +497,7 @@ describe('Given no connection and a cached today', () => {
       // The workout screen of the test before may still save its last step after the clear.
       await clearActiveWorkout()
       stubFetch(json(200, LETTERS_ACB))
-      await loadToday()
+      await loadThrough(todayResource)
       stubFetch(new TypeError('Failed to fetch'))
 
       renderToday()

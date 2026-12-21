@@ -281,3 +281,18 @@ describe('Given a screen that listens to a resource with a request in flight', (
     })
   })
 })
+
+describe('Given a copy saved by a previous opening, read while the copies are cleared', () => {
+  describe('When the read ends after the clear', () => {
+    it('Then the copy should stay gone from memory', async () => {
+      await todayResource(answering({ status: 'ok', data: CACHED })).refresh()
+      const resource = todayResource(answering())
+
+      const reading = resource.read()
+      await resource.clear()
+      await reading
+
+      expect(resource.peek()).toBeNull()
+    })
+  })
+})
