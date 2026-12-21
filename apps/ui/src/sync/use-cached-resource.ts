@@ -72,3 +72,7 @@ export function useCachedResource<T>(resource: Resource<T>): CachedResource<T> {
 
   return { state, reload }
 }
+
+export function dataOf<T>(state: CachedState<T>): T | null {
+  return state.status === 'ok' ? state.data : null
+}

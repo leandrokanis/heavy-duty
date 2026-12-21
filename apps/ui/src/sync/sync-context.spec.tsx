@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { PendingSetsIndicator } from '@/features/workout/pending-sets-indicator'
 import type { SendOutcome } from '@/features/workout/workout-set.types'
+import { levelsResource } from './levels-cache'
 import { createMemoryQueueStore } from './queue-store'
 import { SYNC_RETRY_INTERVAL_MS } from './sync.config'
 import { SyncProvider, sendPendingItem, useSyncSnapshot } from './sync-context'
@@ -357,6 +358,36 @@ describe('Given one set and one correction waiting in the queue', () => {
       )
 
       expect(screen.getByRole('status').textContent).toBe('1 série aguardando envio')
+    })
+  })
+})
+
+describe('Given a screen that listens to the levels and a set waiting in the queue', () => {
+  describe('When the queue sends the set and becomes empty', () => {
+    it('Then the levels should be asked again', async () => {
+      const levelsAsked = vi.fn(async () => new Response('{}', { status: 500 }))
+      vi.stubGlobal('fetch', levelsAsked)
+      const stopListening = levelsResource.subscribe(() => {})
+      const send = vi
+        .fn<() => Promise<SendOutcome>>()
+        .mockResolvedValueOnce({ status: 'retry' })
+        .mockResolvedValueOnce({ status: 'retry' })
+        .mockResolvedValue({ status: 'confirmed' })
+      const queue = await queueWith(send)
+      render(
+        <SyncProvider queue={queue}>
+          <PendingCount />
+        </SyncProvider>,
+      )
+      await screen.findByText('1 pending')
+
+      await act(async () => {
+        await queue.flush()
+      })
+
+      expect(levelsAsked).toHaveBeenCalledWith('/api/levels', { credentials: 'same-origin' })
+      stopListening()
+      vi.unstubAllGlobals()
     })
   })
 })

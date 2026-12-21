@@ -155,3 +155,37 @@ describe('Given an active workout saved after the correction of its last set to 
     })
   })
 })
+
+describe('Given a store that has not read the device yet in this page', () => {
+  describe('When a screen peeks the workout in progress', () => {
+    it('Then should answer unknown', () => {
+      const { store } = freshStore()
+
+      expect(store.peek(T0)).toBeUndefined()
+    })
+  })
+})
+
+describe('Given a workout in progress read once from the device in this page', () => {
+  describe('When a screen peeks it again', () => {
+    it('Then should answer it synchronously', async () => {
+      const { db } = freshStore()
+      await createActiveWorkoutStore(async () => db).save(SAVED, T0)
+      const store = createActiveWorkoutStore(async () => db)
+      await store.load(T0)
+
+      expect(store.peek(T0 + 1000)).toEqual(SAVED)
+    })
+  })
+})
+
+describe('Given no workout in progress read from the device in this page', () => {
+  describe('When a screen peeks it', () => {
+    it('Then should answer none', async () => {
+      const { store } = freshStore()
+      await store.load(T0)
+
+      expect(store.peek(T0)).toBeNull()
+    })
+  })
+})

@@ -11,7 +11,10 @@ import { useWorkoutRankFromApi } from './use-workout-rank'
 import type { SendOutcome } from './workout-set.types'
 
 vi.mock('@/features/period/period-client', () => ({ fetchCurrentPeriod: vi.fn() }))
-vi.mock('@/sync/period-cache', () => ({ storePeriod: vi.fn(async () => undefined) }))
+vi.mock('@/sync/period-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/period-cache')>()),
+  storePeriod: vi.fn(async () => undefined),
+}))
 
 const WORKOUT_ID = '0193a1b2-0000-7000-8000-000000000601'
 const PERIOD = testPeriod({

@@ -1,28 +1,21 @@
 import type { Medal, Medals } from '@/features/medals/medals.types'
-import { fetchMedals, type MedalsResult } from '@/features/medals/medals-client'
-import { getLocalDb, type LocalDb } from './local-db'
-
-const ROW_KEY = 'medals'
+import type { MedalsResult } from '@/features/medals/medals-client'
+import { fetchMedals } from '@/features/medals/medals-client'
+import { createResource, loadThrough } from './resource-cache'
 
 export type LoadedMedals =
   | { status: 'ok'; medals: Medals; awardedNow: Medal[]; fromCache?: true }
   | Exclude<MedalsResult, { status: 'ok' }>
 
-let memoryMedals: Medals | null = null
-
-async function withDb<T>(use: (db: LocalDb) => Promise<T>): Promise<T | undefined> {
-  try {
-    const db = await getLocalDb()
-    return db ? await use(db) : undefined
-  } catch {
-    return undefined
-  }
-}
-
-async function readCachedMedals(): Promise<Medals | null> {
-  const row = await withDb((db) => db.programCache.get(ROW_KEY))
-  return (row?.key === 'medals' ? row.medals : undefined) ?? memoryMedals
-}
+export const medalsResource = createResource<Medals>({
+  key: 'medals',
+  fetch: async () => {
+    const result = await fetchMedals()
+    return result.status === 'ok' ? { status: 'ok', data: result.medals } : result
+  },
+  toRow: (medals, savedAtMs) => ({ key: 'medals', savedAtMs, medals }),
+  fromRow: (row) => (row.key === 'medals' ? row.medals : undefined),
+})
 
 // The medals the API awarded since the copy on the device; none on the first read, so an app
 // opened for the first time shows no medal from the past drop from the top (D104).
@@ -34,25 +27,16 @@ function awardedSince(previous: Medals | null, current: Medals): Medal[] {
   return current.medals.filter(({ code, awardedAt }) => awardedAt !== null && !before.has(code))
 }
 
-// A 200 refreshes the copy and a 401 deletes it; network, timeout and 5xx fall back to the copy.
+// A 200 refreshes the copy and a 401 deletes the copies; network, timeout and 5xx fall back to the copy.
 export async function loadMedals(): Promise<LoadedMedals> {
-  const previous = await readCachedMedals()
-  const result = await fetchMedals()
-  if (result.status === 'ok') {
-    memoryMedals = result.medals
-    await withDb((db) =>
-      db.programCache.put({ key: ROW_KEY, savedAtMs: Date.now(), medals: result.medals }),
-    )
-    return { ...result, awardedNow: awardedSince(previous, result.medals) }
-  }
-  if (result.status === 'unauthenticated') {
-    await clearCachedMedals()
-    return result
-  }
-  return previous ? { status: 'ok', medals: previous, awardedNow: [], fromCache: true } : result
+  const previous = await medalsResource.read()
+  const loaded = await loadThrough(medalsResource)
+  if (loaded.status !== 'ok') return loaded
+  if (loaded.fromCache)
+    return { status: 'ok', medals: loaded.data, awardedNow: [], fromCache: true }
+  return { status: 'ok', medals: loaded.data, awardedNow: awardedSince(previous, loaded.data) }
 }
 
-export async function clearCachedMedals(): Promise<void> {
-  memoryMedals = null
-  await withDb((db) => db.programCache.delete(ROW_KEY))
+export function clearCachedMedals(): Promise<void> {
+  return medalsResource.clear()
 }

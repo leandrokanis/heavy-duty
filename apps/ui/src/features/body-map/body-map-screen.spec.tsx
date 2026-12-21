@@ -9,10 +9,22 @@ import { loadWindows } from '@/sync/windows-cache'
 import { BodyMapScreen } from './body-map-screen'
 import { groupLevel, groupWindow, NOW_MS, SAO_PAULO } from './test-body-map'
 
-vi.mock('@/sync/windows-cache', () => ({ loadWindows: vi.fn() }))
-vi.mock('@/sync/levels-cache', () => ({ loadLevels: vi.fn() }))
-vi.mock('@/sync/today-cache', () => ({ loadToday: vi.fn() }))
-vi.mock('@/sync/period-cache', () => ({ loadPeriod: vi.fn() }))
+vi.mock('@/sync/windows-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/windows-cache')>()),
+  loadWindows: vi.fn(),
+}))
+vi.mock('@/sync/levels-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/levels-cache')>()),
+  loadLevels: vi.fn(),
+}))
+vi.mock('@/sync/today-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/today-cache')>()),
+  loadToday: vi.fn(),
+}))
+vi.mock('@/sync/period-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/period-cache')>()),
+  loadPeriod: vi.fn(),
+}))
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   startAuthentication: vi.fn(),

@@ -1,50 +1,32 @@
 import type { Today } from '@/features/workout/today.types'
 import { fetchToday, type TodayResult } from '@/features/workout/today-client'
-import { getLocalDb, type LocalDb } from './local-db'
-
-const ROW_KEY = 'today'
+import { createResource, loadThrough } from './resource-cache'
 
 export type LoadedToday = TodayResult | { status: 'ok'; today: Today; fromCache: true }
 
-let memoryToday: Today | null = null
+export const todayResource = createResource<Today>({
+  key: 'today',
+  fetch: async () => {
+    const result = await fetchToday()
+    return result.status === 'ok' ? { status: 'ok', data: result.today } : result
+  },
+  toRow: (today, savedAtMs) => ({ key: 'today', savedAtMs, today }),
+  fromRow: (row) => (row.key === 'today' ? row.today : undefined),
+})
 
-async function withDb<T>(use: (db: LocalDb) => Promise<T>): Promise<T | undefined> {
-  try {
-    const db = await getLocalDb()
-    return db ? await use(db) : undefined
-  } catch {
-    return undefined
-  }
-}
-
-async function readCachedToday(): Promise<Today | null> {
-  const row = await withDb((db) => db.programCache.get(ROW_KEY))
-  return (row?.key === 'today' ? row.today : undefined) ?? memoryToday
-}
-
-// A 200 refreshes the copy and a 401 deletes it; network, timeout and 5xx fall back to the copy (FR-012).
+// A 200 refreshes the copy and a 401 deletes the copies; network, timeout and 5xx fall back to the copy.
 export async function loadToday(): Promise<LoadedToday> {
-  const result = await fetchToday()
-  if (result.status === 'ok') {
-    memoryToday = result.today
-    await withDb((db) =>
-      db.programCache.put({ key: ROW_KEY, savedAtMs: Date.now(), today: result.today }),
-    )
-    return result
-  }
-  if (result.status === 'unauthenticated') {
-    await clearCachedToday()
-    return result
-  }
-  const cached = await readCachedToday()
-  return cached ? { status: 'ok', today: cached, fromCache: true } : result
+  const loaded = await loadThrough(todayResource)
+  if (loaded.status !== 'ok') return loaded
+  return loaded.fromCache
+    ? { status: 'ok', today: loaded.data, fromCache: true }
+    : { status: 'ok', today: loaded.data }
 }
 
 export async function hasCachedToday(): Promise<boolean> {
-  return (await readCachedToday()) !== null
+  return (await todayResource.read()) !== null
 }
 
-export async function clearCachedToday(): Promise<void> {
-  memoryToday = null
-  await withDb((db) => db.programCache.delete(ROW_KEY))
+export function clearCachedToday(): Promise<void> {
+  return todayResource.clear()
 }

@@ -4,13 +4,7 @@ import type {
   PublicKeyCredentialRequestOptionsJSON,
   RegistrationResponseJSON,
 } from '@simplewebauthn/browser'
-import { clearCachedLevels } from '@/sync/levels-cache'
-import { clearCachedMedals } from '@/sync/medals-cache'
-import { clearCachedPeriod } from '@/sync/period-cache'
-import { clearCachedPeriods } from '@/sync/periods-cache'
-import { clearCachedToday } from '@/sync/today-cache'
-import { clearCachedWeekWindows } from '@/sync/weekly-windows-cache'
-import { clearCachedWindows } from '@/sync/windows-cache'
+import { clearCopies } from '@/sync/copies'
 
 export type SessionState = 'authenticated' | 'unauthenticated' | 'offline'
 
@@ -76,19 +70,6 @@ export async function verifyEnrollment(
   const result = await postJson('/api/auth/enrollment/verify', { token, response })
   if (!result.ok) return { ok: false, code: await readEnrollmentFailure(result) }
   return { ok: true, value: null }
-}
-
-// The copies of the API data on the device belong to the session that fetched them (ADR-019).
-export async function clearCopies(): Promise<void> {
-  await Promise.all([
-    clearCachedToday(),
-    clearCachedWindows(),
-    clearCachedLevels(),
-    clearCachedWeekWindows(),
-    clearCachedPeriod(),
-    clearCachedPeriods(),
-    clearCachedMedals(),
-  ])
 }
 
 // The precache holds only static files and the offline page, so it survives the sign-out.

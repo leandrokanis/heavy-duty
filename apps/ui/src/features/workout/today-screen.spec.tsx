@@ -2,14 +2,18 @@ import { startAuthentication } from '@simplewebauthn/browser'
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { testPeriod } from '@/features/period/test-period'
-import { clearActiveWorkout, saveActiveWorkout } from '@/sync/active-workout-store'
+import {
+  clearActiveWorkout,
+  loadActiveWorkout,
+  saveActiveWorkout,
+} from '@/sync/active-workout-store'
 import { clearCachedLevels } from '@/sync/levels-cache'
 import { clearCachedPeriod } from '@/sync/period-cache'
 import { createMemoryQueueStore } from '@/sync/queue-store'
 import { SyncProvider, sendPendingItem } from '@/sync/sync-context'
 import { createSyncQueue, type SendItem, type SyncQueue } from '@/sync/sync-queue'
 import { pendingSetBody } from '@/sync/test-sets'
-import { clearCachedToday, loadToday } from '@/sync/today-cache'
+import { clearCachedToday, loadToday, todayResource } from '@/sync/today-cache'
 import { clearCachedWeekWindows } from '@/sync/weekly-windows-cache'
 import { clearCachedWindows } from '@/sync/windows-cache'
 import { NO_PROGRAM, PRANCHA, SUPINO_RETO, TRICEPS_POLIA, todayBody, todayDay } from './test-today'
@@ -70,6 +74,8 @@ function renderToday(send: SendItem = sendPendingItem, queue?: SyncQueue) {
 }
 
 afterEach(async () => {
+  // Unmounted first, so a workout screen still on view saves no workout after the clear.
+  cleanup()
   windowsAnswer = () => json(500)
   levelsAnswer = () => json(500)
   weekAnswer = () => json(500)
@@ -487,6 +493,8 @@ describe('Given an active workout saved resting on supino-reto with 40 s left', 
 describe('Given no connection and a cached today', () => {
   describe('When the app opens', () => {
     it('Then the letters should show the cached values', async () => {
+      // The workout screen of the test before may still save its last step after the clear.
+      await clearActiveWorkout()
       stubFetch(json(200, LETTERS_ACB))
       await loadToday()
       stubFetch(new TypeError('Failed to fetch'))
@@ -1184,6 +1192,24 @@ describe('Given 240 points in the week of now (US-F19-02, D102)', () => {
 
       const item = await screen.findByRole('img', { name: '240 pontos na semana' })
       expect(item.closest('section')?.getAttribute('aria-label')).toBe('Faixa de jogo')
+    })
+  })
+})
+
+describe('Given the workout of the day the API answered a moment ago in this page', () => {
+  describe('When the athlete comes back to the workout of the day', () => {
+    it('Then the letters should show on the first render, without a new request', async () => {
+      const fetchMock = stubFetch(json(200, LETTERS_ACB))
+      await todayResource.refresh()
+      await loadActiveWorkout(Date.now())
+
+      renderToday()
+
+      expect({
+        letter: screen.queryByRole('button', { name: LETTER_A }) !== null,
+        busy: screen.getByRole('main').getAttribute('aria-busy'),
+        requests: fetchMock.mock.calls.length,
+      }).toEqual({ letter: true, busy: null, requests: 1 })
     })
   })
 })

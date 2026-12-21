@@ -11,10 +11,23 @@ import { PeriodScreen } from './period-screen'
 import { testPeriod } from './test-period'
 import { frozenPeriod } from './test-snapshot'
 
-vi.mock('@/sync/period-cache', () => ({ loadPeriod: vi.fn(), storePeriod: vi.fn() }))
-vi.mock('@/sync/levels-cache', () => ({ loadLevels: vi.fn() }))
-vi.mock('@/sync/periods-cache', () => ({ loadPeriods: vi.fn() }))
-vi.mock('@/sync/medals-cache', () => ({ loadMedals: vi.fn() }))
+vi.mock('@/sync/period-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/period-cache')>()),
+  loadPeriod: vi.fn(),
+  storePeriod: vi.fn(),
+}))
+vi.mock('@/sync/levels-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/levels-cache')>()),
+  loadLevels: vi.fn(),
+}))
+vi.mock('@/sync/periods-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/periods-cache')>()),
+  loadPeriods: vi.fn(),
+}))
+vi.mock('@/sync/medals-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/medals-cache')>()),
+  loadMedals: vi.fn(),
+}))
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   startAuthentication: vi.fn(),

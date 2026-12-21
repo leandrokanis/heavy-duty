@@ -2,8 +2,9 @@
 
 import { usePathname } from 'next/navigation'
 import { type ReactNode, useCallback, useEffect, useState } from 'react'
+import { clearCopies } from '@/sync/copies'
 import { hasCachedToday } from '@/sync/today-cache'
-import { clearCopies, fetchSession } from './auth-client'
+import { fetchSession } from './auth-client'
 import { goHome, OfflineNotice } from './offline-notice'
 import { SignInScreen } from './sign-in-screen'
 

@@ -1,48 +1,32 @@
 import type { CurrentPeriod } from '@/features/period/period.types'
 import { fetchCurrentPeriod, type PeriodResult } from '@/features/period/period-client'
-import { getLocalDb, type LocalDb } from './local-db'
-
-const ROW_KEY = 'period'
+import { createResource, loadThrough } from './resource-cache'
 
 export type LoadedPeriod = PeriodResult | { status: 'ok'; period: CurrentPeriod; fromCache: true }
 
-let memoryPeriod: CurrentPeriod | null = null
+export const periodResource = createResource<CurrentPeriod>({
+  key: 'period',
+  fetch: async () => {
+    const result = await fetchCurrentPeriod()
+    return result.status === 'ok' ? { status: 'ok', data: result.period } : result
+  },
+  toRow: (period, savedAtMs) => ({ key: 'period', savedAtMs, period }),
+  fromRow: (row) => (row.key === 'period' ? row.period : undefined),
+})
 
-async function withDb<T>(use: (db: LocalDb) => Promise<T>): Promise<T | undefined> {
-  try {
-    const db = await getLocalDb()
-    return db ? await use(db) : undefined
-  } catch {
-    return undefined
-  }
-}
-
-async function readCachedPeriod(): Promise<CurrentPeriod | null> {
-  const row = await withDb((db) => db.programCache.get(ROW_KEY))
-  return (row?.key === 'period' ? row.period : undefined) ?? memoryPeriod
-}
-
-export async function storePeriod(period: CurrentPeriod): Promise<void> {
-  memoryPeriod = period
-  await withDb((db) => db.programCache.put({ key: ROW_KEY, savedAtMs: Date.now(), period }))
-}
-
-// A 200 refreshes the copy and a 401 deletes it; network, timeout and 5xx fall back to the copy.
+// A 200 refreshes the copy and a 401 deletes the copies; network, timeout and 5xx fall back to the copy.
 export async function loadPeriod(): Promise<LoadedPeriod> {
-  const result = await fetchCurrentPeriod()
-  if (result.status === 'ok') {
-    await storePeriod(result.period)
-    return result
-  }
-  if (result.status === 'unauthenticated') {
-    await clearCachedPeriod()
-    return result
-  }
-  const cached = await readCachedPeriod()
-  return cached ? { status: 'ok', period: cached, fromCache: true } : result
+  const loaded = await loadThrough(periodResource)
+  if (loaded.status !== 'ok') return loaded
+  return loaded.fromCache
+    ? { status: 'ok', period: loaded.data, fromCache: true }
+    : { status: 'ok', period: loaded.data }
 }
 
-export async function clearCachedPeriod(): Promise<void> {
-  memoryPeriod = null
-  await withDb((db) => db.programCache.delete(ROW_KEY))
+export function storePeriod(period: CurrentPeriod): Promise<void> {
+  return periodResource.store(period)
+}
+
+export function clearCachedPeriod(): Promise<void> {
+  return periodResource.clear()
 }

@@ -5,6 +5,7 @@ import {
   type ReactNode,
   useContext,
   useEffect,
+  useRef,
   useState,
   useSyncExternalStore,
 } from 'react'
@@ -13,6 +14,7 @@ import { postWorkoutFinish } from '@/features/workout/workout-finish-client'
 import { postWorkoutSet } from '@/features/workout/workout-set-client'
 import { patchWorkoutSet } from '@/features/workout/workout-set-correction-client'
 import { postWorkoutSkip } from '@/features/workout/workout-skip-client'
+import { invalidateCopies } from './copies'
 import { openLocalDb } from './local-db'
 import { createDexieQueueStore, createMemoryQueueStore } from './queue-store'
 import type { PendingItem, QueueContents, QueueStore } from './sync.types'
@@ -74,10 +76,24 @@ export function SyncProvider({ queue: injected, children }: SyncProviderProps) {
   const [queue] = useState(() => injected ?? getAppQueue())
   const { pending } = useQueueSnapshot(queue)
   useSyncTriggers(queue, pending.length > 0)
+  useInvalidateWhenSent(pending.length)
   useEffect(() => {
     void navigator.storage?.persist?.()
   }, [])
   return <SyncQueueContext value={queue}>{children}</SyncQueueContext>
+}
+
+// The copies asked before the queue sent the items of a workout miss them: they go stale once it
+// is empty, and the screens on view ask again (issue #90).
+function useInvalidateWhenSent(pendingCount: number): void {
+  const hadPending = useRef(false)
+  useEffect(() => {
+    if (pendingCount > 0) hadPending.current = true
+    else if (hadPending.current) {
+      hadPending.current = false
+      invalidateCopies()
+    }
+  }, [pendingCount])
 }
 
 export function useSyncQueue(): SyncQueue {
