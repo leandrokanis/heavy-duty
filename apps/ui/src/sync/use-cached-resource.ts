@@ -33,7 +33,7 @@ function nextState<T>(current: CachedState<T>, answer: FetchResult<T>): CachedSt
 }
 
 // The copy on the device shows at once and the answer of the API replaces it when it comes; the
-// loading state only exists while there is no copy (issue #90).
+// loading state only exists while there is no copy (ADR-021).
 export function useCachedResource<T>(resource: Resource<T>): CachedResource<T> {
   const [state, setState] = useState<CachedState<T>>(() => initialStateOf(resource))
 

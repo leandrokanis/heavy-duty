@@ -26,7 +26,7 @@ function postJson(path: string, body?: unknown): Promise<Response> {
   })
 }
 
-// Decided by the PO in issue #90: past it, the app opens with the copies on the device.
+// Decided by the PO (ADR-021): past it, the app opens with the copies on the device.
 export const SESSION_TIMEOUT_MS = 3000
 
 // A timer of the page, not AbortSignal.timeout, so the tests drive it with fake timers.

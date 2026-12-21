@@ -84,7 +84,7 @@ export function SyncProvider({ queue: injected, children }: SyncProviderProps) {
 }
 
 // The copies asked before the queue sent the items of a workout miss them: they go stale once it
-// is empty, and the screens on view ask again (issue #90).
+// is empty, and the screens on view ask again (ADR-021).
 function useInvalidateWhenSent(pendingCount: number): void {
   const hadPending = useRef(false)
   useEffect(() => {

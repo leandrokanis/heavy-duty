@@ -36,7 +36,7 @@ type ScreenState =
 const PAGE_CLASS =
   'mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline) pt-(--space-12)'
 
-// The copies on the device show at once and the API replaces them (ADR-021, issue #90); the map
+// The copies on the device show at once and the API replaces them (ADR-021); the map
 // shows once the windows or the levels are known.
 function useScreenState(): { state: ScreenState; reload: () => void } {
   const windows = useCachedResource(windowsResource)

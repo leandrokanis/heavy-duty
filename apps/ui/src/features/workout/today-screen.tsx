@@ -61,7 +61,7 @@ function emptyStateOf(today: Today): string | null {
 }
 
 // The workout in progress is read from the device on opening, so a reload or a closed app resumes it.
-// The copies on the device show at once and the answers of the API replace them (issue #90).
+// The copies on the device show at once and the answers of the API replace them (ADR-021).
 export function TodayScreen() {
   const queue = useSyncQueue()
   const today = useCachedResource(todayResource)

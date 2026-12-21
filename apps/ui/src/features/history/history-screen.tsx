@@ -53,7 +53,7 @@ function setCountOf(workout: HistoryWorkout): number {
 const DAY_MS = 86_400_000
 
 // The first page and the workouts of the older pages listed before stay on the device, so the
-// history opens at once and without signal (issue #90); deleting a workout needs a connection.
+// history opens at once and without signal (ADR-021); deleting a workout needs a connection.
 export function HistoryScreen() {
   const selectedId = useSearchParams().get(WORKOUT_PARAM)
   const router = useRouter()
@@ -125,7 +125,7 @@ export function HistoryScreen() {
     )
   }
 
-  // A direct call, not the queue: the history only shows with a connection (ADR-032).
+  // A direct call, not the queue (ADR-032): deleting a workout needs a connection.
   const confirmRemoval = async (workout: HistoryWorkout) => {
     if (removal.status === 'busy') return
     setRemoval({ status: 'busy' })

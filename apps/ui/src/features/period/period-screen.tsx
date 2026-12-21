@@ -45,7 +45,7 @@ type ScreenState =
       medals: Medals | null
     }
 
-// The copies on the device show at once and the API replaces them (issue #90); the screen shows
+// The copies on the device show at once and the API replaces them (ADR-021); the screen shows
 // once the period is known.
 function useScreenState(): { state: ScreenState; reload: () => void } {
   const period = useCachedResource(periodResource)

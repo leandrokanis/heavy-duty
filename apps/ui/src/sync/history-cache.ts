@@ -3,7 +3,7 @@ import { fetchWorkoutHistory } from '@/features/history/history-client'
 import { historyRangeOf } from '@/features/history/history-range'
 import { createResource } from './resource-cache'
 
-// The first page of the history, the last 92 days, so the history opens without signal (issue #90).
+// The first page of the history, the last 92 days, so the history opens without signal (ADR-021).
 export const historyResource = createResource<HistoryPage>({
   key: 'history',
   fetch: async () => {

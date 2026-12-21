@@ -27,7 +27,7 @@ type GateState =
   | { status: 'offline' }
 
 // Without signal the copy of the workout of the day, which only exists after a 200 with a session,
-// opens the pages that read the copies (FR-013); a 401 deletes the copies (issue #90).
+// opens the pages that read the copies (FR-013); a 401 deletes the copies (ADR-021).
 async function checkSession(): Promise<GateState> {
   const state = await fetchSession()
   if (state === 'authenticated') return { status: 'authenticated', verified: true }
@@ -41,7 +41,7 @@ async function checkSession(): Promise<GateState> {
 }
 
 // The session is checked on opening and on coming back to the foreground, never on a change of
-// page, so a tap never waits for it (issue #90).
+// page, so a tap never waits for it (ADR-021).
 export function AuthGate({ children }: AuthGateProps) {
   const pathname = usePathname()
   const isOpenPath = OPEN_PATHS.has(pathname)

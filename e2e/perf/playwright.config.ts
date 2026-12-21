@@ -5,7 +5,7 @@ import { APP_BASE_URL } from '../steps/catalog-api.js'
 
 const SUITE_DIR = fileURLToPath(new URL('..', import.meta.url))
 
-// The measurement of issue #90 runs apart from the suite and the CI, as its numbers depend on the
+// The measurement of the navigation runs apart from the suite and the CI, as its numbers depend on the
 // machine; it starts the same three servers as the suite.
 export default defineConfig({
   testDir: '.',

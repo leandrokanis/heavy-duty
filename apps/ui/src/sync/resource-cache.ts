@@ -9,7 +9,7 @@ export type FetchResult<T> =
 
 type RowKey = ProgramCacheRow['key']
 
-// Decided by the PO in issue #90: a quick change of screens does not ask again for what just came.
+// Decided by the PO (ADR-021): a quick change of screens does not ask again for what just came.
 export const FRESH_MS = 30_000
 
 // What a listening screen receives when an answer of the API changes the copy.
@@ -168,7 +168,7 @@ export type Loaded<T> =
   | { status: 'unauthenticated' }
   | { status: 'offline' }
 
-// The network first, as on the screens before issue #90: without signal, the copy on the device.
+// The network first, and the copy on the device only without signal, for the readers that need the latest answer.
 export async function loadThrough<T>(resource: Resource<T>): Promise<Loaded<T>> {
   const result = await resource.refresh({ force: true })
   if (result.status !== 'offline') return result
