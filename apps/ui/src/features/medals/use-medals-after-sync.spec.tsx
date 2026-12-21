@@ -10,7 +10,10 @@ import { pendingSetBody } from '@/sync/test-sets'
 import { medal } from './test-medals'
 import { useMedalsAfterSync } from './use-medals-after-sync'
 
-vi.mock('@/sync/medals-cache', () => ({ loadMedals: vi.fn() }))
+vi.mock('@/sync/medals-cache', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@/sync/medals-cache')>()),
+  loadMedals: vi.fn(),
+}))
 
 const WORKOUT_ID = '0193a1b2-0000-7000-8000-000000000601'
 const RECORD = medal({ awardedAt: '2026-12-02T18:31:00.000Z', workoutId: WORKOUT_ID })

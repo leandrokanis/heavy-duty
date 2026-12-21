@@ -1,43 +1,52 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import 'fake-indexeddb/auto'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { groupLevel } from '@/features/body-map/test-body-map'
+import { fetchMedals } from '@/features/medals/medals-client'
 import { HIDDEN, LEVEL_10_IN_CHEST } from '@/features/medals/test-medals'
-import { loadLevels } from '@/sync/levels-cache'
-import { loadMedals } from '@/sync/medals-cache'
-import { loadPeriod } from '@/sync/period-cache'
-import { loadPeriods } from '@/sync/periods-cache'
+import { fetchLevels } from '@/features/workout/levels-client'
+import { clearCopies } from '@/sync/copies'
+import { levelsResource } from '@/sync/levels-cache'
+import { medalsResource } from '@/sync/medals-cache'
+import { periodResource } from '@/sync/period-cache'
+import { periodsResource } from '@/sync/periods-cache'
 import type { PeriodListItem } from './period.types'
+import { fetchCurrentPeriod, fetchPeriods } from './period-client'
 import { PeriodScreen } from './period-screen'
 import { testPeriod } from './test-period'
 import { frozenPeriod } from './test-snapshot'
 
-vi.mock('@/sync/period-cache', () => ({ loadPeriod: vi.fn(), storePeriod: vi.fn() }))
-vi.mock('@/sync/levels-cache', () => ({ loadLevels: vi.fn() }))
-vi.mock('@/sync/periods-cache', () => ({ loadPeriods: vi.fn() }))
-vi.mock('@/sync/medals-cache', () => ({ loadMedals: vi.fn() }))
+vi.mock('./period-client', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./period-client')>()),
+  fetchCurrentPeriod: vi.fn(),
+  fetchPeriods: vi.fn(),
+}))
+vi.mock('@/features/workout/levels-client', () => ({ fetchLevels: vi.fn() }))
+vi.mock('@/features/medals/medals-client', () => ({ fetchMedals: vi.fn() }))
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   startAuthentication: vi.fn(),
 }))
 
-const loadPeriodMock = vi.mocked(loadPeriod)
-const loadLevelsMock = vi.mocked(loadLevels)
-const loadMedalsMock = vi.mocked(loadMedals)
+// The clients are the boundary with the API; the copies on the device are real (fake-indexeddb).
+const fetchPeriodMock = vi.mocked(fetchCurrentPeriod)
+const fetchLevelsMock = vi.mocked(fetchLevels)
+const fetchMedalsMock = vi.mocked(fetchMedals)
 const SAO_PAULO = 'America/Sao_Paulo'
 // Wednesday of week 2 of the test period.
 const NOW_MS = Date.parse('2026-12-02T15:00:00.000Z')
 
 function stubCopies(period = testPeriod(), periods: PeriodListItem[] = []) {
-  loadPeriodMock.mockResolvedValue({ status: 'ok', period })
-  vi.mocked(loadPeriods).mockResolvedValue({
+  fetchPeriodMock.mockResolvedValue({ status: 'ok', period })
+  vi.mocked(fetchPeriods).mockResolvedValue({
     status: 'ok',
     list: { now: period.now, periods },
   })
-  loadLevelsMock.mockResolvedValue({
+  fetchLevelsMock.mockResolvedValue({
     status: 'ok',
     levels: { now: period.now, groups: [groupLevel('chest'), groupLevel('back')] },
   })
-  loadMedalsMock.mockResolvedValue({ status: 'offline' })
+  fetchMedalsMock.mockResolvedValue({ status: 'offline' })
 }
 
 beforeEach(() => {
@@ -45,9 +54,12 @@ beforeEach(() => {
   vi.setSystemTime(NOW_MS)
 })
 
-afterEach(() => {
+// The screen leaves before the copies go, or it would ask the API again with the old answers.
+afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+  await clearCopies()
 })
 
 describe('Given the current period on the device', () => {
@@ -213,9 +225,9 @@ describe('Given a period with an intention and no goal measured yet', () => {
 describe('Given no signal and no copy of the period', () => {
   describe('When the athlete opens the period', () => {
     it('Then should show the offline notice', async () => {
-      loadPeriodMock.mockResolvedValue({ status: 'offline' })
-      loadLevelsMock.mockResolvedValue({ status: 'offline' })
-      vi.mocked(loadPeriods).mockResolvedValue({ status: 'offline' })
+      fetchPeriodMock.mockResolvedValue({ status: 'offline' })
+      fetchLevelsMock.mockResolvedValue({ status: 'offline' })
+      vi.mocked(fetchPeriods).mockResolvedValue({ status: 'offline' })
 
       render(<PeriodScreen timeZone={SAO_PAULO} />)
 
@@ -228,10 +240,9 @@ describe('Given the level 10 medal in chest and a hidden medal (US-F19-01)', () 
   describe('When the athlete opens the period', () => {
     it('Then should show the shelf of medals, the hidden one with no name', async () => {
       stubCopies()
-      loadMedalsMock.mockResolvedValue({
+      fetchMedalsMock.mockResolvedValue({
         status: 'ok',
         medals: { now: testPeriod().now, medals: [LEVEL_10_IN_CHEST, HIDDEN] },
-        awardedNow: [],
       })
 
       render(<PeriodScreen timeZone={SAO_PAULO} />)
@@ -242,6 +253,28 @@ describe('Given the level 10 medal in chest and a hidden medal (US-F19-01)', () 
           .getAllByRole('listitem')
           .map((item) => item.getAttribute('aria-label')),
       ).toEqual(['Nível 10 · Peito, conquistada', 'Medalha oculta'])
+    })
+  })
+})
+
+describe('Given the period the API answered a moment ago in this page', () => {
+  describe('When the athlete comes back to the period', () => {
+    it('Then the week should show on the first render, without a new request', async () => {
+      stubCopies()
+      await Promise.all([
+        periodResource.refresh(),
+        levelsResource.refresh(),
+        periodsResource.refresh(),
+        medalsResource.refresh(),
+      ])
+
+      render(<PeriodScreen timeZone={SAO_PAULO} />)
+
+      expect({
+        week: screen.queryByRole('region', { name: 'Semana do período' }) !== null,
+        busy: screen.getByRole('main').getAttribute('aria-busy'),
+        requests: fetchPeriodMock.mock.calls.length,
+      }).toEqual({ week: true, busy: null, requests: 1 })
     })
   })
 })

@@ -75,5 +75,5 @@ Feature: Workout history on the phone
     And the connection drops
     When the athlete taps the link "Histórico"
     Then the screen should show "Sem conexão" with the way back to the workout of the day
-    When the athlete taps "Voltar ao treino do dia"
+    When the athlete taps the link "Voltar ao treino do dia"
     Then the screen should show the days of the program again

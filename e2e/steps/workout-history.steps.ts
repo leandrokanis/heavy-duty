@@ -115,6 +115,6 @@ Then(
   'the screen should show {string} with the way back to the workout of the day',
   async ({ page }, title: string) => {
     await expect(page.getByRole('heading', { name: title })).toBeVisible()
-    await expect(page.getByRole('button', { name: 'Voltar ao treino do dia' })).toBeVisible()
+    await expect(page.getByRole('link', { name: 'Voltar ao treino do dia' })).toBeVisible()
   },
 )

@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { testPeriod } from '@/features/period/test-period'
-import { clearCachedPeriod, loadPeriod, storePeriod } from './period-cache'
+import { clearCachedPeriod, periodResource, storePeriod } from './period-cache'
+import { loadThrough } from './resource-cache'
 
 const CACHED = testPeriod()
 const NEWER = testPeriod({ intention: 'Treinar três vezes por semana.' })
@@ -28,24 +29,28 @@ beforeEach(async () => {
 
 describe('Given a cached period from a previous 200', () => {
   describe('When GET /api/periods/current fails by network', () => {
-    it('Then loadPeriod should return the cached period', async () => {
+    it('Then the load through the network should return the cached period', async () => {
       answers(200, CACHED)
-      await loadPeriod()
+      await loadThrough(periodResource)
       failsByNetwork()
 
-      expect(await loadPeriod()).toEqual({ status: 'ok', period: CACHED, fromCache: true })
+      expect(await loadThrough(periodResource)).toEqual({
+        status: 'ok',
+        data: CACHED,
+        fromCache: true,
+      })
     })
   })
 
   describe('When GET /api/periods/current answers 401', () => {
-    it('Then loadPeriod should return unauthenticated and the cache should be gone', async () => {
+    it('Then the load through the network should return unauthenticated and the cache should be gone', async () => {
       answers(200, CACHED)
-      await loadPeriod()
+      await loadThrough(periodResource)
       answers(401, { code: 'unauthenticated' })
-      const result = await loadPeriod()
+      const result = await loadThrough(periodResource)
       failsByNetwork()
 
-      expect({ result, afterwards: await loadPeriod() }).toEqual({
+      expect({ result, afterwards: await loadThrough(periodResource) }).toEqual({
         result: { status: 'unauthenticated' },
         afterwards: { status: 'offline' },
       })
@@ -55,21 +60,25 @@ describe('Given a cached period from a previous 200', () => {
 
 describe('Given the period stored after a new intention', () => {
   describe('When GET /api/periods/current fails by network', () => {
-    it('Then loadPeriod should return the stored period with the intention', async () => {
+    it('Then the load through the network should return the stored period with the intention', async () => {
       await storePeriod(NEWER)
       failsByNetwork()
 
-      expect(await loadPeriod()).toEqual({ status: 'ok', period: NEWER, fromCache: true })
+      expect(await loadThrough(periodResource)).toEqual({
+        status: 'ok',
+        data: NEWER,
+        fromCache: true,
+      })
     })
   })
 })
 
 describe('Given no cached period', () => {
   describe('When GET /api/periods/current fails by network', () => {
-    it('Then loadPeriod should return offline', async () => {
+    it('Then the load through the network should return offline', async () => {
       failsByNetwork()
 
-      expect(await loadPeriod()).toEqual({ status: 'offline' })
+      expect(await loadThrough(periodResource)).toEqual({ status: 'offline' })
     })
   })
 })

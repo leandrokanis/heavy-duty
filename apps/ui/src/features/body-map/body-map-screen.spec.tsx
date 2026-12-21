@@ -1,27 +1,34 @@
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import 'fake-indexeddb/auto'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fetchCurrentPeriod } from '@/features/period/period-client'
 import { testPeriod } from '@/features/period/test-period'
+import { fetchLevels } from '@/features/workout/levels-client'
 import { SUPINO_RETO, todayBody, todayDay } from '@/features/workout/test-today'
-import { loadLevels } from '@/sync/levels-cache'
-import { loadPeriod } from '@/sync/period-cache'
-import { loadToday } from '@/sync/today-cache'
-import { loadWindows } from '@/sync/windows-cache'
+import { fetchToday } from '@/features/workout/today-client'
+import { fetchWindows } from '@/features/workout/windows-client'
+import { clearCopies } from '@/sync/copies'
+import { levelsResource } from '@/sync/levels-cache'
+import { periodResource } from '@/sync/period-cache'
+import { todayResource } from '@/sync/today-cache'
+import { windowsResource } from '@/sync/windows-cache'
 import { BodyMapScreen } from './body-map-screen'
 import { groupLevel, groupWindow, NOW_MS, SAO_PAULO } from './test-body-map'
 
-vi.mock('@/sync/windows-cache', () => ({ loadWindows: vi.fn() }))
-vi.mock('@/sync/levels-cache', () => ({ loadLevels: vi.fn() }))
-vi.mock('@/sync/today-cache', () => ({ loadToday: vi.fn() }))
-vi.mock('@/sync/period-cache', () => ({ loadPeriod: vi.fn() }))
+vi.mock('@/features/workout/windows-client', () => ({ fetchWindows: vi.fn() }))
+vi.mock('@/features/workout/levels-client', () => ({ fetchLevels: vi.fn() }))
+vi.mock('@/features/workout/today-client', () => ({ fetchToday: vi.fn() }))
+vi.mock('@/features/period/period-client', () => ({ fetchCurrentPeriod: vi.fn() }))
 vi.mock('@simplewebauthn/browser', () => ({
   browserSupportsWebAuthn: () => true,
   startAuthentication: vi.fn(),
 }))
 
-const loadWindowsMock = vi.mocked(loadWindows)
-const loadLevelsMock = vi.mocked(loadLevels)
-const loadTodayMock = vi.mocked(loadToday)
-const loadPeriodMock = vi.mocked(loadPeriod)
+// The clients are the boundary with the API; the copies on the device are real (fake-indexeddb).
+const fetchWindowsMock = vi.mocked(fetchWindows)
+const fetchLevelsMock = vi.mocked(fetchLevels)
+const fetchTodayMock = vi.mocked(fetchToday)
+const fetchPeriodMock = vi.mocked(fetchCurrentPeriod)
 
 const WINDOWS = {
   now: new Date(NOW_MS).toISOString(),
@@ -33,12 +40,12 @@ const WINDOWS = {
 }
 
 function stubCopies() {
-  loadWindowsMock.mockResolvedValue({ status: 'ok', windows: WINDOWS, fromCache: true })
-  loadLevelsMock.mockResolvedValue({
+  fetchWindowsMock.mockResolvedValue({ status: 'ok', windows: WINDOWS })
+  fetchLevelsMock.mockResolvedValue({
     status: 'ok',
     levels: { now: WINDOWS.now, groups: [groupLevel('chest'), groupLevel('back')] },
   })
-  loadTodayMock.mockResolvedValue({
+  fetchTodayMock.mockResolvedValue({
     status: 'ok',
     today: todayBody([
       todayDay('A', null, [
@@ -55,14 +62,17 @@ function stubCopies() {
 }
 
 beforeEach(() => {
-  loadPeriodMock.mockResolvedValue({ status: 'offline' })
+  fetchPeriodMock.mockResolvedValue({ status: 'offline' })
   vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'] })
   vi.setSystemTime(NOW_MS)
 })
 
-afterEach(() => {
+// The screen leaves before the copies go, or it would ask the API again with the old answers.
+afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
+  await clearCopies()
 })
 
 describe('Given the copies of the windows, the levels and the workout of the day on the device', () => {
@@ -73,6 +83,7 @@ describe('Given the copies of the windows, the levels and the workout of the day
       render(<BodyMapScreen timeZone={SAO_PAULO} />)
 
       expect(await screen.findByRole('heading', { level: 1, name: 'Mapa' })).toBeInTheDocument()
+      await screen.findByRole('list', { name: 'Legenda' })
       expect({
         back: screen.queryByRole('link', { name: 'Voltar ao treino do dia' }),
         tab: screen.getByRole('link', { name: 'Mapa' }).getAttribute('aria-current'),
@@ -108,7 +119,7 @@ describe('Given the copies of the windows, the levels and the workout of the day
     it('Then the detail should show the progress of the chest in the period', async () => {
       stubCopies()
       const period = testPeriod()
-      loadPeriodMock.mockResolvedValue({
+      fetchPeriodMock.mockResolvedValue({
         status: 'ok',
         period: {
           ...period,
@@ -144,7 +155,7 @@ describe('Given the copies of the windows, the levels and the workout of the day
         'aria-label',
         'Costas, Janela aberta · fecha sáb 9h, nível 6',
       )
-      expect(loadWindowsMock).toHaveBeenCalledTimes(1)
+      expect(fetchWindowsMock).toHaveBeenCalledTimes(1)
     })
   })
 })
@@ -152,9 +163,9 @@ describe('Given the copies of the windows, the levels and the workout of the day
 describe('Given no access session', () => {
   describe('When the athlete opens the map', () => {
     it('Then should show the sign in', async () => {
-      loadWindowsMock.mockResolvedValue({ status: 'unauthenticated' })
-      loadLevelsMock.mockResolvedValue({ status: 'unauthenticated' })
-      loadTodayMock.mockResolvedValue({ status: 'unauthenticated' })
+      fetchWindowsMock.mockResolvedValue({ status: 'unauthenticated' })
+      fetchLevelsMock.mockResolvedValue({ status: 'unauthenticated' })
+      fetchTodayMock.mockResolvedValue({ status: 'unauthenticated' })
 
       render(<BodyMapScreen timeZone={SAO_PAULO} />)
 
@@ -166,18 +177,40 @@ describe('Given no access session', () => {
 describe('Given no connection and no copy of the windows or the levels', () => {
   describe('When the athlete opens the map and taps "Tentar de novo"', () => {
     it('Then should show "Sem conexão" with the way home and read the copies again', async () => {
-      loadWindowsMock.mockResolvedValue({ status: 'offline' })
-      loadLevelsMock.mockResolvedValue({ status: 'offline' })
-      loadTodayMock.mockResolvedValue({ status: 'offline' })
+      fetchWindowsMock.mockResolvedValue({ status: 'offline' })
+      fetchLevelsMock.mockResolvedValue({ status: 'offline' })
+      fetchTodayMock.mockResolvedValue({ status: 'offline' })
       render(<BodyMapScreen timeZone={SAO_PAULO} />)
 
       fireEvent.click(await screen.findByRole('button', { name: 'Tentar de novo' }))
 
-      await waitFor(() => expect(loadWindowsMock).toHaveBeenCalledTimes(2))
+      await waitFor(() => expect(fetchWindowsMock).toHaveBeenCalledTimes(2))
       expect({
         offline: screen.getByRole('heading', { name: 'Sem conexão' }) !== null,
         home: screen.getByRole('button', { name: 'Voltar ao treino do dia' }) !== null,
       }).toEqual({ offline: true, home: true })
+    })
+  })
+})
+
+describe('Given the map the API answered a moment ago in this page', () => {
+  describe('When the athlete comes back to the map', () => {
+    it('Then the groups should show on the first render, without a new request', async () => {
+      stubCopies()
+      await Promise.all([
+        windowsResource.refresh(),
+        levelsResource.refresh(),
+        todayResource.refresh(),
+        periodResource.refresh(),
+      ])
+
+      render(<BodyMapScreen timeZone={SAO_PAULO} />)
+
+      expect({
+        rows: screen.queryAllByRole('button', { name: /^Peito/ }).length,
+        busy: screen.getByRole('main').getAttribute('aria-busy'),
+        requests: fetchWindowsMock.mock.calls.length,
+      }).toEqual({ rows: 1, busy: null, requests: 1 })
     })
   })
 })

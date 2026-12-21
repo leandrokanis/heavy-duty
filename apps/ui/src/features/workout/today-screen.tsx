@@ -1,7 +1,7 @@
 'use client'
 
 import { Bell, History } from 'lucide-react'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useState } from 'react'
 import { TabBar } from '@/components/tab-bar'
 import { IconButton } from '@/components/ui/icon-button'
 import { IconLink } from '@/components/ui/icon-link'
@@ -11,13 +11,19 @@ import { NoticesSheet } from '@/features/notices/notices-sheet'
 import { browserPushDevice } from '@/features/notices/push-device'
 import { resyncPushSubscription } from '@/features/notices/use-push-notices'
 import type { CurrentPeriod } from '@/features/period/period.types'
-import { loadActiveWorkout, saveActiveWorkout } from '@/sync/active-workout-store'
-import { loadLevels } from '@/sync/levels-cache'
-import { loadPeriod } from '@/sync/period-cache'
-import { useSyncQueue, useSyncSnapshot } from '@/sync/sync-context'
-import { type LoadedToday, loadToday } from '@/sync/today-cache'
-import { loadWeekWindows } from '@/sync/weekly-windows-cache'
-import { loadWindows } from '@/sync/windows-cache'
+import {
+  loadActiveWorkout,
+  peekActiveWorkout,
+  saveActiveWorkout,
+} from '@/sync/active-workout-store'
+import { invalidateCopies } from '@/sync/copies'
+import { levelsResource } from '@/sync/levels-cache'
+import { periodResource } from '@/sync/period-cache'
+import { useSyncQueue } from '@/sync/sync-context'
+import { todayResource } from '@/sync/today-cache'
+import { dataOf, useCachedResource } from '@/sync/use-cached-resource'
+import { weekWindowsResource } from '@/sync/weekly-windows-cache'
+import { windowsResource } from '@/sync/windows-cache'
 import { createClientId } from './client-id'
 import { GameStrip } from './game-strip'
 import { LetterList } from './letter-list'
@@ -55,51 +61,36 @@ function emptyStateOf(today: Today): string | null {
 }
 
 // The workout in progress is read from the device on opening, so a reload or a closed app resumes it.
+// The copies on the device show at once and the answers of the API replace them (ADR-021).
 export function TodayScreen() {
   const queue = useSyncQueue()
-  const [result, setResult] = useState<LoadedToday | null>(null)
-  const [windows, setWindows] = useState<ActivityWindows | null>(null)
-  const [levels, setLevels] = useState<MuscleGroupLevels | null>(null)
-  const [week, setWeek] = useState<WeekWindows | null>(null)
-  const [period, setPeriod] = useState<CurrentPeriod | null>(null)
+  const today = useCachedResource(todayResource)
+  const windows = dataOf(useCachedResource(windowsResource).state)
+  const levels = dataOf(useCachedResource(levelsResource).state)
+  const week = dataOf(useCachedResource(weekWindowsResource).state)
+  const period = dataOf(useCachedResource(periodResource).state)
   const [nowMs, setNowMs] = useState(() => Date.now())
   const [sheetDay, setSheetDay] = useState<TodayDay | null>(null)
   const [noticesOpen, setNoticesOpen] = useState(false)
   // 'pending' until the device has answered whether a workout is in progress.
-  const [flow, setFlow] = useState<WorkoutFlowState | null | 'pending'>('pending')
-
-  // The windows, the levels, the windows used in the week and the period come from the history the
-  // API holds, so they reload together.
-  const reloadWindows = useCallback(() => {
-    loadWindows().then((loaded) => {
-      setWindows(loaded.status === 'ok' ? loaded.windows : null)
-      setNowMs(Date.now())
-    })
-    loadLevels().then((loaded) => setLevels(loaded.status === 'ok' ? loaded.levels : null))
-    loadWeekWindows().then((loaded) => setWeek(loaded.status === 'ok' ? loaded.week : null))
-    loadPeriod().then((loaded) => setPeriod(loaded.status === 'ok' ? loaded.period : null))
-  }, [])
+  const [flow, setFlow] = useState<WorkoutFlowState | null | 'pending'>(() => {
+    const known = peekActiveWorkout(Date.now())
+    return known === undefined ? 'pending' : known
+  })
 
   // The queue sends again after each answer of the API, as it may be a session that came back.
-  const refresh = useCallback(() => {
-    setResult(null)
-    loadToday().then((loaded) => {
-      setResult(loaded)
-      if (loaded.status === 'ok' && !('fromCache' in loaded)) void queue.flush()
-    })
-    reloadWindows()
-  }, [queue, reloadWindows])
+  useEffect(
+    () =>
+      todayResource.subscribe((event) => {
+        if (event.status === 'ok') void queue.flush()
+      }),
+    [queue],
+  )
 
-  // The windows asked before the queue sent the sets of a workout miss it: ask again once it is empty.
-  const pendingCount = useSyncSnapshot().pending.length
-  const hadPending = useRef(false)
+  // The windows count from the time they arrive.
   useEffect(() => {
-    if (pendingCount > 0) hadPending.current = true
-    else if (hadPending.current) {
-      hadPending.current = false
-      reloadWindows()
-    }
-  }, [pendingCount, reloadWindows])
+    if (windows) setNowMs(Date.now())
+  }, [windows])
 
   useEffect(() => {
     const timer = setInterval(() => setNowMs(Date.now()), WINDOW_TICK_MS)
@@ -111,28 +102,29 @@ export function TodayScreen() {
   }, [])
 
   useEffect(() => {
-    refresh()
     loadActiveWorkout(Date.now()).then((saved) =>
       setFlow(saved ? restoreWorkoutFlow(saved, Date.now()) : null),
     )
-  }, [refresh])
+  }, [])
 
   // Stable, as the workout screen hands an ended workout to it from an effect that depends on it.
   const finishWorkout = useCallback(() => {
     setFlow(null)
-    refresh()
-  }, [refresh])
+    todayResource.invalidate()
+  }, [])
 
+  const result = today.state
   if (flow !== null && flow !== 'pending') {
     return <WorkoutScreen flow={flow} onFinish={finishWorkout} />
   }
-  if (result?.status === 'offline') return <OfflineNotice onRetry={refresh} />
-  if (result?.status === 'unauthenticated') {
+  if (result.status === 'offline') return <OfflineNotice onRetry={today.reload} />
+  if (result.status === 'unauthenticated') {
     return (
       <SignInScreen
         onSignedIn={() => {
           void queue.flush()
-          refresh()
+          today.reload()
+          invalidateCopies()
         }}
       />
     )
@@ -141,7 +133,7 @@ export function TodayScreen() {
   return (
     <>
       <main
-        aria-busy={result === null || flow === 'pending' ? 'true' : undefined}
+        aria-busy={result.status === 'loading' || flow === 'pending' ? 'true' : undefined}
         className="mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline) pt-(--space-12)"
       >
         <header className="flex items-center justify-between gap-(--space-12)">
@@ -155,9 +147,9 @@ export function TodayScreen() {
         </header>
         <QueueNotices align="start" className="mt-(--space-16)" />
         <div className="mt-(--space-24)">
-          {result?.status === 'ok' ? (
+          {result.status === 'ok' ? (
             <TodayContent
-              today={result.today}
+              today={result.data}
               windows={windows}
               levels={levels}
               week={week}
@@ -177,8 +169,8 @@ export function TodayScreen() {
           onClose={() => setSheetDay(null)}
           onStart={(day) => {
             setSheetDay(null)
-            if (result?.status === 'ok' && result.today.program) {
-              const session = startSession(result.today.program.id, day, {
+            if (result.status === 'ok' && result.data.program) {
+              const session = startSession(result.data.program.id, day, {
                 windows,
                 levels,
                 period,
