@@ -189,6 +189,18 @@ describe('Given a cached today on the device', () => {
     })
   })
 
+  describe('When the session check fails for the network on the history', () => {
+    it('Then should show the requested screen, which reads the copy of the history', async () => {
+      usePathnameMock.mockReturnValue('/historico')
+      await cacheToday()
+      stubFetch(new TypeError('Failed to fetch'))
+
+      renderGate()
+
+      expect(await screen.findByRole('heading', { name: 'Tela pedida' })).toBeInTheDocument()
+    })
+  })
+
   describe('When the session check fails for the network on another path', () => {
     it('Then should show Sem conexão and not the requested screen', async () => {
       usePathnameMock.mockReturnValue('/autorizar')
@@ -236,7 +248,7 @@ describe('Given no cached today', () => {
   })
 })
 
-describe('Given the AuthGate on the history', () => {
+describe('Given the AuthGate on the history without a cached today', () => {
   beforeEach(() => {
     usePathnameMock.mockReturnValue('/historico')
   })

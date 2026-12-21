@@ -1,3 +1,4 @@
+import { historyResource, seenWorkoutsResource } from './history-cache'
 import { levelsResource } from './levels-cache'
 import { medalsResource } from './medals-cache'
 import { periodResource } from './period-cache'
@@ -15,6 +16,8 @@ const COPIES = [
   periodResource,
   periodsResource,
   medalsResource,
+  historyResource,
+  seenWorkoutsResource,
 ]
 
 // The copies belong to the session that fetched them (ADR-019).
@@ -22,8 +25,18 @@ export async function clearCopies(): Promise<void> {
   await Promise.all(COPIES.map((copy) => copy.clear()))
 }
 
-// Once the queue sent the sets of a workout, the game copies may be old. The workout of the day
-// changes with the end of the workout, which the screen asks for itself.
+// Once the queue sent the sets of a workout, these copies may be old. The workout of the day
+// changes with the end of the workout, which its screen asks for itself.
+const STALE_AFTER_SYNC = [
+  windowsResource,
+  levelsResource,
+  weekWindowsResource,
+  periodResource,
+  periodsResource,
+  medalsResource,
+  historyResource,
+]
+
 export function invalidateCopies(): void {
-  for (const copy of COPIES) if (copy !== todayResource) copy.invalidate()
+  for (const copy of STALE_AFTER_SYNC) copy.invalidate()
 }

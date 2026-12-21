@@ -1,5 +1,5 @@
 import 'fake-indexeddb/auto'
-import { act, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { fetchCurrentPeriod } from '@/features/period/period-client'
 import { testPeriod } from '@/features/period/test-period'
@@ -67,7 +67,9 @@ beforeEach(() => {
   vi.setSystemTime(NOW_MS)
 })
 
+// The screen leaves before the copies go, or it would ask the API again with the old answers.
 afterEach(async () => {
+  cleanup()
   vi.useRealTimers()
   vi.clearAllMocks()
   await clearCopies()

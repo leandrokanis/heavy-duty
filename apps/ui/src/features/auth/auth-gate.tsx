@@ -17,7 +17,7 @@ export type AuthGateProps = {
 }
 
 // The pages that read only the copies on the device, so they open without signal (ADR-021).
-const OFFLINE_PATHS: ReadonlySet<string> = new Set(['/', '/mapa', '/periodo'])
+const OFFLINE_PATHS: ReadonlySet<string> = new Set(['/', '/mapa', '/periodo', '/historico'])
 
 type GateState =
   | { status: 'pending' }
