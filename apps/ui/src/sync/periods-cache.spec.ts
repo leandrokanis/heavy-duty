@@ -1,7 +1,8 @@
 import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { PeriodList } from '@/features/period/period.types'
-import { clearCachedPeriods, loadPeriods } from './periods-cache'
+import { clearCachedPeriods, periodsResource } from './periods-cache'
+import { loadThrough } from './resource-cache'
 
 const CACHED: PeriodList = { now: '2027-02-20T12:00:00.000Z', periods: [] }
 
@@ -27,24 +28,28 @@ beforeEach(async () => {
 
 describe('Given the list of periods cached from a previous 200 (US-F11-02)', () => {
   describe('When GET /api/periods fails by network', () => {
-    it('Then loadPeriods should return the cached list', async () => {
+    it('Then the load through the network should return the cached list', async () => {
       answers(200, CACHED)
-      await loadPeriods()
+      await loadThrough(periodsResource)
       failsByNetwork()
 
-      expect(await loadPeriods()).toEqual({ status: 'ok', list: CACHED, fromCache: true })
+      expect(await loadThrough(periodsResource)).toEqual({
+        status: 'ok',
+        data: CACHED,
+        fromCache: true,
+      })
     })
   })
 
   describe('When GET /api/periods answers 401', () => {
-    it('Then loadPeriods should say so and drop the cached list', async () => {
+    it('Then the load through the network should say so and drop the cached list', async () => {
       answers(200, CACHED)
-      await loadPeriods()
+      await loadThrough(periodsResource)
       answers(401)
-      await loadPeriods()
+      await loadThrough(periodsResource)
       failsByNetwork()
 
-      expect(await loadPeriods()).toEqual({ status: 'offline' })
+      expect(await loadThrough(periodsResource)).toEqual({ status: 'offline' })
     })
   })
 })

@@ -32,3 +32,6 @@ export type HistoryWorkout = {
   exercises: HistoryExercise[]
   leftOut: HistoryExerciseSummary[]
 }
+
+// A page of the history: the workouts that started in the range, oldest first, as the API answers.
+export type HistoryPage = { range: { fromMs: number; toMs: number }; workouts: HistoryWorkout[] }

@@ -2,7 +2,8 @@ import 'fake-indexeddb/auto'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { MuscleGroupLevels } from '@/features/workout/levels.types'
 import { clearCachedLevels, loadLevels } from './levels-cache'
-import { clearCachedWindows, loadWindows } from './windows-cache'
+import { loadThrough } from './resource-cache'
+import { clearCachedWindows, windowsResource } from './windows-cache'
 
 const CACHED: MuscleGroupLevels = {
   now: '2026-11-21T12:00:00.000Z',
@@ -88,7 +89,7 @@ describe('Given cached windows and no cached levels', () => {
   describe('When GET /api/levels fails by network', () => {
     it('Then loadLevels should return offline, not the windows copy', async () => {
       answers(200, { now: '2026-11-21T12:00:00.000Z', groups: [] })
-      await loadWindows()
+      await loadThrough(windowsResource)
       failsByNetwork()
 
       expect(await loadLevels()).toEqual({ status: 'offline' })

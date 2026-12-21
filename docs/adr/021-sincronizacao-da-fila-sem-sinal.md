@@ -61,6 +61,19 @@ Decidido pelo PO em 2026-11-25, no plano da onda 7a (US-F08-01, D93, "sem sinal:
 - **Precache.** `/mapa` entra no precache, com a revisão do build, ao lado de `/~offline` e `/`.
 - **Histórico.** Não muda: o celular não guarda cópia do histórico.
 
+## Adendo da issue #90: navegação com as cópias do aparelho
+
+Decidido pelo PO em 2026-12-21, no plano da issue #90 (app lento e travado com internet ruim); a decisão continua Aceita. Antes, o `AuthGate` conferia a sessão a cada troca de rota e desmontava a tela pedida enquanto esperava a resposta, e cada tela lia a API de novo a cada visita. Na rede lenta simulada, cada troca de tela levava cerca de 1,2 s, e o fluxo típico fazia 35 requisições (`specs/90-instant-navigation/medicao.md`, fora do Git; o resumo está no PR).
+
+- **Sessão.** O `AuthGate` confere `GET /api/auth/session` só ao abrir o app, em "Tentar de novo" e na volta ao primeiro plano (`visibilitychange`), com tempo limite de 3 s. A troca de rota não confere a sessão nem desmonta a tela. Na volta ao primeiro plano, só o 401 ou um 200 trocam o estado; a falha de rede mantém a tela.
+- **Cópia primeiro.** Cada leitura da API passa por um recurso (`createResource`, `apps/ui/src/sync/resource-cache.ts`): uma camada na memória da página sobre a linha de `programCache`. A tela mostra a cópia no primeiro render e troca pela resposta da API quando ela chega, só se os dados mudaram (`useCachedResource`). O carregamento só aparece sem cópia. Duas telas que pedem o mesmo recurso ao mesmo tempo fazem uma requisição só.
+- **Frescor.** A resposta da API vale 30 s na memória da página (`FRESH_MS`, estimativa: cobre as trocas rápidas de aba sem esconder mudança por muito tempo). Passado esse tempo, na volta ao primeiro plano e quando a fila de envio esvazia, o recurso pede a API de novo. A cópia lida do IndexedDB numa abertura nova sempre pede a API. A busca dos dados tem o tempo limite de 10 s (`SEND_TIMEOUT_MS`).
+- **401.** O 401 de qualquer recurso ou da conferência da sessão apaga todas as cópias (`clearCopies`, `apps/ui/src/sync/copies.ts`), que a saída também usa, e leva à tela de entrada. A fila, as recusadas e o treino em andamento continuam no aparelho, como antes.
+- **Histórico.** O celular passa a guardar a primeira página do histórico (linha `history`) e os treinos das páginas anteriores já listados, até 200 (linha `historyWorkouts`). Revisa o item "Histórico" do adendo da onda 7a.
+- **`AuthGate` e precache.** Sem conexão, `/`, `/mapa`, `/periodo` e `/historico` abrem com a cópia do treino do dia no aparelho; os outros caminhos continuam com "Sem conexão". `/historico` entra no precache, ao lado de `/~offline`, `/`, `/mapa` e `/periodo`.
+- **Sem biblioteca nova.** A camada na memória é código próprio, sem TanStack Query: o app já guardava as cópias no Dexie, e uma segunda forma de cache ficaria paralela a elas.
+- **Service worker.** Não muda: as respostas de `/api/*` continuam `NetworkOnly` (ADR-019).
+
 ## Consequências
 
 - O atleta registra o treino inteiro sem sinal, e as séries chegam à API sozinhas, na ordem, quando a conexão volta.
@@ -80,5 +93,5 @@ Decidido pelo PO em 2026-11-25, no plano da onda 7a (US-F08-01, D93, "sem sinal:
 | Ler a fila direto do IndexedDB a cada consulta | O indicador pede estado síncrono; o espelho em memória resolve |
 | Reenviar a série recusada com ID novo | A recusa é de regra de domínio; outro ID duplicaria o dado errado |
 | Trava entre abas (Web Locks) | O ID idempotente já torna o envio duplicado inofensivo; uma aba só é o uso previsto |
-| TanStack Query com persistência | Uma leitura por abertura não pede cache em memória; adiciona dependência |
+| TanStack Query com persistência | Uma leitura por abertura não pede cache em memória; adiciona dependência. Na issue #90, a camada na memória ficou em código próprio sobre as cópias do Dexie, sem segunda forma de cache |
 | Confiar no cache `others` do `defaultCache` para abrir `/` | NetworkFirst com expiração de 24 h não garante a página na primeira falha |

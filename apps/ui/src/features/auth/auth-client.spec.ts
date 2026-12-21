@@ -1,6 +1,7 @@
 import { describe, expect, it, vi } from 'vitest'
 import { todayBody } from '@/features/workout/test-today'
-import { hasCachedToday, loadToday } from '@/sync/today-cache'
+import { loadThrough } from '@/sync/resource-cache'
+import { hasCachedToday, todayResource } from '@/sync/today-cache'
 import { fetchSession, signOut } from './auth-client'
 
 function stubCaches(names: string[]) {
@@ -50,7 +51,7 @@ describe('Given the session endpoint', () => {
 
       expect({ states, request: fetchMock.mock.calls[0] }).toEqual({
         states: ['authenticated', 'unauthenticated', 'offline'],
-        request: ['/api/auth/session', { credentials: 'same-origin' }],
+        request: ['/api/auth/session', expect.objectContaining({ credentials: 'same-origin' })],
       })
     })
   })
@@ -67,12 +68,37 @@ describe('Given a copy of the workout of the day on the device', () => {
             : new Response(JSON.stringify(todayBody()), { status: 200 }),
         ),
       )
-      await loadToday()
+      await loadThrough(todayResource)
       const before = await hasCachedToday()
 
       await signOut()
 
       expect({ before, after: await hasCachedToday() }).toEqual({ before: true, after: false })
+    })
+  })
+})
+
+describe('Given a session endpoint that does not answer', () => {
+  describe('When 3 s pass', () => {
+    it('Then fetchSession should return offline', async () => {
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_path: string, init?: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('', 'AbortError')),
+              )
+            }),
+        ),
+      )
+
+      const state = fetchSession()
+      await vi.advanceTimersByTimeAsync(3000)
+
+      expect(await state).toBe('offline')
+      vi.useRealTimers()
     })
   })
 })

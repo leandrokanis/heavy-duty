@@ -2,7 +2,8 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { usePathname } from 'next/navigation'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayBody } from '@/features/workout/test-today'
-import { clearCachedToday, loadToday } from '@/sync/today-cache'
+import { loadThrough } from '@/sync/resource-cache'
+import { clearCachedToday, hasCachedToday, todayResource } from '@/sync/today-cache'
 import { AuthGate } from './auth-gate'
 
 vi.mock('next/navigation', () => ({ usePathname: vi.fn() }))
@@ -32,7 +33,7 @@ function json(status: number, body: unknown = {}) {
 
 async function cacheToday() {
   stubFetch(json(200, todayBody()))
-  await loadToday()
+  await loadThrough(todayResource)
 }
 
 afterEach(async () => {
@@ -188,6 +189,18 @@ describe('Given a cached today on the device', () => {
     })
   })
 
+  describe('When the session check fails for the network on the history', () => {
+    it('Then should show the requested screen, which reads the copy of the history', async () => {
+      usePathnameMock.mockReturnValue('/historico')
+      await cacheToday()
+      stubFetch(new TypeError('Failed to fetch'))
+
+      renderGate()
+
+      expect(await screen.findByRole('heading', { name: 'Tela pedida' })).toBeInTheDocument()
+    })
+  })
+
   describe('When the session check fails for the network on another path', () => {
     it('Then should show Sem conexão and not the requested screen', async () => {
       usePathnameMock.mockReturnValue('/autorizar')
@@ -235,7 +248,7 @@ describe('Given no cached today', () => {
   })
 })
 
-describe('Given the AuthGate on the history', () => {
+describe('Given the AuthGate on the history without a cached today', () => {
   beforeEach(() => {
     usePathnameMock.mockReturnValue('/historico')
   })
@@ -264,6 +277,79 @@ describe('Given the AuthGate on the home page without signal and without a cache
       await screen.findByRole('heading', { name: 'Sem conexão' })
 
       expect(screen.queryByRole('button', { name: 'Voltar ao treino do dia' })).toBeNull()
+    })
+  })
+})
+
+describe('Given the AuthGate after the session check answered 200', () => {
+  describe('When the athlete goes to another page', () => {
+    it('Then should keep the screen and not check the session again', async () => {
+      usePathnameMock.mockReturnValue('/')
+      const fetchMock = stubFetch(json(200))
+      const { rerender } = renderGate()
+      await screen.findByRole('heading', { name: 'Tela pedida' })
+
+      usePathnameMock.mockReturnValue('/mapa')
+      rerender(
+        <AuthGate>
+          <h1>Tela pedida</h1>
+        </AuthGate>,
+      )
+
+      expect({
+        child: screen.queryByRole('heading', { name: 'Tela pedida' }) !== null,
+        requests: fetchMock.mock.calls.length,
+      }).toEqual({ child: true, requests: 1 })
+    })
+  })
+})
+
+describe('Given the AuthGate showing the screen after a 200', () => {
+  beforeEach(() => {
+    usePathnameMock.mockReturnValue('/')
+  })
+
+  describe('When the app comes back to the foreground and the session check answers 401', () => {
+    it('Then should show the Entrar button in place of the screen', async () => {
+      stubFetch(json(200), json(401))
+      renderGate()
+      await screen.findByRole('heading', { name: 'Tela pedida' })
+
+      document.dispatchEvent(new Event('visibilitychange'))
+
+      expect({
+        signIn: (await screen.findByRole('button', { name: 'Entrar' })) !== null,
+        child: screen.queryByRole('heading', { name: 'Tela pedida' }),
+      }).toEqual({ signIn: true, child: null })
+    })
+  })
+
+  describe('When the app comes back to the foreground without signal', () => {
+    it('Then should keep the screen', async () => {
+      const fetchMock = stubFetch(json(200), new TypeError('Failed to fetch'))
+      renderGate()
+      await screen.findByRole('heading', { name: 'Tela pedida' })
+
+      document.dispatchEvent(new Event('visibilitychange'))
+      await vi.waitFor(() => expect(fetchMock).toHaveBeenCalledTimes(2))
+      await new Promise((resolve) => setTimeout(resolve, 0))
+
+      expect(screen.queryByRole('heading', { name: 'Tela pedida' })).toBeInTheDocument()
+    })
+  })
+})
+
+describe('Given a cached today and an expired session', () => {
+  describe('When the session check answers 401', () => {
+    it('Then should delete the copy on the device', async () => {
+      usePathnameMock.mockReturnValue('/')
+      await cacheToday()
+      stubFetch(json(401))
+
+      renderGate()
+      await screen.findByRole('button', { name: 'Entrar' })
+
+      await vi.waitFor(async () => expect(await hasCachedToday()).toBe(false))
     })
   })
 })

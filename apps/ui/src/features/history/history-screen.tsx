@@ -2,30 +2,31 @@
 
 import { ChevronLeft, Trash2, WifiOff } from 'lucide-react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { IconLink } from '@/components/ui/icon-link'
 import { useToast } from '@/components/ui/toast'
 import { SignInScreen } from '@/features/auth/sign-in-screen'
+import {
+  forgetWorkout,
+  historyResource,
+  rememberWorkouts,
+  seenWorkoutsResource,
+} from '@/sync/history-cache'
+import { useCachedResource } from '@/sync/use-cached-resource'
 import { loadWorkoutsOnDevice } from '@/sync/workouts-on-device'
 import { DeleteWorkoutSheet } from './delete-workout-sheet'
-import type { HistoryWorkout } from './history.types'
-import { deleteHistoryWorkout, fetchWorkoutHistory, type HistoryRange } from './history-client'
+import type { HistoryPage, HistoryWorkout } from './history.types'
+import { deleteHistoryWorkout, fetchWorkoutHistory } from './history-client'
 import { formatHistoryRange, formatWorkoutDate } from './history-format'
 import { HistoryList, labelOf } from './history-list'
 import { HISTORY_PATH, WORKOUT_PARAM } from './history-paths'
 import { historyRangeOf } from './history-range'
 import { WorkoutDetail } from './workout-detail'
 
-type HistoryPage = { range: HistoryRange; workouts: HistoryWorkout[] }
-
 type Removal = { status: 'idle' | 'confirming' | 'busy' | 'failed' }
 
-type ScreenState =
-  | { status: 'loading' }
-  | { status: 'offline' }
-  | { status: 'unauthenticated' }
-  | { status: 'ok'; pages: HistoryPage[]; more: 'idle' | 'loading' | 'offline' }
+type OlderPages = { pages: HistoryPage[]; more: 'idle' | 'loading' | 'offline' }
 
 const PAGE_CLASS =
   'mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline) pt-(--space-12) pb-(--space-24)'
@@ -49,13 +50,19 @@ function setCountOf(workout: HistoryWorkout): number {
   return workout.exercises.reduce((total, { sets }) => total + sets.length, 0)
 }
 
-// The history reads the API only: the phone keeps no copy, so it needs a connection (ADR-021).
+const DAY_MS = 86_400_000
+
+// The first page and the workouts of the older pages listed before stay on the device, so the
+// history opens at once and without signal (ADR-021); deleting a workout needs a connection.
 export function HistoryScreen() {
   const selectedId = useSearchParams().get(WORKOUT_PARAM)
   const router = useRouter()
   const toast = useToast()
   const [nowMs] = useState(() => Date.now())
-  const [state, setState] = useState<ScreenState>({ status: 'loading' })
+  const first = useCachedResource(historyResource)
+  const [older, setOlder] = useState<OlderPages>({ pages: [], more: 'idle' })
+  const [signedOut, setSignedOut] = useState(false)
+  const [seen, setSeen] = useState<HistoryWorkout[]>([])
   const [removal, setRemoval] = useState<Removal>({ status: 'idle' })
   // The workouts the phone may still send cannot be deleted here (ADR-032); unknown until read.
   const [onDevice, setOnDevice] = useState<Set<string> | null>(null)
@@ -64,41 +71,39 @@ export function HistoryScreen() {
 
   useEffect(() => {
     loadWorkoutsOnDevice(Date.now()).then(setOnDevice)
+    seenWorkoutsResource.read().then((copy) => setSeen(copy ?? []))
   }, [])
 
-  const loadFirstPage = useCallback(() => {
-    setState({ status: 'loading' })
-    const range = historyRangeOf(0, nowMs)
-    fetchWorkoutHistory(range).then((result) => {
-      if (result.status !== 'ok') setState({ status: result.status })
-      else setState({ status: 'ok', pages: [{ range, workouts: result.workouts }], more: 'idle' })
-    })
-  }, [nowMs])
+  const firstPage = first.state.status === 'ok' ? first.state.data : null
+  const pages = firstPage ? [firstPage, ...older.pages] : []
 
-  useEffect(() => {
-    loadFirstPage()
-  }, [loadFirstPage])
-
+  // The older pages follow the first one, whatever the day of its copy.
   const loadOlderPage = () => {
-    if (state.status !== 'ok' || state.more === 'loading') return
-    const range = historyRangeOf(state.pages.length, nowMs)
-    setState({ ...state, more: 'loading' })
+    if (!firstPage || older.more === 'loading') return
+    const range = historyRangeOf(pages.length, firstPage.range.toMs - DAY_MS)
+    setOlder((current) => ({ ...current, more: 'loading' }))
     fetchWorkoutHistory(range).then((result) => {
-      setState((current) => {
-        if (current.status !== 'ok') return current
-        if (result.status === 'unauthenticated') return { status: 'unauthenticated' }
-        if (result.status === 'offline') return { ...current, more: 'offline' }
-        return {
-          status: 'ok',
-          pages: [...current.pages, { range, workouts: result.workouts }],
-          more: 'idle',
-        }
-      })
+      if (result.status === 'unauthenticated') {
+        setSignedOut(true)
+        return
+      }
+      if (result.status === 'offline') {
+        setOlder((current) => ({ ...current, more: 'offline' }))
+        return
+      }
+      void rememberWorkouts(result.workouts)
+      setOlder((current) => ({
+        pages: [...current.pages, { range, workouts: result.workouts }],
+        more: 'idle',
+      }))
     })
   }
 
-  const workouts = state.status === 'ok' ? newestFirst(state.pages) : []
-  const selected = workouts.find((workout) => workout.id === selectedId) ?? null
+  const workouts = newestFirst(pages)
+  const selected =
+    workouts.find((workout) => workout.id === selectedId) ??
+    seen.find((workout) => workout.id === selectedId) ??
+    null
 
   // The tapped link leaves the screen on opening and closing a detail: the title takes the focus.
   const shownId = selected?.id ?? null
@@ -109,11 +114,18 @@ export function HistoryScreen() {
     mainRef.current?.querySelector<HTMLElement>('h1')?.focus()
   }, [shownId])
 
-  if (state.status === 'unauthenticated') {
-    return <SignInScreen onSignedIn={loadFirstPage} />
+  if (signedOut || first.state.status === 'unauthenticated') {
+    return (
+      <SignInScreen
+        onSignedIn={() => {
+          setSignedOut(false)
+          first.reload()
+        }}
+      />
+    )
   }
 
-  // A direct call, not the queue: the history only shows with a connection (ADR-032).
+  // A direct call, not the queue (ADR-032): deleting a workout needs a connection.
   const confirmRemoval = async (workout: HistoryWorkout) => {
     if (removal.status === 'busy') return
     setRemoval({ status: 'busy' })
@@ -124,14 +136,14 @@ export function HistoryScreen() {
     }
     setRemoval({ status: 'idle' })
     if (result.status === 'unauthenticated') {
-      setState({ status: 'unauthenticated' })
+      setSignedOut(true)
       return
     }
-    setState((current) =>
-      current.status === 'ok'
-        ? { ...current, pages: withoutWorkout(current.pages, workout.id) }
-        : current,
-    )
+    if (firstPage)
+      void historyResource.store(withoutWorkout([firstPage], workout.id)[0] ?? firstPage)
+    setOlder((current) => ({ ...current, pages: withoutWorkout(current.pages, workout.id) }))
+    setSeen((current) => current.filter(({ id }) => id !== workout.id))
+    void forgetWorkout(workout.id)
     router.replace(HISTORY_PATH)
     toast.show('Treino apagado')
   }
@@ -178,7 +190,7 @@ export function HistoryScreen() {
   return (
     <main
       ref={mainRef}
-      aria-busy={state.status === 'loading' ? 'true' : undefined}
+      aria-busy={first.state.status === 'loading' ? 'true' : undefined}
       className={PAGE_CLASS}
     >
       <nav className="flex min-h-(--target-min) items-center">
@@ -188,13 +200,13 @@ export function HistoryScreen() {
         Histórico
       </h1>
       <div className="mt-(--space-24)">
-        {state.status === 'loading' ? <HistorySkeleton /> : null}
-        {state.status === 'offline' ? <HistoryOffline onRetry={loadFirstPage} /> : null}
-        {state.status === 'ok' ? (
+        {first.state.status === 'loading' ? <HistorySkeleton /> : null}
+        {first.state.status === 'offline' ? <HistoryOffline onRetry={first.reload} /> : null}
+        {firstPage ? (
           <HistoryPages
-            pages={state.pages}
+            pages={pages}
             workouts={workouts}
-            more={state.more}
+            more={older.more}
             nowMs={nowMs}
             onMore={loadOlderPage}
           />

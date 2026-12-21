@@ -1,3 +1,4 @@
+import type { HistoryPage, HistoryWorkout } from '@/features/history/history.types'
 import type { Medals } from '@/features/medals/medals.types'
 import type { CurrentPeriod, PeriodList } from '@/features/period/period.types'
 import type { MuscleGroupLevels } from '@/features/workout/levels.types'
@@ -105,6 +106,8 @@ export type ProgramCacheRow =
   | { key: 'period'; savedAtMs: number; period: CurrentPeriod }
   | { key: 'periods'; savedAtMs: number; list: PeriodList }
   | { key: 'medals'; savedAtMs: number; medals: Medals }
+  | { key: 'history'; savedAtMs: number; page: HistoryPage }
+  | { key: 'historyWorkouts'; savedAtMs: number; workouts: HistoryWorkout[] }
 
 // Where the queue persists; the queue keeps its own in-memory mirror on top of it.
 export interface QueueStore {
