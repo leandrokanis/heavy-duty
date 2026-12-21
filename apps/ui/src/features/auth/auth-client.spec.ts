@@ -50,7 +50,7 @@ describe('Given the session endpoint', () => {
 
       expect({ states, request: fetchMock.mock.calls[0] }).toEqual({
         states: ['authenticated', 'unauthenticated', 'offline'],
-        request: ['/api/auth/session', { credentials: 'same-origin' }],
+        request: ['/api/auth/session', expect.objectContaining({ credentials: 'same-origin' })],
       })
     })
   })
@@ -73,6 +73,31 @@ describe('Given a copy of the workout of the day on the device', () => {
       await signOut()
 
       expect({ before, after: await hasCachedToday() }).toEqual({ before: true, after: false })
+    })
+  })
+})
+
+describe('Given a session endpoint that does not answer', () => {
+  describe('When 3 s pass', () => {
+    it('Then fetchSession should return offline', async () => {
+      vi.useFakeTimers()
+      vi.stubGlobal(
+        'fetch',
+        vi.fn(
+          (_path: string, init?: RequestInit) =>
+            new Promise((_resolve, reject) => {
+              init?.signal?.addEventListener('abort', () =>
+                reject(new DOMException('', 'AbortError')),
+              )
+            }),
+        ),
+      )
+
+      const state = fetchSession()
+      await vi.advanceTimersByTimeAsync(3000)
+
+      expect(await state).toBe('offline')
+      vi.useRealTimers()
     })
   })
 })
