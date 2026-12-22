@@ -19,9 +19,19 @@ export type HistorySet = {
   targetRpeTenths?: number | null
 }
 
+// A warm-up set stays apart from the work sets: no points, no volume, no record (ADR-044).
+export type HistoryWarmupSet = {
+  id: string
+  warmupNumber: number
+  loadG: number
+  reps: number
+  performedAt: string
+}
+
 export type HistoryExercise = {
   exercise: HistoryExerciseSummary
   sets: HistorySet[]
+  warmupSets: HistoryWarmupSet[]
 }
 
 export type HistoryWorkout = {

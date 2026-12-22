@@ -1,6 +1,7 @@
 import { and, asc, eq, gte, lt } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
 import { periods, workouts } from '../../db/schema.js'
+import { hasWorkSet } from '../workouts/workout.repository.js'
 
 export type PeriodRow = {
   id: string
@@ -60,6 +61,8 @@ export function listWorkoutsStartedBetween(
   return db
     .select({ id: workouts.id, letter: workouts.letter, startedAt: workouts.startedAt })
     .from(workouts)
-    .where(and(gte(workouts.startedAt, fromInstant), lt(workouts.startedAt, toInstant)))
+    .where(
+      and(gte(workouts.startedAt, fromInstant), lt(workouts.startedAt, toInstant), hasWorkSet(db)),
+    )
     .all()
 }

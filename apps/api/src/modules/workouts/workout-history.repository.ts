@@ -7,8 +7,14 @@ import {
   workoutSets,
   workoutSkips,
   workouts,
+  workoutWarmupSets,
 } from '../../db/schema.js'
-import type { ExerciseSummary, HistorySet, WorkoutEndReason } from './workouts.schemas.js'
+import type {
+  ExerciseSummary,
+  HistorySet,
+  HistoryWarmupSet,
+  WorkoutEndReason,
+} from './workouts.schemas.js'
 
 export type HistoryWorkoutRow = {
   id: string
@@ -24,6 +30,11 @@ export type HistoryWorkoutRow = {
 export type HistorySkipRow = { workoutId: string; exercise: ExerciseSummary }
 
 export type HistorySetRow = HistorySet & { workoutId: string; exercise: ExerciseSummary }
+
+export type HistoryWarmupSetRow = HistoryWarmupSet & {
+  workoutId: string
+  exercise: ExerciseSummary
+}
 
 function selectHistoryWorkouts(db: Database) {
   return db
@@ -103,5 +114,35 @@ export function listSkipsOfWorkouts(db: Database, workoutIds: string[]): History
     .innerJoin(exercises, eq(workoutSkips.exerciseId, exercises.id))
     .where(inArray(workoutSkips.workoutId, workoutIds))
     .orderBy(asc(workoutSkips.skippedAt), asc(exercises.id))
+    .all()
+}
+
+export function listWarmupSetsOfWorkouts(
+  db: Database,
+  workoutIds: string[],
+): HistoryWarmupSetRow[] {
+  return db
+    .select({
+      workoutId: workoutWarmupSets.workoutId,
+      id: workoutWarmupSets.id,
+      warmupNumber: workoutWarmupSets.warmupNumber,
+      loadG: workoutWarmupSets.loadG,
+      reps: workoutWarmupSets.reps,
+      performedAt: workoutWarmupSets.performedAt,
+      exercise: {
+        id: exercises.id,
+        slug: exercises.slug,
+        name: exercises.name,
+        kind: exercises.kind,
+      },
+    })
+    .from(workoutWarmupSets)
+    .innerJoin(exercises, eq(workoutWarmupSets.exerciseId, exercises.id))
+    .where(inArray(workoutWarmupSets.workoutId, workoutIds))
+    .orderBy(
+      asc(workoutWarmupSets.performedAt),
+      asc(workoutWarmupSets.warmupNumber),
+      asc(workoutWarmupSets.id),
+    )
     .all()
 }

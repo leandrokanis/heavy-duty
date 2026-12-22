@@ -16,6 +16,7 @@ const ALL_DONE: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -24,6 +25,7 @@ const ALL_DONE: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
 ]
@@ -83,6 +85,7 @@ describe('Given the sequence sheet of a workout in progress, with one exercise t
             status: 'current',
             setsDone: 1,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [],
           },
           {
@@ -91,6 +94,7 @@ describe('Given the sequence sheet of a workout in progress, with one exercise t
             status: 'todo',
             setsDone: 0,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [],
           },
         ],
@@ -114,6 +118,7 @@ const WITH_PRANCHA_CURRENT: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: SUPINO_SETS,
   },
   {
@@ -122,6 +127,7 @@ const WITH_PRANCHA_CURRENT: SequenceItem[] = [
     status: 'current',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -130,6 +136,7 @@ const WITH_PRANCHA_CURRENT: SequenceItem[] = [
     status: 'todo',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
 ]
@@ -179,6 +186,7 @@ describe('Given a sequence with prancha skipped', () => {
       status: 'done',
       setsDone: 3,
       setsTotal: 3,
+      warmupSets: 0,
       recordedSets: [],
     },
     {
@@ -187,6 +195,7 @@ describe('Given a sequence with prancha skipped', () => {
       status: 'skipped',
       setsDone: 0,
       setsTotal: 3,
+      warmupSets: 0,
       recordedSets: [],
     },
     {
@@ -195,6 +204,7 @@ describe('Given a sequence with prancha skipped', () => {
       status: 'current',
       setsDone: 0,
       setsTotal: 3,
+      warmupSets: 0,
       recordedSets: [],
     },
   ]
@@ -257,6 +267,7 @@ describe('Given prancha done with 3 recorded sets of 45 seconds and 0 g', () => 
           status: 'done',
           setsDone: 3,
           setsTotal: 3,
+          warmupSets: 0,
           recordedSets: [
             { setNumber: 1, loadG: 0, seconds: 45 },
             { setNumber: 2, loadG: 0, seconds: 45 },
@@ -287,6 +298,7 @@ describe('Given a done exercise with a set of 1 repetition and a set of 1 second
           status: 'done',
           setsDone: 2,
           setsTotal: 2,
+          warmupSets: 0,
           recordedSets: [
             { setNumber: 1, loadG: 0, reps: 1 },
             { setNumber: 2, loadG: 0, seconds: 1 },
@@ -319,6 +331,7 @@ describe.each(['current', 'skipped', 'todo'] as const)(
             status,
             setsDone: 1,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [{ setNumber: 1, loadG: 42500, reps: 10 }],
           },
         ]
@@ -378,6 +391,7 @@ const MIXED: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -386,6 +400,7 @@ const MIXED: SequenceItem[] = [
     status: 'current',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -394,6 +409,7 @@ const MIXED: SequenceItem[] = [
     status: 'todo',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -402,6 +418,7 @@ const MIXED: SequenceItem[] = [
     status: 'skipped',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
 ]

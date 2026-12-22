@@ -17,6 +17,14 @@ export const PersonalRecordSchema = z
       'A personal record of the exercise: the top load for a reps count, or the most reps for a load',
   })
 
+export const LastWarmupSchema = z
+  .object({
+    warmupNumber: z.number().int().openapi({ example: 1 }),
+    loadG: z.number().int().openapi({ example: 20000 }),
+    reps: z.number().int().openapi({ example: 10 }),
+  })
+  .openapi('LastWarmup')
+
 export const TodayExerciseSchema = z
   .object({
     plannedExerciseId: z.string().openapi({ example: '0193a1b2-0000-7000-8000-000000000401' }),
@@ -55,6 +63,14 @@ export const TodayExerciseSchema = z
     oneRepMaxInput: OneRepMaxInputSchema.nullable().openapi({
       description:
         'The inputs of the one rep max of a reps exercise, which the phone freezes at the start of the workout to compute the target load with no signal; null for a timed exercise (ADR-043)',
+    }),
+    warmupSets: z.number().int().openapi({
+      example: 2,
+      description: 'The warm-up sets before the first work set; 0 for a timed exercise (ADR-044)',
+    }),
+    lastWarmups: z.array(LastWarmupSchema).openapi({
+      description:
+        'The warm-up sets of the last workout of the exercise that had any, by warm-up number; each warm-up starts from them (ADR-044)',
     }),
   })
   .openapi('TodayExercise')
@@ -136,6 +152,42 @@ export const WorkoutSetSchema = z
     rpeTenths: z.number().int().nullable().openapi({ example: 80 }),
   })
   .openapi('WorkoutSet')
+
+// Domain values stay plain integers here so the service refuses them with their own code (ADR-044).
+export const RecordWarmupSetBodySchema = z
+  .object({
+    id: z.uuid().openapi({ example: '0193a1b2-0000-7000-8000-000000000701' }),
+    workout: z.object({
+      programId: z.uuid().openapi({ example: '0193a1b2-0000-7000-8000-000000000301' }),
+      letter: z.string().openapi({ example: 'A' }),
+      startedAt: z.iso.datetime().openapi({ example: '2026-11-21T18:30:00.000Z' }),
+    }),
+    plannedExerciseId: z.uuid().openapi({ example: '0193a1b2-0000-7000-8000-000000000401' }),
+    exerciseId: z.uuid().openapi({ example: '0193a1b2-0000-7000-8000-000000000201' }),
+    warmupNumber: z.number().int().openapi({ example: 1 }),
+    loadG: z.number().int().openapi({ example: 20000 }),
+    reps: z.number().int().openapi({ example: 10 }),
+    performedAt: z.iso.datetime().openapi({ example: '2026-11-21T18:29:30.000Z' }),
+  })
+  .openapi('RecordWarmupSetBody')
+
+export const WarmupSetSchema = z
+  .object({
+    id: z.string().openapi({ example: '0193a1b2-0000-7000-8000-000000000701' }),
+    workoutId: z.string().openapi({ example: '0193a1b2-0000-7000-8000-000000000601' }),
+    exerciseId: z.string().openapi({ example: '0193a1b2-0000-7000-8000-000000000201' }),
+    plannedExerciseId: z
+      .string()
+      .nullable()
+      .openapi({ example: '0193a1b2-0000-7000-8000-000000000401' }),
+    warmupNumber: z.number().int().openapi({ example: 1 }),
+    loadG: z.number().int().openapi({ example: 20000 }),
+    reps: z.number().int().openapi({ example: 10 }),
+    performedAt: z.string().openapi({ example: '2026-11-21T18:29:30.000Z' }),
+  })
+  .openapi('WarmupSet', {
+    description: 'A warm-up set: it counts for nothing in points, volume, windows nor records',
+  })
 
 export const WorkoutIdParamsSchema = z.object({
   workoutId: z.uuid().openapi({
@@ -239,10 +291,23 @@ export const HistorySetSchema = z
   })
   .openapi('HistorySet')
 
+export const HistoryWarmupSetSchema = z
+  .object({
+    id: z.string().openapi({ example: '0193a1b2-0000-7000-8000-000000000701' }),
+    warmupNumber: z.number().int().openapi({ example: 1 }),
+    loadG: z.number().int().openapi({ example: 20000 }),
+    reps: z.number().int().openapi({ example: 10 }),
+    performedAt: z.string().openapi({ example: '2026-11-21T18:29:30.000Z' }),
+  })
+  .openapi('HistoryWarmupSet')
+
 export const HistoryExerciseSchema = z
   .object({
     exercise: ExerciseSummarySchema,
-    sets: z.array(HistorySetSchema),
+    sets: z.array(HistorySetSchema).openapi({ description: 'The work sets, by set number' }),
+    warmupSets: z.array(HistoryWarmupSetSchema).openapi({
+      description: 'The warm-up sets, by warm-up number, apart from the work sets (ADR-044)',
+    }),
   })
   .openapi('HistoryExercise')
 
@@ -313,6 +378,8 @@ export type WorkoutRemoval = z.infer<typeof WorkoutRemovalSchema>
 export type ListWorkoutsQuery = z.infer<typeof ListWorkoutsQuerySchema>
 export type ExerciseSummary = z.infer<typeof ExerciseSummarySchema>
 export type HistorySet = z.infer<typeof HistorySetSchema>
+export type HistoryWarmupSet = z.infer<typeof HistoryWarmupSetSchema>
+export type LastWarmup = z.infer<typeof LastWarmupSchema>
 export type HistoryExercise = z.infer<typeof HistoryExerciseSchema>
 export type HistoryWorkout = z.infer<typeof HistoryWorkoutSchema>
 export type WorkoutHistory = z.infer<typeof WorkoutHistorySchema>
@@ -320,6 +387,8 @@ export type WorkoutHistory = z.infer<typeof WorkoutHistorySchema>
 export type RecordWorkoutSetBody = z.infer<typeof RecordWorkoutSetBodySchema>
 export type CorrectWorkoutSetBody = z.infer<typeof CorrectWorkoutSetBodySchema>
 export type WorkoutSet = z.infer<typeof WorkoutSetSchema>
+export type RecordWarmupSetBody = z.infer<typeof RecordWarmupSetBodySchema>
+export type WarmupSet = z.infer<typeof WarmupSetSchema>
 export type FinishWorkoutBody = z.infer<typeof FinishWorkoutBodySchema>
 export type WorkoutEndReason = z.infer<typeof WorkoutEndReasonSchema>
 export type Workout = z.infer<typeof WorkoutSchema>

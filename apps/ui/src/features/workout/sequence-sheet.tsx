@@ -71,6 +71,11 @@ function ItemContent({ item }: { item: SequenceItem }) {
         <span className="flex flex-wrap gap-x-(--space-8) font-normal text-(--color-label-secondary) text-(length:--font-size-subheadline) tabular-nums">
           <span className="whitespace-nowrap">{STATUS_LABEL[item.status]}</span>
           <span className="whitespace-nowrap">{`${item.setsDone} de ${item.setsTotal}`}</span>
+          {item.warmupSets > 0 ? (
+            <span className="whitespace-nowrap">
+              {`+ ${item.warmupSets} ${item.warmupSets === 1 ? 'aquecimento' : 'aquecimentos'}`}
+            </span>
+          ) : null}
         </span>
       </span>
     </>

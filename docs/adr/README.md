@@ -49,6 +49,7 @@ Uma ADR registra uma decisão de arquitetura que continua valendo: o contexto, a
 | [ADR-041](041-resumo-semanal-por-email.md) | Resumo semanal por e-mail | Aceita |
 | [ADR-042](042-pull-request-na-dev-e-release-na-main.md) | Pull request para a dev e release por pull request para a main | Aceita |
 | [ADR-043](043-prescricao-da-carga-pelo-esforco.md) | Prescrição da carga pelo esforço | Aceita |
+| [ADR-044](044-series-de-aquecimento-em-tabela-propria.md) | Séries de aquecimento em tabela própria | Aceita |
 
 ## Regras
 

@@ -1,6 +1,14 @@
 import { and, asc, desc, eq, inArray, isNotNull } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
-import { exerciseMuscles, muscleGroups, muscles, workoutSets, workouts } from '../../db/schema.js'
+import {
+  exerciseMuscles,
+  muscleGroups,
+  muscles,
+  workoutSets,
+  workouts,
+  workoutWarmupSets,
+} from '../../db/schema.js'
+import type { LastWarmup } from './workouts.schemas.js'
 
 export type ExerciseMuscleGroup = { slug: string; name: string }
 
@@ -99,4 +107,32 @@ export function listRepsSetsByExercise(
     setsByExercise.set(row.exerciseId, [...(setsByExercise.get(row.exerciseId) ?? []), set])
   }
   return setsByExercise
+}
+
+// The warm-up sets of the last workout of each exercise that had any, by warm-up number (ADR-044).
+export function listLastWarmupsByExercise(
+  db: Database,
+  exerciseIds: readonly string[],
+): Map<string, LastWarmup[]> {
+  const rows = db
+    .select({
+      exerciseId: workoutWarmupSets.exerciseId,
+      workoutId: workoutWarmupSets.workoutId,
+      warmupNumber: workoutWarmupSets.warmupNumber,
+      loadG: workoutWarmupSets.loadG,
+      reps: workoutWarmupSets.reps,
+    })
+    .from(workoutWarmupSets)
+    .innerJoin(workouts, eq(workoutWarmupSets.workoutId, workouts.id))
+    .where(inArray(workoutWarmupSets.exerciseId, [...exerciseIds]))
+    .orderBy(desc(workouts.startedAt), desc(workouts.id), asc(workoutWarmupSets.warmupNumber))
+    .all()
+  const lastWorkoutOf = new Map<string, string>()
+  const warmupsByExercise = new Map<string, LastWarmup[]>()
+  for (const { exerciseId, workoutId, ...warmup } of rows) {
+    if (!lastWorkoutOf.has(exerciseId)) lastWorkoutOf.set(exerciseId, workoutId)
+    if (lastWorkoutOf.get(exerciseId) !== workoutId) continue
+    warmupsByExercise.set(exerciseId, [...(warmupsByExercise.get(exerciseId) ?? []), warmup])
+  }
+  return warmupsByExercise
 }

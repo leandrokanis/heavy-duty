@@ -9,6 +9,7 @@ import {
 import {
   findLastLoadG,
   findLastWorkoutLetter,
+  listLastWarmupsByExercise,
   listPrimaryGroupsByExercise,
   listRepsSetsByExercise,
   listSecondaryGroupsByExercise,
@@ -38,6 +39,7 @@ export function getToday(db: Database, now: Date): Today {
   const groupsByExercise = listPrimaryGroupsByExercise(db, exerciseIds)
   const secondaryGroupsByExercise = listSecondaryGroupsByExercise(db, exerciseIds)
   const repsSets = listRepsSetsByExercise(db, exerciseIds)
+  const lastWarmups = listLastWarmupsByExercise(db, exerciseIds)
   const oneRepMaxInputs = new Map(
     plannedRows
       .filter((planned) => planned.exercise.kind === 'reps')
@@ -78,6 +80,8 @@ export function getToday(db: Database, now: Date): Today {
           oneRepMaxMinPermille: planned.oneRepMaxMinPermille,
           oneRepMaxMaxPermille: planned.oneRepMaxMaxPermille,
           oneRepMaxInput,
+          warmupSets: planned.warmupSets,
+          lastWarmups: lastWarmups.get(planned.exercise.id) ?? [],
         }
       })
     return {

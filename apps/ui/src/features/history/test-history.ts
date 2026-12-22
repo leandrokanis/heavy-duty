@@ -3,6 +3,7 @@ import type { HistoryExercise, HistoryWorkout } from './history.types'
 export function historyExercise(
   name: string,
   sets: { loadG: number; reps?: number; seconds?: number }[],
+  warmups: { loadG: number; reps: number }[] = [],
 ): HistoryExercise {
   const slug = name.toLowerCase().replaceAll(' ', '-')
   return {
@@ -15,6 +16,13 @@ export function historyExercise(
       seconds: set.seconds ?? null,
       performedAt: '2026-11-21T21:40:00.000Z',
       correctedAt: null,
+    })),
+    warmupSets: warmups.map((warmup, index) => ({
+      id: `warmup-${slug}-${index + 1}`,
+      warmupNumber: index + 1,
+      loadG: warmup.loadG,
+      reps: warmup.reps,
+      performedAt: '2026-11-21T21:35:00.000Z',
     })),
   }
 }

@@ -11,6 +11,8 @@ export type RecordedSetItemProps = {
     targetRpeTenths?: number | null
     record?: boolean
   }
+  // "Série" for a work set; "Aquecimento" for a warm-up set, which never has a record.
+  label?: string
 }
 
 // "RPE 9, alvo 8", or only the part the set has; empty with neither.
@@ -28,7 +30,7 @@ function plural(count: number, one: string, many: string): string {
 }
 
 // The same set twice: the figures for the eye, the full sentence for the screen reader.
-export function RecordedSetItem({ set }: RecordedSetItemProps) {
+export function RecordedSetItem({ set, label = 'Série' }: RecordedSetItemProps) {
   const isTime = typeof set.seconds === 'number'
   const amount = isTime ? (set.seconds as number) : (set.reps ?? 0)
   const spoken = isTime
@@ -38,7 +40,7 @@ export function RecordedSetItem({ set }: RecordedSetItemProps) {
   return (
     <li className="rounded-(--radius-capsule) bg-(--color-fill) px-(--space-12) py-(--space-4) font-(--font-weight-semibold) text-(length:--font-size-subheadline) tabular-nums">
       <span aria-hidden="true" className="flex items-baseline gap-(--space-8)">
-        <span className="text-(--color-label-secondary)">{`Série ${set.setNumber}`}</span>
+        <span className="text-(--color-label-secondary)">{`${label} ${set.setNumber}`}</span>
         <span>
           <span className="text-(--color-label)">{formatLoadKg(set.loadG)}</span>
           <span className="text-(--color-label-secondary)"> kg</span>
@@ -50,7 +52,7 @@ export function RecordedSetItem({ set }: RecordedSetItemProps) {
         {effort ? <span className="text-(--color-label-secondary)">{effort}</span> : null}
         {set.record ? <RecordBadge /> : null}
       </span>
-      <span className="sr-only">{`Série ${set.setNumber}: ${formatLoadKg(set.loadG)} kg, ${spoken}${effort ? `, ${effort}` : ''}${set.record ? ', recorde' : ''}`}</span>
+      <span className="sr-only">{`${label} ${set.setNumber}: ${formatLoadKg(set.loadG)} kg, ${spoken}${effort ? `, ${effort}` : ''}${set.record ? ', recorde' : ''}`}</span>
     </li>
   )
 }

@@ -19,6 +19,7 @@ export const PlannedExerciseSchema = z
     targetRpeTenths: z.number().int().nullable().openapi({ example: 70 }),
     oneRepMaxMinPermille: z.number().int().nullable().openapi({ example: 750 }),
     oneRepMaxMaxPermille: z.number().int().nullable().openapi({ example: 800 }),
+    warmupSets: z.number().int().openapi({ example: 2 }),
   })
   .openapi('PlannedExercise')
 
@@ -83,6 +84,7 @@ export const AddPlannedExerciseInputSchema = z
     targetRpeTenths: z.number().nullable().optional().openapi({ example: 70 }),
     oneRepMaxMinPermille: z.number().nullable().optional().openapi({ example: 750 }),
     oneRepMaxMaxPermille: z.number().nullable().optional().openapi({ example: 800 }),
+    warmupSets: z.number().nullable().optional().openapi({ example: 2 }),
   })
   .openapi('AddPlannedExerciseInput')
 
@@ -93,7 +95,7 @@ export const UpdateProgramDayInputSchema = z
 
 // Every field is optional and nullable: an absent field keeps its value, and a null
 // reaches the service, which refuses it with the domain error of the measure. A null
-// target RPE or range clears it.
+// target RPE or range clears it, and a null warm-up counts as 0.
 export const UpdatePlannedExerciseInputSchema = z
   .object({
     sets: z.number().nullable().optional().openapi({ example: 4 }),
@@ -104,6 +106,7 @@ export const UpdatePlannedExerciseInputSchema = z
     targetRpeTenths: z.number().nullable().optional().openapi({ example: 80 }),
     oneRepMaxMinPermille: z.number().nullable().optional().openapi({ example: 800 }),
     oneRepMaxMaxPermille: z.number().nullable().optional().openapi({ example: 850 }),
+    warmupSets: z.number().nullable().optional().openapi({ example: 4 }),
   })
   .openapi('UpdatePlannedExerciseInput')
 
