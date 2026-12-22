@@ -53,6 +53,7 @@ const PERSONAL_RANKING_SPEC = /personal-ranking\.feature\.spec\.js$/
 const PERIOD_SNAPSHOT_SPEC = /period-snapshot\.feature\.spec\.js$/
 const MEDALS_SPEC = /medals\.feature\.spec\.js$/
 const WEEKLY_DIGEST_SPEC = /weekly-digest\.feature\.spec\.js$/
+const INSTANT_NAVIGATION_SPEC = /instant-navigation\.feature\.spec\.js$/
 
 const testDir = defineBddConfig({
   features: 'features/**/*.feature',
@@ -121,6 +122,7 @@ export default defineConfig({
         PERIOD_SNAPSHOT_SPEC,
         MEDALS_SPEC,
         WEEKLY_DIGEST_SPEC,
+        INSTANT_NAVIGATION_SPEC,
       ],
       dependencies: ['catalog-muscles'],
       use: { ...devices['Pixel 7'] },
@@ -383,8 +385,8 @@ export default defineConfig({
       dependencies: ['cooling-level'],
       use: { ...devices['Pixel 7'] },
     },
-    // Sets the weekly goal, which stays in the database, and reads the week of the real clock, so
-    // it runs alone and one scenario at a time, after the windows used.
+    // Sets and replaces the weekly goals, which stay in the database, and reads the week of the
+    // phone, so it runs alone and one scenario at a time, after the windows used.
     {
       name: 'weekly-goal',
       testMatch: WEEKLY_GOAL_SPEC,
@@ -480,6 +482,15 @@ export default defineConfig({
       testMatch: WEEKLY_DIGEST_SPEC,
       fullyParallel: false,
       dependencies: ['medals'],
+      use: { ...devices['Pixel 7'] },
+    },
+    // Replaces the active program and clears the workouts, and delays the API on purpose, so it
+    // runs alone and one scenario at a time, after the weekly digest.
+    {
+      name: 'instant-navigation',
+      testMatch: INSTANT_NAVIGATION_SPEC,
+      fullyParallel: false,
+      dependencies: ['weekly-digest'],
       use: { ...devices['Pixel 7'] },
     },
   ],

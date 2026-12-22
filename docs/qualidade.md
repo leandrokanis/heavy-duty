@@ -9,16 +9,16 @@ Saída de IA não é evidência objetiva nem resultado validado. O código e o d
 Uma story está pronta quando todos os itens abaixo são verdadeiros:
 
 1. Os cenários de aceite da story no PRD têm teste, e os testes passam.
-2. `pnpm lint`, `pnpm typecheck` e `pnpm test` passam na branch da tarefa, e o CI está verde no commit que vai para a `dev`.
+2. `pnpm lint`, `pnpm typecheck` e `pnpm test` passam na branch de trabalho, e o CI está verde no PR para a `dev`.
 3. O cenário ponta a ponta da story passa, quando a story tem fluxo na UI.
-4. A revisão automática de código da branch da tarefa terminou sem achado crítico aberto. A revisão humana acontece no pull request da `dev` para a `main`.
+4. A revisão automática de código da branch de trabalho terminou sem achado crítico aberto. A revisão humana acontece no pull request de release, da `dev` para a `main`.
 5. A decisão de arquitetura nova tem ADR aceita.
 6. A documentação afetada (`CONTEXT.md`, `docs/arquitetura/`, `CLAUDE.md` do app) está atualizada.
 7. A mudança não acrescenta segredo, credencial, backup nem dado pessoal.
 
 ## Verificações automáticas
 
-O workflow `.github/workflows/ci.yml` (ADR-028, ADR-029) roda as verificações marcadas com "CI" no push de qualquer branch e em todo PR para a `dev` ou a `main`. A tarefa só entra na `dev` com os checks verdes no próprio commit, o merge na `main` só acontece com os checks verdes, e o deploy só acontece depois deles (`docs/arquitetura/implantacao.md`). As outras verificações continuam com quem faz a tarefa, que executa o comando e relata a saída.
+O workflow `.github/workflows/ci.yml` (ADR-028, ADR-042) roda as verificações marcadas com "CI" no push de qualquer branch e em todo PR para a `dev` ou a `main`. O merge do PR na `dev` e o merge da release na `main` só acontecem com os checks verdes, e o deploy só acontece depois deles (`docs/arquitetura/implantacao.md`). As outras verificações continuam com quem faz a tarefa, que executa o comando e relata a saída.
 
 | Verificação | Comando | Quando | Onde |
 |---|---|---|---|
@@ -37,10 +37,10 @@ A meta de cobertura de teste não está definida [a confirmar: definir depois da
 
 ## Revisão de código
 
-A revisão acontece em dois pontos (ADR-029):
+A revisão acontece em dois pontos (ADR-042):
 
-- **Branch da tarefa, antes da `dev`.** Quem faz a tarefa roda a revisão automática do diff contra a `dev` atualizada e corrige os achados críticos. É insumo, não substitui a revisão humana.
-- **Pull request da `dev` para a `main`.** Todo PR para a `main` tem revisão humana antes do merge. O projeto tem um mantenedor; sem outra pessoa disponível, o mantenedor faz a revisão em sessão separada da escrita, com o roteiro abaixo, e registra o resultado no PR.
+- **Pull request da branch de trabalho para a `dev`.** Quem faz a tarefa roda a revisão automática do diff contra a `dev` atualizada e corrige os achados críticos antes de abrir o PR. É insumo, não substitui a revisão humana.
+- **Pull request de release, da `dev` para a `main`.** Todo PR para a `main` tem revisão humana antes do merge. O projeto tem um mantenedor; sem outra pessoa disponível, o mantenedor faz a revisão em sessão separada da escrita, com o roteiro abaixo, e registra o resultado no PR.
 
 O revisor confere o diff contra a branch de destino atualizada, em seis critérios:
 

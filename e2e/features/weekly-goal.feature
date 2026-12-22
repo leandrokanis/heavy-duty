@@ -22,9 +22,11 @@ Feature: Weekly goal of activity windows
       | Supino reto  | 3    | 10 reps | 40 kg | 90   |
 
   # Supino reto may come from the catalog scenarios with triceps as a secondary muscle, so the
-  # windows come from exercises with a single muscle group.
+  # windows come from exercises with a single muscle group. The week of the phone is the one of
+  # last week, away from Monday at 00:00, so the goal is set before it.
   Scenario: Progress of the weekly goal
-    Given the planner sets the weekly goal of 6 windows through MCP
+    Given the weekly goal of 6 windows was set 2 weeks before this week
+    And the phone clock is fixed at noon on Wednesday of last week
     And 3 sets of "Crucifixo máquina" of 10 reps with "40 kg" are recorded 50 hours ago
     And 3 sets of "Remada baixa" of 10 reps with "40 kg" are recorded 50 hours ago
     And 3 sets of "Agachamento livre" of 10 reps with "40 kg" are recorded 50 hours ago

@@ -1,8 +1,8 @@
 import 'fake-indexeddb/auto'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { weekStartOf } from '@/features/workout/week'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { countOfThisWeek, weekStartOf } from '@/features/workout/week'
 import type { WeekWindows } from '@/features/workout/weekly-windows.types'
-import { clearCachedWeekWindows, loadWeekWindows } from './weekly-windows-cache'
+import { clearCachedWeekWindows, weekWindowsResource } from './weekly-windows-cache'
 
 const WEDNESDAY_MS = new Date(2026, 10, 25, 15, 30).getTime()
 const NEXT_MONDAY_MS = new Date(2026, 10, 30, 8, 0).getTime()
@@ -37,15 +37,21 @@ function failsByNetwork() {
 }
 
 beforeEach(async () => {
+  vi.useFakeTimers({ toFake: ['Date'] })
+  vi.setSystemTime(WEDNESDAY_MS)
   await clearCachedWeekWindows()
 })
 
+afterEach(() => {
+  vi.useRealTimers()
+})
+
 describe('Given the workout of the day opened on Wednesday', () => {
-  describe('When loadWeekWindows asks the API', () => {
+  describe('When the copy of the week asks the API', () => {
     it('Then should ask GET /api/windows/week from Monday at 00:00 of the device', async () => {
       const fetchMock = answers(200, weekOf(WEDNESDAY_MS, 4))
 
-      await loadWeekWindows(WEDNESDAY_MS)
+      await weekWindowsResource.refresh()
 
       expect(fetchMock).toHaveBeenCalledWith(
         `/api/windows/week?from=${encodeURIComponent(new Date(weekStartOf(WEDNESDAY_MS)).toISOString())}`,
@@ -56,53 +62,41 @@ describe('Given the workout of the day opened on Wednesday', () => {
 })
 
 describe('Given a copy of this week from a previous 200', () => {
-  describe('When GET /api/windows/week fails by network in the same week', () => {
-    it('Then loadWeekWindows should return the copy', async () => {
+  describe('When the next week comes without signal', () => {
+    it('Then the copy should not count for the new week', async () => {
       answers(200, weekOf(WEDNESDAY_MS, 4))
-      await loadWeekWindows(WEDNESDAY_MS)
+      await weekWindowsResource.refresh()
       failsByNetwork()
+      vi.setSystemTime(NEXT_MONDAY_MS)
 
-      expect(await loadWeekWindows(WEDNESDAY_MS + 60_000)).toEqual({
-        status: 'ok',
-        week: weekOf(WEDNESDAY_MS, 4),
-        fromCache: true,
-      })
-    })
-  })
+      await weekWindowsResource.refresh({ force: true })
 
-  describe('When GET /api/windows/week fails by network in the next week', () => {
-    it('Then loadWeekWindows should return offline, with no count of the past week', async () => {
-      answers(200, weekOf(WEDNESDAY_MS, 4))
-      await loadWeekWindows(WEDNESDAY_MS)
-      failsByNetwork()
-
-      expect(await loadWeekWindows(NEXT_MONDAY_MS)).toEqual({ status: 'offline' })
+      expect(countOfThisWeek(await weekWindowsResource.read(), NEXT_MONDAY_MS)).toBeNull()
     })
   })
 
   describe('When GET /api/windows/week answers 200 with a newer count', () => {
     it('Then the copy should hold the newer count from then on', async () => {
       answers(200, weekOf(WEDNESDAY_MS, 4))
-      await loadWeekWindows(WEDNESDAY_MS)
+      await weekWindowsResource.refresh()
       answers(200, weekOf(WEDNESDAY_MS, 5))
-      await loadWeekWindows(WEDNESDAY_MS)
-      failsByNetwork()
+      await weekWindowsResource.refresh({ force: true })
 
-      expect(await loadWeekWindows(WEDNESDAY_MS)).toMatchObject({ week: { windowsUsed: 5 } })
+      expect(await weekWindowsResource.read()).toMatchObject({ windowsUsed: 5 })
     })
   })
 
   describe('When GET /api/windows/week answers 401', () => {
-    it('Then loadWeekWindows should return unauthenticated and the copy should be gone', async () => {
+    it('Then the copy should be gone', async () => {
       answers(200, weekOf(WEDNESDAY_MS, 4))
-      await loadWeekWindows(WEDNESDAY_MS)
+      await weekWindowsResource.refresh()
       answers(401, { code: 'unauthenticated' })
-      const result = await loadWeekWindows(WEDNESDAY_MS)
-      failsByNetwork()
 
-      expect({ result, afterwards: await loadWeekWindows(WEDNESDAY_MS) }).toEqual({
+      const result = await weekWindowsResource.refresh({ force: true })
+
+      expect({ result, copy: await weekWindowsResource.read() }).toEqual({
         result: { status: 'unauthenticated' },
-        afterwards: { status: 'offline' },
+        copy: null,
       })
     })
   })

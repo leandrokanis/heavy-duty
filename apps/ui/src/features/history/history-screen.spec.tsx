@@ -1,7 +1,10 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import 'fake-indexeddb/auto'
+import { cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { useSearchParams } from 'next/navigation'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ToastProvider } from '@/components/ui/toast'
+import { clearCopies } from '@/sync/copies'
+import { historyResource } from '@/sync/history-cache'
 import { loadWorkoutsOnDevice } from '@/sync/workouts-on-device'
 import { HistoryScreen } from './history-screen'
 import { historyExercise, historyWorkout } from './test-history'
@@ -18,6 +21,12 @@ vi.mock('@simplewebauthn/browser', () => ({
 }))
 
 const useSearchParamsMock = vi.mocked(useSearchParams)
+
+// The screen leaves before the copies go, or it would ask the API again with the old answers.
+afterEach(async () => {
+  cleanup()
+  await clearCopies()
+})
 
 const NOW_MS = Date.parse('2026-11-23T13:00:00.000Z')
 const DAY_MS = 86_400_000
@@ -273,7 +282,7 @@ describe('Given the history screen', () => {
 })
 
 function renderWithToast() {
-  render(
+  return render(
     <ToastProvider>
       <HistoryScreen />
     </ToastProvider>,
@@ -384,6 +393,97 @@ describe('Given the detail of the workout still on the device', () => {
       await waitFor(() => expect(loadWorkoutsOnDevice).toHaveBeenCalled())
 
       expect(screen.queryByRole('button', { name: 'Apagar treino' })).toBeNull()
+    })
+  })
+})
+
+describe('Given the history the API answered a moment ago in this page', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+    stubParams()
+  })
+
+  describe('When the athlete comes back to the history', () => {
+    it('Then the list should show on the first render, without a new request', async () => {
+      const fetchMock = stubFetch(page(OLDER, NEWER))
+      await historyResource.refresh()
+
+      render(<HistoryScreen />)
+
+      expect({
+        list: screen.queryByRole('list', { name: 'Treinos' }) !== null,
+        busy: screen.getByRole('main').getAttribute('aria-busy'),
+        requests: fetchMock.mock.calls.length,
+      }).toEqual({ list: true, busy: null, requests: 1 })
+    })
+  })
+})
+
+describe('Given a copy of the history from a previous opening and no signal', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+    stubParams()
+  })
+
+  describe('When the history opens', () => {
+    it('Then should list the workouts of the copy', async () => {
+      stubFetch(page(OLDER, NEWER))
+      await historyResource.refresh()
+      historyResource.invalidate()
+      stubFetch(new TypeError('Failed to fetch'))
+
+      render(<HistoryScreen />)
+
+      expect(linkNames(await screen.findByRole('list', { name: 'Treinos' }))).toEqual(['AP', 'BC'])
+    })
+  })
+})
+
+describe('Given a workout of an older page listed before and no signal', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+  })
+
+  describe('When the address names it', () => {
+    it('Then should show its detail', async () => {
+      stubParams()
+      stubFetch(page(NEWER), page(AUGUST))
+      const { unmount } = render(<HistoryScreen />)
+      fireEvent.click(await screen.findByRole('button', { name: 'Treinos anteriores' }))
+      await waitFor(() =>
+        expect(linkNames(screen.getByRole('list', { name: 'Treinos' }))).toEqual(['AP', 'CP']),
+      )
+      unmount()
+      stubParams('treino=w0')
+      stubFetch(new TypeError('Failed to fetch'))
+
+      render(<HistoryScreen />)
+
+      expect(await screen.findByRole('link', { name: 'Voltar ao histórico' })).toBeVisible()
+    })
+  })
+})
+
+describe('Given a workout deleted in this page', () => {
+  beforeEach(() => {
+    vi.spyOn(Date, 'now').mockReturnValue(NOW_MS)
+  })
+
+  describe('When the history opens again without signal', () => {
+    it('Then should not list it', async () => {
+      stubParams('treino=w2')
+      stubFetch(page(OLDER, NEWER), new Response(null, { status: 204 }))
+      const { unmount } = renderWithToast()
+      fireEvent.click(within(await askToDelete()).getByRole('button', { name: 'Apagar' }))
+      await screen.findByText('Treino apagado')
+      unmount()
+      stubParams()
+      historyResource.invalidate()
+      stubFetch(new TypeError('Failed to fetch'))
+
+      render(<HistoryScreen />)
+
+      expect(linkNames(await screen.findByRole('list', { name: 'Treinos' }))).toEqual(['BC'])
     })
   })
 })

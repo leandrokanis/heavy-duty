@@ -68,7 +68,7 @@ Use `http://localhost:8080`, não `http://127.0.0.1:8080`: a chave de acesso nã
 3. Ponha a unidade no identificador: `loadG`, `restSeconds`, `durationSeconds`. Guarde medida como inteiro na menor unidade (gramas, segundos), sem ponto flutuante; a tela converte para kg.
 4. Antes de introduzir uma decisão de arquitetura nova, escreva uma ADR em `docs/adr/` com status `Proposta` e peça a decisão do PO.
 5. Não leia, não escreva e não repita senha, token ou chave. O arquivo `.env` fica fora do Git; o `.env.example` usa marcadores como `<TOKEN>`.
-6. Não crie commit, branch remota nem PR sem pedido explícito.
+6. Não crie commit, branch remota nem PR sem pedido explícito. Não faça push na `dev` nem na `main`: a `dev` recebe código só por PR de uma branch de trabalho, e a `main` só pelo PR de release da `dev`, com merge feito pelo PO (ADR-042).
 7. Escreva a mensagem de commit em Conventional Commits, em inglês: `<tipo>(<escopo>): <assunto>`. Tipos: `feat`, `fix`, `docs`, `test`, `refactor`, `perf`, `build`, `ci`, `chore`, `revert`. Escopos: `ui`, `api`, `mcp`, `e2e`, `docs`, `deps`, `repo`. Ponha `Refs: <id-da-story>` no rodapé. Detalhes em `docs/convencoes/git.md`, Seção 4.
 8. Ao terminar uma tarefa, execute `pnpm lint`, `pnpm typecheck` e `pnpm test` e relate o resultado real.
 
@@ -84,7 +84,7 @@ Use `http://localhost:8080`, não `http://127.0.0.1:8080`: a chave de acesso nã
 | Escrever teste | `docs/convencoes/testes.md` |
 | Escrever ou revisar comentário | `docs/convencoes/comentarios.md` |
 | Escrever ou revisar documentação | `docs/convencoes/escrita-tecnica.md` |
-| Fazer commit, integrar na `dev` ou abrir PR | `docs/convencoes/git.md` e `docs/qualidade.md` |
+| Fazer commit ou abrir PR para a `dev` ou para a `main` | `docs/convencoes/git.md` e `docs/qualidade.md` |
 | Mudar o CI, um Dockerfile ou a produção | `docs/arquitetura/implantacao.md` e a ADR-028 |
 | Tomar decisão de arquitetura | `docs/adr/README.md` |
 
@@ -94,7 +94,7 @@ Use `http://localhost:8080`, não `http://127.0.0.1:8080`: a chave de acesso nã
 2. Escreva o plano técnico da story em `plan.md`, na mesma pasta.
 3. Implemente com TDD, um teste de comportamento por passo do plano. Registre os ciclos em `tdd.md`.
 4. Verifique contra o plano e os critérios de aceite. Registre o resultado em `qa.md`.
-5. Faça o commit na branch da story, criada a partir da `dev`, e integre na `dev` por merge fast-forward, com o CI verde no commit (`docs/convencoes/git.md`, Seção 5). O PR com o modelo de `.github/pull_request_template.md` é só o da `dev` para a `main`, na entrega de uma onda.
+5. Faça o commit na branch da story, criada a partir da `dev`, e envie a branch. Com o CI verde, abra o PR para a `dev` com o modelo de `.github/pull_request_template.md` (`docs/convencoes/git.md`, Seção 5). Não faça o merge sem pedido do PO. O PR da `dev` para a `main` é uma nova release, e o PO faz o merge (`docs/convencoes/git.md`, Seção 6).
 
 A pasta `specs/` da raiz fica fora do Git (`.gitignore`): os artefatos de trabalho da story (`spec.md`, `plan.md`, `tdd.md`, `qa.md`, `decisoes.md`) não entram no commit. O que precisa ficar no repositório vai para o lugar definitivo: decisão de arquitetura em `docs/adr/`, contrato em `docs/arquitetura/`, termo em `CONTEXT.md` e requisito em `docs/prd.md`.
 
