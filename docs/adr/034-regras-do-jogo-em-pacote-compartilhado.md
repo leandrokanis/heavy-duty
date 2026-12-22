@@ -91,6 +91,16 @@ Consequências do adendo:
 - A correção do RPE da última série muda os pontos provisórios no celular e os pontos e níveis recalculados pela API.
 - A janela não muda com o esforço.
 
+## Adendo da US-F21-04: aquecimento na fila
+
+Decidido pelo PO em 2026-12-21, nas decisões comuns da F21; a decisão continua Aceita. A fila de envio ganha o item `warmup`, a série de aquecimento (ADR-044).
+
+- **Fila sem jogo.** A lista da fila passa a ser série, aquecimento, fim, pulo, correção e descarte. O aquecimento continua fora do jogo: não rende pontos, não enche a barra de progresso e não entra no replay do app web nem no da API.
+
+Consequências do adendo:
+
+- Os pontos provisórios do treino concluído não mudam com o aquecimento, e a troca pelos pontos da API continua só com a fila vazia.
+
 ## Consequências
 
 - Pontos, barra e recorde aparecem na academia sem sinal, com a mesma regra da API.
