@@ -2128,7 +2128,12 @@ describe('Given the flow on set 1 of supino-reto planned at 40 kg and 10 reps', 
     const flow = createWorkoutFlow(sessionOf([SUPINO_40, PRANCHA]))
 
     it('Then should show the filled values before any adjust', () => {
-      expect(shownValuesOf(flow)).toEqual({ loadG: 40_000, reps: 10, seconds: null })
+      expect(shownValuesOf(flow)).toEqual({
+        loadG: 40_000,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
 
     it('Then should show 42500 g after the load goes up one step', () => {
@@ -2219,7 +2224,12 @@ describe('Given set 1 of supino-reto recorded at 42500 g and 8 reps', () => {
     const onSet2 = restEnd(next(adjusted, T0), T0 + 90_000)
 
     it('Then set 2 should start from 42500 g and the 10 reps of the program', () => {
-      expect(shownValuesOf(onSet2)).toEqual({ loadG: 42_500, reps: 10, seconds: null })
+      expect(shownValuesOf(onSet2)).toEqual({
+        loadG: 42_500,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
 
     it('Then a set 2 adjusted to 45000 g and recorded should hand 45000 g to set 3', () => {
@@ -2251,7 +2261,12 @@ describe('Given supino-reto with set 1 recorded at 42500 g and 8 reps, now on se
       const onPrancha = goToExercise(onSet2, 1, T0 + 100_000)
       const back = goToExercise(onPrancha, 0, T0 + 110_000)
 
-      expect(shownValuesOf(back)).toEqual({ loadG: 42_500, reps: 10, seconds: null })
+      expect(shownValuesOf(back)).toEqual({
+        loadG: 42_500,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
   })
 
@@ -2275,7 +2290,7 @@ describe('Given supino-reto adjusted to 42500 g and 8 reps but not recorded', ()
       )
       const skipped = workoutFlowReducer(adjusted, { type: 'skip', nowMs: T0 })
 
-      expect(shownValuesOf(skipped)).toEqual({ loadG: 0, reps: null, seconds: 45 })
+      expect(shownValuesOf(skipped)).toEqual({ loadG: 0, reps: null, seconds: 45, rpeTenths: null })
     })
   })
 })
@@ -2357,6 +2372,7 @@ describe('Given a saved state on set 1 of supino-reto', () => {
         loadG: 42_500,
         reps: 8,
         seconds: null,
+        rpeTenths: null,
       })
     })
   })
@@ -2366,7 +2382,12 @@ describe('Given a saved state on set 1 of supino-reto', () => {
     const restored = restoreWorkoutFlow(old as WorkoutFlowState, T0 + 60_000)
 
     it('Then should show the filled values', () => {
-      expect(shownValuesOf(restored)).toEqual({ loadG: 40_000, reps: 10, seconds: null })
+      expect(shownValuesOf(restored)).toEqual({
+        loadG: 40_000,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
 
     it('Then should take an adjust', () => {
@@ -2387,6 +2408,7 @@ describe('Given a saved state on set 1 of supino-reto', () => {
         loadG: 42_500,
         reps: 10,
         seconds: null,
+        rpeTenths: null,
       })
     })
   })
@@ -2397,9 +2419,17 @@ describe('Given a saved state on set 1 of supino-reto', () => {
       [{ loadG: 42_500, reps: 8.5, seconds: null }],
       [{ loadG: 42_500, reps: 0, seconds: null }],
     ])('Then %o should be dropped for the filled values', (draft) => {
-      const restored = restoreWorkoutFlow({ ...adjusted, draft }, T0 + 60_000)
+      const restored = restoreWorkoutFlow(
+        { ...adjusted, draft: { ...draft, rpeTenths: null } },
+        T0 + 60_000,
+      )
 
-      expect(shownValuesOf(restored)).toEqual({ loadG: 40_000, reps: 10, seconds: null })
+      expect(shownValuesOf(restored)).toEqual({
+        loadG: 40_000,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
   })
 })
@@ -2418,7 +2448,12 @@ describe('Given the 3rd and last set of supino-reto adjusted to 42500 g and 8 re
     it('Then prancha should show its own filled values, not the ones of supino', () => {
       const onPrancha = restEnd(recordedLast, T0 + 280_000)
 
-      expect(shownValuesOf(onPrancha)).toEqual({ loadG: 0, reps: null, seconds: 45 })
+      expect(shownValuesOf(onPrancha)).toEqual({
+        loadG: 0,
+        reps: null,
+        seconds: 45,
+        rpeTenths: null,
+      })
     })
   })
 })
@@ -2505,7 +2540,11 @@ function correct(
   values: { loadG: number; reps: number | null; seconds: number | null },
   nowMs = T0 + 5_000,
 ): WorkoutFlowState {
-  return workoutFlowReducer(state, { type: 'correctLastSet', values, nowMs })
+  return workoutFlowReducer(state, {
+    type: 'correctLastSet',
+    values: { ...values, rpeTenths: null },
+    nowMs,
+  })
 }
 
 describe('Given the rest after set 1 of supino with the correction sheet open', () => {
@@ -2578,7 +2617,12 @@ describe('Given the correction sheet open in the rest, to be saved with values t
       const corrected = correct(open, { loadG: 42500, reps: 8, seconds: null })
       const set2 = restEnd(corrected, T0 + 90_000)
 
-      expect(shownValuesOf(set2)).toEqual({ loadG: 42500, reps: 10, seconds: null })
+      expect(shownValuesOf(set2)).toEqual({
+        loadG: 42500,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
   })
 })
@@ -2651,7 +2695,7 @@ describe('Given the rest after set 1 of supino with the correction sheet open an
       }).toEqual({
         phase: 'set',
         setNumber: 2,
-        shown: { loadG: 42500, reps: 10, seconds: null },
+        shown: { loadG: 42500, reps: 10, seconds: null, rpeTenths: null },
         lastStepAtMs: T0 + 95_000,
         sheet: 'none',
       })

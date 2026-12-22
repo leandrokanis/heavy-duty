@@ -129,7 +129,7 @@ describe('Given an active workout saved with an adjusted draft of 45000 g and 8 
 
       const loaded = await store.load(T0)
 
-      expect(loaded?.draft).toEqual({ loadG: 45_000, reps: 8, seconds: null })
+      expect(loaded?.draft).toEqual({ loadG: 45_000, reps: 8, seconds: null, rpeTenths: null })
     })
   })
 })
@@ -141,7 +141,7 @@ describe('Given an active workout saved after the correction of its last set to 
       const open = workoutFlowReducer(SAVED, { type: 'openSheet', sheet: 'correction' })
       const corrected = workoutFlowReducer(open, {
         type: 'correctLastSet',
-        values: { loadG: 40000, reps: 10, seconds: null },
+        values: { loadG: 40000, reps: 10, seconds: null, rpeTenths: null },
         nowMs: T0 + 5_000,
       })
       await store.save(corrected, T0 + 5_000)

@@ -74,6 +74,15 @@ Then('the set should show {string}', async ({ page }, text: string) => {
   await expect(page.getByText(text, { exact: true })).toBeVisible()
 })
 
+// The RPE wheel starts at the target RPE, with the target beside it (DC-14).
+Then('the set should show the target RPE {string}', async ({ page }, rpe: string) => {
+  await expect(page.getByRole('spinbutton', { name: 'RPE' })).toHaveAttribute(
+    'aria-valuetext',
+    `RPE ${rpe}`,
+  )
+  await expect(page.getByText(`alvo ${rpe}`, { exact: true })).toBeVisible()
+})
+
 Then(
   'get_program should show RPE {string} and the range {string} to {string} on {string}',
   async ({ request, program }, rpe: string, min: string, max: string, name: string) => {

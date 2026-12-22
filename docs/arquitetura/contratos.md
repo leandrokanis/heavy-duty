@@ -782,9 +782,9 @@ A rota desta seção vem da US-F03-02. A rota existe só quando a API abriu o ba
 | Story | US-F03-02 |
 | Autenticação | Sessão de acesso (cookie `hd_session`) e `Origin` igual a `APP_ORIGIN` quando o navegador manda o cabeçalho |
 | Caminho | `workoutId`: ID do treino em UUID, gerado no celular no toque em "Começar" (UUID v7, ADR-014) |
-| Corpo | `{ "id", "workout": { "programId", "letter", "startedAt" }, "plannedExerciseId", "exerciseId", "setNumber", "loadG", "reps", "performedAt" }` no exercício de repetição; o exercício de tempo manda `seconds` no lugar de `reps`. `id`, `programId`, `plannedExerciseId` e `exerciseId` são UUID; `setNumber`, `loadG`, `reps` e `seconds` são inteiros; `startedAt` e `performedAt` são ISO 8601 em UTC. O schema confere só o formato, e o service recusa os valores de domínio com `code` próprio |
+| Corpo | `{ "id", "workout": { "programId", "letter", "startedAt" }, "plannedExerciseId", "exerciseId", "setNumber", "loadG", "reps", "performedAt" }` no exercício de repetição; o exercício de tempo manda `seconds` no lugar de `reps`. `id`, `programId`, `plannedExerciseId` e `exerciseId` são UUID; `setNumber`, `loadG`, `reps` e `seconds` são inteiros; `startedAt` e `performedAt` são ISO 8601 em UTC. `rpeTenths` (US-F21-02) é opcional e anulável: o RPE da série em décimos, de 10 a 100, de 5 em 5; ausente ou nulo, a série fica sem RPE. O schema confere só o formato, e o service recusa os valores de domínio com `code` próprio |
 | Efeito colateral | Sem treino com o `workoutId`, grava uma linha em `workouts` com o programa, a letra em maiúscula, o `program_day_id` da letra e `started_at`, com `finished_at` e `end_reason` nulos. Depois, grava uma linha em `workout_sets` com o `id` recebido, o exercício, o exercício do programa, o número, a carga, a medida e `performed_at`. As datas ficam normalizadas com `toISOString()`. A recusa não grava nada: a conferência e a gravação ficam numa transação só |
-| Idempotência | Idempotente pelo `id` da série. O reenvio com o mesmo `id` e os mesmos valores (`workoutId`, `exerciseId`, `setNumber`, `loadG`, `reps` e `seconds`) responde 200 com a série gravada, sem mudar nada. `performedAt` e `plannedExerciseId` não entram na comparação: o horário é do toque, e o vínculo com o plano fica nulo quando o planejador remove o exercício do programa. O treino também é idempotente pelo `workoutId` com os mesmos dados |
+| Idempotência | Idempotente pelo `id` da série. O reenvio com o mesmo `id` e os mesmos valores (`workoutId`, `exerciseId`, `setNumber`, `loadG`, `reps`, `seconds` e `rpeTenths`) responde 200 com a série gravada, sem mudar nada. `performedAt` e `plannedExerciseId` não entram na comparação: o horário é do toque, e o vínculo com o plano fica nulo quando o planejador remove o exercício do programa. O treino também é idempotente pelo `workoutId` com os mesmos dados |
 
 | Status | Corpo | Quando |
 |---|---|---|
@@ -797,6 +797,7 @@ A rota desta seção vem da US-F03-02. A rota existe só quando a API abriu o ba
 | 400 | `{ "code": "workout_set_seconds_invalid", "message": "tempo inválido" }` | `seconds` menor que 1 |
 | 400 | `{ "code": "workout_set_measure_invalid", "message": "informe repetições no exercício de repetição e segundos no exercício de tempo" }` | Nenhuma medida, as duas, ou a medida que não é do tipo do exercício |
 | 400 | `{ "code": "workout_set_number_invalid", "message": "número da série inválido" }` | `setNumber` menor que 1 |
+| 400 | `{ "code": "workout_set_rpe_invalid", "message": "RPE inválido: informe de 10 a 100, em décimos de meio em meio ponto (95 para RPE 9,5)" }` | `rpeTenths` fora de 10 a 100 ou fora dos múltiplos de 5 |
 | 400 | `{ "code": "workout_set_exercise_mismatch", "message": "exercício diferente do exercício do programa" }` | `exerciseId` diferente do exercício de `plannedExerciseId` |
 | 401 | `{ "code": "unauthenticated", "message": "Entre com a sua chave de acesso." }` | Sem sessão de acesso válida. O corpo não tem dado de treino |
 | 403 | `{ "code": "forbidden_origin", "message": "origem não permitida" }` | `Origin` diferente de `APP_ORIGIN` |
@@ -808,7 +809,7 @@ A rota desta seção vem da US-F03-02. A rota existe só quando a API abriu o ba
 | 422 | `{ "code": "planned_exercise_not_found", "message": "exercício não encontrado na letra" }` | O exercício do programa não existe ou é de outra letra |
 | 500 | `{ "code": "internal_error", "message": "erro interno do servidor" }` | Erro inesperado |
 
-O objeto `WorkoutSet` tem a forma `{ "id", "workoutId", "exerciseId", "plannedExerciseId", "setNumber", "loadG", "reps", "seconds", "performedAt" }`. `plannedExerciseId` fica `null` quando o planejador removeu o exercício do programa depois da gravação; `reps` ou `seconds` fica `null`, conforme o tipo do exercício.
+O objeto `WorkoutSet` tem a forma `{ "id", "workoutId", "exerciseId", "plannedExerciseId", "setNumber", "loadG", "reps", "seconds", "performedAt", "rpeTenths" }`; `rpeTenths` fica `null` na série sem RPE. `plannedExerciseId` fica `null` quando o planejador removeu o exercício do programa depois da gravação; `reps` ou `seconds` fica `null`, conforme o tipo do exercício.
 
 Exemplo do primeiro toque no Supino reto:
 
@@ -854,8 +855,8 @@ O instante de `corrected_at` é o da chegada na API, não o do toque na tela, po
 | Story | US-F04-02 |
 | Autenticação | Sessão de acesso (cookie `hd_session`) e `Origin` igual a `APP_ORIGIN` quando o navegador manda o cabeçalho |
 | Caminho | `workoutId` e `setId`: IDs do treino e da série em UUID |
-| Corpo | `{ "loadG", "reps" }` no exercício de repetição; o exercício de tempo manda `seconds` no lugar de `reps`. Os valores são absolutos e inteiros. O schema confere só o formato, e o service recusa os valores de domínio com `code` próprio |
-| Efeito colateral | Troca `load_g` e `reps` ou `seconds` da linha de `workout_sets`. Quando a carga ou a medida difere da gravada, grava também `corrected_at` com o instante da chegada na API, em UTC e no formato de `toISOString()` (US-F06-01). `id`, `workout_id`, `exercise_id`, `planned_exercise_id`, `set_number` e `performed_at` não mudam. A recusa não grava nada: a conferência e a gravação ficam numa transação só |
+| Corpo | `{ "loadG", "reps", "rpeTenths" }` no exercício de repetição; o exercício de tempo manda `seconds` no lugar de `reps`. Os valores são absolutos e inteiros. `rpeTenths` (adendo da ADR-025, US-F21-02) é opcional e anulável: ausente, a série mantém o RPE gravado; `null` limpa o RPE. O schema confere só o formato, e o service recusa os valores de domínio com `code` próprio |
+| Efeito colateral | Troca `load_g`, `reps` ou `seconds` e `rpe_tenths` da linha de `workout_sets`. Quando a carga, a medida ou o RPE difere do gravado, grava também `corrected_at` com o instante da chegada na API, em UTC e no formato de `toISOString()` (US-F06-01). `id`, `workout_id`, `exercise_id`, `planned_exercise_id`, `set_number` e `performed_at` não mudam. A recusa não grava nada: a conferência e a gravação ficam numa transação só |
 | Idempotência | Idempotente: o reenvio com os mesmos valores responde 200 com a mesma série e não muda nada, nem `corrected_at`. Uma segunda correção com outro valor move `corrected_at` para o instante da segunda chegada |
 
 | Status | Corpo | Quando |
@@ -866,6 +867,7 @@ O instante de `corrected_at` é o da chegada na API, não o do toque na tela, po
 | 400 | `{ "code": "workout_set_reps_invalid", "message": "repetições inválidas" }` | `reps` menor que 1 |
 | 400 | `{ "code": "workout_set_seconds_invalid", "message": "tempo inválido" }` | `seconds` menor que 1 |
 | 400 | `{ "code": "workout_set_measure_invalid", "message": "informe repetições no exercício de repetição e segundos no exercício de tempo" }` | Nenhuma medida, as duas, ou a medida que não é do tipo do exercício da série |
+| 400 | `{ "code": "workout_set_rpe_invalid", "message": "RPE inválido: informe de 10 a 100, em décimos de meio em meio ponto (95 para RPE 9,5)" }` | `rpeTenths` fora de 10 a 100 ou fora dos múltiplos de 5 |
 | 401 | `{ "code": "unauthenticated", "message": "Entre com a sua chave de acesso." }` | Sem sessão de acesso válida. O corpo não tem dado de treino |
 | 403 | `{ "code": "forbidden_origin", "message": "origem não permitida" }` | `Origin` diferente de `APP_ORIGIN` |
 | 404 | `{ "code": "workout_not_found", "message": "treino não encontrado" }` | O treino não existe |
@@ -1026,7 +1028,7 @@ Forma do `WorkoutHistory`: `{ "workouts": HistoryWorkout[] }`, dos treinos mais 
 | `exercises` | `[{ "exercise": { "id", "slug", "name", "kind" }, "sets": [...] }]`, na ordem da primeira série de cada exercício. As séries seguem o número da série |
 | `leftOut` | `[{ "id", "slug", "name", "kind" }]`: os exercícios pulados que não têm série no treino, na ordem do pulo. O exercício pulado e feito depois fica só em `exercises` |
 
-Cada série tem `id`, `setNumber`, `loadG` (gramas inteiras), `reps`, `seconds` (um dos dois fica `null`), `performedAt` e `correctedAt`. `correctedAt` fica `null` enquanto ninguém corrigiu a série e traz o instante da última correção que mudou um valor (seção "Correção da série").
+Cada série tem `id`, `setNumber`, `loadG` (gramas inteiras), `reps`, `seconds` (um dos dois fica `null`), `performedAt`, `correctedAt`, `rpeTenths` (o RPE da série, US-F21-02) e `targetRpeTenths` (o RPE-alvo congelado no registro, adendo da ADR-033), os dois em décimos e `null` quando faltam. `correctedAt` fica `null` enquanto ninguém corrigiu a série e traz o instante da última correção que mudou um valor (seção "Correção da série").
 
 A consulta devolve os valores gravados no treino, não os do programa: depois de o planejador remover a letra "B", o treino volta com `letter` "B", `label` `null` e as séries registradas (`apps/api/CLAUDE.md`, regra 7). O treino sem série volta com `exercises` e `leftOut` vazios. A API não converte fuso: o Claude converte a semana do PO para UTC, em que a meia-noite de `America/Sao_Paulo` é `03:00Z`. A resposta não tem paginação; o limite de 92 dias contém o tamanho.
 
@@ -1063,7 +1065,9 @@ GET /api/workouts?from=2026-11-09T03:00:00.000Z&to=2026-11-16T03:00:00.000Z
               "reps": 10,
               "seconds": null,
               "performedAt": "2026-11-09T21:31:05.000Z",
-              "correctedAt": "2026-11-09T21:32:00.000Z"
+              "correctedAt": "2026-11-09T21:32:00.000Z",
+              "rpeTenths": null,
+              "targetRpeTenths": null
             }
           ]
         }

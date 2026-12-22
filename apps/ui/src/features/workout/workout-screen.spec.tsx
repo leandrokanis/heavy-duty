@@ -2430,7 +2430,7 @@ describe('Given a workout saved in the rest after set 1 of supino corrected to 4
       const open = workoutFlowReducer(recorded, { type: 'openSheet', sheet: 'correction' })
       const saved = workoutFlowReducer(open, {
         type: 'correctLastSet',
-        values: { loadG: 42500, reps: 10, seconds: null },
+        values: { loadG: 42500, reps: 10, seconds: null, rpeTenths: null },
         nowMs: T0 + 5_000,
       })
       const restored = restoreWorkoutFlow({ ...saved, sheet: 'correction' }, T0 + 10_000)
@@ -2720,7 +2720,7 @@ describe('Given the rest after set 1 of supino at 45 kg with a floating toast av
       state = workoutFlowReducer(state, { type: 'openSheet', sheet: 'correction' })
       state = workoutFlowReducer(state, {
         type: 'correctLastSet',
-        values: { loadG: 42_500, reps: 10, seconds: null },
+        values: { loadG: 42_500, reps: 10, seconds: null, rpeTenths: null },
         nowMs: T0 + 1000,
       })
 

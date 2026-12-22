@@ -94,6 +94,7 @@ type SetRow = {
   reps: number | null
   seconds: number | null
   performedAt: string
+  rpeTenths: number | null
 }
 
 function readSetRow(testApp: ProgramTestApp, setId: string): SetRow | undefined {
@@ -101,7 +102,8 @@ function readSetRow(testApp: ProgramTestApp, setId: string): SetRow | undefined 
     .prepare(
       `SELECT id, workout_id AS workoutId, exercise_id AS exerciseId,
               planned_exercise_id AS plannedExerciseId, set_number AS setNumber,
-              load_g AS loadG, reps, seconds, performed_at AS performedAt
+              load_g AS loadG, reps, seconds, performed_at AS performedAt,
+              rpe_tenths AS rpeTenths
        FROM workout_sets WHERE id = ?`,
     )
     .get(setId) as SetRow | undefined

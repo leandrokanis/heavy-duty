@@ -50,6 +50,7 @@ export function recordWorkoutSet(
     }
     parseLetter(input.workout.letter)
     parseValues(input)
+    parseRpe(input.rpeTenths)
     const programDayId = requireProgramDayId(db, workout)
     const planned = requirePlannedExercise(db, programDayId, input.plannedExerciseId)
     parseExercise(planned, input)
@@ -73,6 +74,7 @@ export function recordWorkoutSet(
       reps: input.reps ?? null,
       seconds: input.seconds ?? null,
       performedAt: toUtcIso(input.performedAt),
+      rpeTenths: input.rpeTenths ?? null,
     }
     const startedAt = existingWorkout?.startedAt ?? workout.startedAt
     insertWorkoutSet(db, set, {
@@ -102,7 +104,8 @@ function isSameSet(stored: WorkoutSet, workoutId: string, input: RecordWorkoutSe
     stored.setNumber === input.setNumber &&
     stored.loadG === input.loadG &&
     stored.reps === (input.reps ?? null) &&
-    stored.seconds === (input.seconds ?? null)
+    stored.seconds === (input.seconds ?? null) &&
+    stored.rpeTenths === (input.rpeTenths ?? null)
   )
 }
 
@@ -135,6 +138,18 @@ export function parseMeasuredValues(values: MeasuredValues): void {
   }
   if (values.seconds !== undefined && values.seconds < 1) {
     throw new DomainError('workout_set_seconds_invalid', 'tempo inválido', 'invalid')
+  }
+}
+
+// Shared by the record, the correction and the MCP edit (DC-01): tenths from 10 to 100, by halves.
+export function parseRpe(rpeTenths: number | null | undefined): void {
+  if (rpeTenths === undefined || rpeTenths === null) return
+  if (rpeTenths < 10 || rpeTenths > 100 || rpeTenths % 5 !== 0) {
+    throw new DomainError(
+      'workout_set_rpe_invalid',
+      'RPE inválido: informe de 10 a 100, em décimos de meio em meio ponto (95 para RPE 9,5)',
+      'invalid',
+    )
   }
 }
 

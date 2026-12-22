@@ -5,7 +5,7 @@
 | Status | Aceita |
 | Data | 2026-11-21 |
 | Decisor | PO, por delegação no plano do MVP |
-| Requisitos relacionados | NFR06, F04, R06, US-F04-02, ADR-014, ADR-021, ADR-022, ADR-023 |
+| Requisitos relacionados | NFR06, F04, R06, US-F04-02, US-F21-02, ADR-014, ADR-021, ADR-022, ADR-023, ADR-043 |
 
 Elaborada com apoio de IA. Sujeita a revisão humana.
 
@@ -42,6 +42,16 @@ O app envia a correção como quarto tipo de item da fila, depois do item da sé
 
 - **Recusa silenciosa.** O 404 da correção é recusa, pela mesma razão do fim e do pulado: as séries seguem antes. O atleta não tem como corrigir a correção recusada, e o planejador corrige pelo MCP (US-F06-02).
 - **Indicador conta só séries.** A correção pendente não entra no indicador "N séries aguardando envio".
+
+## Adendo da US-F21-02: a correção leva o RPE
+
+Decidido pelo PO em 2026-12-21, nas decisões comuns da F21 (DC-05); a decisão continua Aceita. Elaborado com apoio de IA, a partir das decisões delegadas pelo PO em 2026-12-21. Sujeito a revisão humana.
+
+- **Campo novo.** O corpo do `PATCH /api/workouts/{workoutId}/sets/{setId}` ganha `rpeTenths`, opcional e anulável, em décimos de 10 a 100, de 5 em 5. Ausente, a API mantém o RPE gravado; `null` limpa o RPE. O valor fora da regra recebe `workout_set_rpe_invalid` (400).
+- **Marca da correção.** A troca só do RPE também conta como valor que muda e grava `corrected_at`.
+- **Fila.** O app web manda o RPE em toda correção, com `null` quando a série não tem RPE. A correção nova da mesma série substitui a pendente, como antes.
+- **Planejador.** `update_workout_set` aceita `rpeTenths` com a mesma regra, e o código de confirmação considera o RPE pedido.
+- **Plano congelado.** A correção não muda o RPE-alvo da série (`target_rpe_tenths`), como não muda a carga planejada (adendo da ADR-033).
 
 ## Consequências
 

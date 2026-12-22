@@ -15,6 +15,7 @@ import {
   adjustValue,
   DRAG_STEPS,
   formatFieldValue,
+  MAXIMUMS,
   MINIMUMS,
   stepsFromDrag,
   valueTextOf,
@@ -29,19 +30,35 @@ const KEYBOARD_STEPS: Record<string, number> = {
   ArrowLeft: -1,
 }
 
-const UNITS: Record<AdjustField, string> = { loadG: 'kg', reps: 'rep', seconds: 's' }
+const UNITS: Record<AdjustField, string> = { loadG: 'kg', reps: 'rep', seconds: 's', rpeTenths: '' }
 
 export type ValueWheelProps = {
   field: AdjustField
   label: string
   // Beside the label, outside the name of the wheel, like the record mark of the load.
   adornment?: ReactNode
-  value: number
+  // Null shows an empty wheel ("—"), as the RPE with no target RPE (DC-05).
+  value: number | null
   // Steps with sign: positive raises the value.
   onAdjust: (steps: number) => void
   // The card behind the wheel: grouped on the screen, fill inside a sheet.
   surface?: 'grouped' | 'fill'
+  // A lower wheel with no neighbor values, for the RPE beside the load and the measure (DC-14).
+  size?: 'regular' | 'compact'
 }
+
+const WHEEL_CLASS = {
+  regular: {
+    area: 'h-26',
+    rows: 'grid-rows-[1.375rem_3.75rem_1.375rem]',
+    value: 'text-(length:--font-size-wheel)',
+  },
+  compact: {
+    area: 'h-14',
+    rows: 'grid-rows-[3.5rem]',
+    value: 'text-(length:--font-size-title-1)',
+  },
+} as const
 
 const SURFACE_CLASS = {
   grouped: 'bg-(--color-background-grouped)',
@@ -55,7 +72,12 @@ export function ValueWheel({
   value,
   onAdjust,
   surface = 'grouped',
+  size = 'regular',
 }: ValueWheelProps) {
+  const wheelClass = WHEEL_CLASS[size]
+  // An acronym such as RPE keeps its capitals in the name of the buttons.
+  const buttonName = label === label.toUpperCase() ? label : label.toLowerCase()
+  const neighbors = size === 'regular' && value !== null
   const labelId = useId()
   const dragAnchorY = useRef<number | null>(null)
   const [dragOffsetPx, setDragOffsetPx] = useState(0)
@@ -113,7 +135,8 @@ export function ValueWheel({
     setDragOffsetPx(0)
     setDragging(false)
   }
-  const aboveValue = value - DRAG_STEPS[field]
+  const aboveValue = value === null ? null : value - DRAG_STEPS[field]
+  const hasMaximum = MAXIMUMS[field] < Number.MAX_SAFE_INTEGER
   return (
     <div
       className={`flex flex-col gap-(--space-4) rounded-(--radius-control) p-(--space-12) ${SURFACE_CLASS[surface]}`}
@@ -129,10 +152,10 @@ export function ValueWheel({
       </div>
       <div className="flex items-center gap-(--space-8)">
         <IconButton
-          aria-label={`Diminuir ${label.toLowerCase()}`}
+          aria-label={`Diminuir ${buttonName}`}
           icon={Minus}
           size="workout"
-          disabled={value <= MINIMUMS[field]}
+          disabled={value !== null && value <= MINIMUMS[field]}
           focusableWhenDisabled
           onClick={() => onAdjust(-1)}
         />
@@ -149,52 +172,73 @@ export function ValueWheel({
           onPointerUp={endDrag}
           onPointerCancel={endDrag}
           aria-labelledby={labelId}
-          aria-valuenow={Number(formatFieldValue(field, value).replace(',', '.'))}
-          aria-valuemin={Number(formatFieldValue(field, MINIMUMS[field]))}
-          aria-valuetext={valueTextOf(field, value)}
+          aria-valuenow={
+            value === null ? undefined : Number(formatFieldValue(field, value).replace(',', '.'))
+          }
+          aria-valuemin={Number(formatFieldValue(field, MINIMUMS[field]).replace(',', '.'))}
+          aria-valuemax={
+            hasMaximum
+              ? Number(formatFieldValue(field, MAXIMUMS[field]).replace(',', '.'))
+              : undefined
+          }
+          aria-valuetext={value === null ? 'vazio' : valueTextOf(field, value)}
           data-dragging={dragging ? 'true' : undefined}
           // Inside a sheet, the drag that closes the sheet would ride along with the drag of the value.
           data-base-ui-swipe-ignore=""
-          className="group h-26 min-w-0 flex-1 touch-none select-none overflow-hidden rounded-(--radius-inner)"
+          className={`group ${wheelClass.area} min-w-0 flex-1 touch-none select-none overflow-hidden rounded-(--radius-inner)`}
         >
           {/* Tint and mask sit on a child so the fade matches the prototype and the focus ring stays whole. */}
           <span className="block size-full transition-colors duration-(--duration-fast) [mask-image:linear-gradient(rgba(0,0,0,0.3),#000_32%,#000_68%,rgba(0,0,0,0.3))] group-data-[dragging]:bg-(--color-accent-soft)">
             <span
               data-dragging={dragOffsetPx === 0 ? undefined : 'true'}
               style={{ '--drag-offset': `${dragOffsetPx}px` } as CSSProperties}
-              className="grid translate-y-(--drag-offset) grid-cols-[minmax(0,1fr)] grid-rows-[1.375rem_3.75rem_1.375rem] items-center justify-items-center transition-transform duration-(--duration-medium) data-[dragging]:transition-none motion-reduce:translate-y-0 motion-reduce:transition-none"
+              className={`grid translate-y-(--drag-offset) grid-cols-[minmax(0,1fr)] ${wheelClass.rows} items-center justify-items-center transition-transform duration-(--duration-medium) data-[dragging]:transition-none motion-reduce:translate-y-0 motion-reduce:transition-none`}
             >
-              <span
-                aria-hidden="true"
-                className="min-h-[1.25rem] font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
-              >
-                {aboveValue >= MINIMUMS[field] ? formatFieldValue(field, aboveValue) : ''}
-              </span>
+              {size === 'regular' ? (
+                <span
+                  aria-hidden="true"
+                  className="min-h-[1.25rem] font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
+                >
+                  {neighbors && aboveValue !== null && aboveValue >= MINIMUMS[field]
+                    ? formatFieldValue(field, aboveValue)
+                    : ''}
+                </span>
+              ) : null}
               <span
                 ref={lineRef}
                 style={{ transform: `scale(${scale})` }}
                 className="flex w-max origin-center items-baseline gap-(--space-8) whitespace-nowrap"
               >
-                <span className="font-(--font-weight-bold) text-(length:--font-size-wheel) leading-none tracking-(--font-tracking-tight) tabular-nums">
-                  {formatFieldValue(field, value)}
+                <span
+                  className={`font-(--font-weight-bold) ${wheelClass.value} leading-none tracking-(--font-tracking-tight) tabular-nums`}
+                >
+                  {value === null ? '—' : formatFieldValue(field, value)}
                 </span>
-                <span className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-unit)">
-                  {UNITS[field]}
+                {UNITS[field] ? (
+                  <span className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-unit)">
+                    {UNITS[field]}
+                  </span>
+                ) : null}
+              </span>
+              {size === 'regular' ? (
+                <span
+                  aria-hidden="true"
+                  className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
+                >
+                  {neighbors && value !== null && value < MAXIMUMS[field]
+                    ? formatFieldValue(field, adjustValue(field, value, 1))
+                    : ''}
                 </span>
-              </span>
-              <span
-                aria-hidden="true"
-                className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
-              >
-                {formatFieldValue(field, adjustValue(field, value, 1))}
-              </span>
+              ) : null}
             </span>
           </span>
         </div>
         <IconButton
-          aria-label={`Aumentar ${label.toLowerCase()}`}
+          aria-label={`Aumentar ${buttonName}`}
           icon={Plus}
           size="workout"
+          disabled={value !== null && value >= MAXIMUMS[field]}
+          focusableWhenDisabled
           onClick={() => onAdjust(1)}
         />
       </div>

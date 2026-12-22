@@ -1610,6 +1610,13 @@
           "performedAt": {
             "type": "string",
             "example": "2026-11-21T18:31:05.000Z"
+          },
+          "rpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 80
           }
         },
         "required": [
@@ -1621,7 +1628,8 @@
           "loadG",
           "reps",
           "seconds",
-          "performedAt"
+          "performedAt",
+          "rpeTenths"
         ]
       },
       "RecordWorkoutSetBody": {
@@ -1686,6 +1694,13 @@
             "type": "string",
             "format": "date-time",
             "example": "2026-11-21T18:31:05.000Z"
+          },
+          "rpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 80
           }
         },
         "required": [
@@ -1712,6 +1727,13 @@
           "seconds": {
             "type": "integer",
             "example": 45
+          },
+          "rpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 90
           }
         },
         "required": [
@@ -2004,6 +2026,20 @@
               "null"
             ],
             "example": null
+          },
+          "rpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 90
+          },
+          "targetRpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 80
           }
         },
         "required": [
@@ -2013,7 +2049,9 @@
           "reps",
           "seconds",
           "performedAt",
-          "correctedAt"
+          "correctedAt",
+          "rpeTenths",
+          "targetRpeTenths"
         ]
       },
       "ActivityWindows": {

@@ -68,7 +68,12 @@ describe('Given the correction sheet open on set 1 of supino at 45000 g and 10 r
       fireEvent.click(screen.getByRole('button', { name: 'Diminuir carga' }))
       fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
 
-      expect(onSave).toHaveBeenCalledWith({ loadG: 42500, reps: 10, seconds: null })
+      expect(onSave).toHaveBeenCalledWith({
+        loadG: 42500,
+        reps: 10,
+        seconds: null,
+        rpeTenths: null,
+      })
     })
   })
 
@@ -179,6 +184,31 @@ describe('Given the correction sheet in the prototype layout', () => {
       const buttons = screen.getAllByRole('button')
 
       expect(buttons.slice(-2).map((button) => button.textContent)).toEqual(['Cancelar', 'Salvar'])
+    })
+  })
+})
+
+describe('Given the correction sheet open on set 1 of supino recorded at RPE 8', () => {
+  describe('When the athlete raises the RPE two steps and taps "Salvar"', () => {
+    it('Then should call onSave with RPE 9', () => {
+      const onSave = vi.fn()
+      render(
+        <CorrectionSheet
+          open
+          exerciseName="Supino reto"
+          kind="reps"
+          set={{ ...SUPINO_SET, rpeTenths: 80 }}
+          returnFocusRef={{ current: null }}
+          onCancel={vi.fn()}
+          onSave={onSave}
+        />,
+      )
+
+      fireEvent.click(screen.getByRole('button', { name: 'Aumentar RPE' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Aumentar RPE' }))
+      fireEvent.click(screen.getByRole('button', { name: 'Salvar' }))
+
+      expect(onSave).toHaveBeenCalledWith({ loadG: 45000, reps: 10, seconds: null, rpeTenths: 90 })
     })
   })
 })

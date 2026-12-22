@@ -3,7 +3,7 @@
 import { type RefObject, useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { Sheet } from '@/components/ui/sheet'
-import { adjustValue } from './drag-adjust'
+import { adjustValue, EMPTY_RPE_START_TENTHS } from './drag-adjust'
 import type { ExerciseKind } from './today.types'
 import { ValueWheel } from './value-wheel'
 import type { SetValues } from './workout-flow'
@@ -13,7 +13,7 @@ export type CorrectionSheetProps = {
   open: boolean
   exerciseName: string
   kind: ExerciseKind
-  set: Pick<RecordWorkoutSetBody, 'setNumber' | 'loadG' | 'reps' | 'seconds'>
+  set: Pick<RecordWorkoutSetBody, 'setNumber' | 'loadG' | 'reps' | 'seconds' | 'rpeTenths'>
   // Where the focus goes when the sheet closes: the button that opened it.
   returnFocusRef: RefObject<HTMLElement | null>
   onCancel: () => void
@@ -58,6 +58,7 @@ function CorrectionForm({
 }: Pick<CorrectionSheetProps, 'exerciseName' | 'kind' | 'set' | 'onCancel' | 'onSave'>) {
   const [loadG, setLoadG] = useState(set.loadG)
   const [measure, setMeasure] = useState((kind === 'reps' ? set.reps : set.seconds) as number)
+  const [rpeTenths, setRpeTenths] = useState<number | null>(set.rpeTenths ?? null)
   return (
     <>
       <Sheet.Title>Corrigir última série</Sheet.Title>
@@ -80,6 +81,18 @@ function CorrectionForm({
               setMeasure((value) => adjustValue(kind === 'reps' ? 'reps' : 'seconds', value, steps))
             }
           />
+          <ValueWheel
+            field="rpeTenths"
+            label="RPE"
+            size="compact"
+            surface="fill"
+            value={rpeTenths}
+            onAdjust={(steps) =>
+              setRpeTenths((value) =>
+                value === null ? EMPTY_RPE_START_TENTHS : adjustValue('rpeTenths', value, steps),
+              )
+            }
+          />
         </div>
       </Sheet.Body>
       <Sheet.Actions>
@@ -93,6 +106,7 @@ function CorrectionForm({
               loadG,
               reps: kind === 'reps' ? measure : null,
               seconds: kind === 'time' ? measure : null,
+              rpeTenths,
             })
           }
         >

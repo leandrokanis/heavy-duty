@@ -148,6 +148,13 @@
       "when": 1797901935375,
       "tag": "0020_effort_prescription",
       "breakpoints": true
+    },
+    {
+      "idx": 21,
+      "version": "6",
+      "when": 1797904978349,
+      "tag": "0021_workout_sets_rpe",
+      "breakpoints": true
     }
   ]
 }

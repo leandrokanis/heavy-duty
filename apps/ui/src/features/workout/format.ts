@@ -46,7 +46,7 @@ export function formatElapsedClock(elapsedMs: number): string {
 }
 
 // A value in tenths as pt-BR text: 70 is "7" and 95 is "9,5".
-function formatTenths(tenths: number): string {
+export function formatTenths(tenths: number): string {
   const whole = Math.trunc(tenths / 10)
   const tenth = tenths % 10
   return tenth === 0 ? String(whole) : `${whole},${tenth}`
@@ -55,6 +55,11 @@ function formatTenths(tenths: number): string {
 // The target RPE in tenths: "RPE 7" or "RPE 9,5" (ADR-043).
 export function formatRpe(rpeTenths: number): string {
   return `RPE ${formatTenths(rpeTenths)}`
+}
+
+// The target RPE beside the RPE wheel: "alvo 8" (DC-14).
+export function formatTargetRpe(rpeTenths: number): string {
+  return `alvo ${formatTenths(rpeTenths)}`
 }
 
 // The range of the one rep max in permille over the one rep max: "75–80% de 140 kg", or
