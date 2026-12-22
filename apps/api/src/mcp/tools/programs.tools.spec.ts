@@ -42,6 +42,7 @@ const SUPINO_RETO_PLANNED = {
   targetRpeTenths: null,
   oneRepMaxMinPermille: null,
   oneRepMaxMaxPermille: null,
+  warmupSets: 0,
 }
 
 const PROGRAM_WITH_SUPINO_RETO = {
@@ -278,6 +279,29 @@ describe("Given letter 'A' built through /mcp", () => {
         isError: true,
         body: { code: 'planned_exercise_rpe_invalid' },
       })
+    })
+  })
+})
+
+describe("Given supino-reto in letter 'A' built through /mcp", () => {
+  describe('When update_planned_exercise gives it 4 warm-up sets', () => {
+    it('Then get_program shows the 4 warm-up sets', async () => {
+      const { app } = createProgramTestApp({ nodeEnv: 'development' })
+      const programId = await createProgramWithDayA(app)
+      await addPlannedThroughMcp(app, programId, SUPINO_RETO_INPUT)
+      await callTool(app, 'update_planned_exercise', {
+        programId,
+        letter: 'A',
+        exerciseSlug: 'supino-reto',
+        warmupSets: 4,
+      })
+
+      const fetched = await callTool(app, 'get_program', { programId })
+      const program = fetched?.structuredContent as {
+        days: { exercises: Record<string, unknown>[] }[]
+      }
+
+      expect(program.days[0]?.exercises[0]).toMatchObject({ warmupSets: 4 })
     })
   })
 })

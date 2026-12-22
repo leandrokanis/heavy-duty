@@ -35,6 +35,7 @@ export type NewPlannedExercise = {
   targetRpeTenths: number | null
   oneRepMaxMinPermille: number | null
   oneRepMaxMaxPermille: number | null
+  warmupSets: number
 }
 
 export type PlannedExerciseRow = PlannedExercise & { id: string; programDayId: string }
@@ -202,6 +203,7 @@ export function listPlannedExerciseRows(
       targetRpeTenths: plannedExercises.targetRpeTenths,
       oneRepMaxMinPermille: plannedExercises.oneRepMaxMinPermille,
       oneRepMaxMaxPermille: plannedExercises.oneRepMaxMaxPermille,
+      warmupSets: plannedExercises.warmupSets,
     })
     .from(plannedExercises)
     .innerJoin(exercises, eq(plannedExercises.exerciseId, exercises.id))
@@ -228,6 +230,7 @@ export type PlannedExerciseChanges = Partial<
     | 'targetRpeTenths'
     | 'oneRepMaxMinPermille'
     | 'oneRepMaxMaxPermille'
+    | 'warmupSets'
   >
 >
 

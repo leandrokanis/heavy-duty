@@ -702,7 +702,7 @@ O objeto `Today` tem a forma `{ "program": { "id", "name", "goal" } | null, "sug
 
 O objeto `TodayDay` tem a forma `{ "letter", "label", "estimatedDurationSeconds", "exercises": [TodayExercise] }`, com as letras na ordem do plano e os exercícios na ordem da letra. A letra sem exercício vem com `exercises: []` e `estimatedDurationSeconds: 0`.
 
-O objeto `TodayExercise` tem a forma `{ "plannedExerciseId", "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "restSeconds", "plannedLoadG", "loadG", "loadSource", "muscleGroups": [{ "slug", "name" }], "secondaryMuscleGroups": [{ "slug", "name" }], "records": [{ "reps", "loadG" }], "targetRpeTenths", "oneRepMaxMinPermille", "oneRepMaxMaxPermille", "oneRepMaxInput": { "informedG", "workSets": [{ "performedAt", "loadG", "reps", "rpeTenths" }] } | null }`:
+O objeto `TodayExercise` tem a forma `{ "plannedExerciseId", "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "restSeconds", "plannedLoadG", "loadG", "loadSource", "muscleGroups": [{ "slug", "name" }], "secondaryMuscleGroups": [{ "slug", "name" }], "records": [{ "reps", "loadG" }], "targetRpeTenths", "oneRepMaxMinPermille", "oneRepMaxMaxPermille", "oneRepMaxInput": { "informedG", "workSets": [{ "performedAt", "loadG", "reps", "rpeTenths" }] } | null, "warmupSets", "lastWarmups": [{ "warmupNumber", "loadG", "reps" }] }`:
 
 - `plannedExerciseId` é o `id` do exercício do programa (linha de `planned_exercises`). A tela envia esse valor na gravação da série (US-F03-02).
 - `plannedLoadG` é a carga do programa, em gramas.
@@ -711,6 +711,8 @@ O objeto `TodayExercise` tem a forma `{ "plannedExerciseId", "exercise": { "id",
 - No exercício com faixa de %1RM e com 1RM, `loadG` é a carga-alvo no instante da leitura: o menor múltiplo de 2,5 kg dentro da faixa aplicada ao 1RM (ADR-043). A tela de treino recalcula com o início do treino.
 - `targetRpeTenths`, `oneRepMaxMinPermille` e `oneRepMaxMaxPermille` vêm do exercício do programa, como em `PlannedExercise`.
 - `oneRepMaxInput` traz, no exercício de repetição, as entradas do 1RM que o app web congela no início do treino para calcular a carga-alvo sem sinal: `informedG`, o 1RM informado pelo planejador (`set_one_rep_max`), e `workSets`, as séries de trabalho do exercício com repetições e carga nos 28 dias que terminam na última delas, em ordem de tempo. Fica nulo no exercício de tempo.
+- `warmupSets` é o número de séries de aquecimento do exercício do programa, de 0 a 10 (US-F21-04, ADR-044).
+- `lastWarmups` lista o aquecimento do último treino do exercício que teve aquecimento, em ordem de número. O app web começa cada aquecimento com a carga e as repetições do mesmo número; sem ele, com 0 kg e as repetições do alvo. A lista vem vazia sem aquecimento anterior.
 - `muscleGroups` lista os grupos musculares dos músculos principais do exercício, uma vez cada, na ordem do catálogo. Os músculos secundários ficam de fora. A tela usa a lista para mostrar o estado da janela de cada letra (US-F07-02).
 - `secondaryMuscleGroups` lista os grupos dos músculos secundários que nenhum músculo principal do exercício cobre, uma vez cada, na ordem do catálogo. O app web usa as duas listas para o ganho provisório de cada grupo no descanso (US-F10-02, D54).
 - `records` lista os recordes do exercício (US-F18-01, D59): para cada número de repetições, a maior carga, e para cada carga, o maior número de repetições, ordenados por `reps` e por `loadG`. A lista vem vazia no exercício de tempo e no exercício sem série. A tela compara a série com essa lista mais as séries do treino em andamento.
@@ -838,6 +840,48 @@ Ordem da conferência, na mesma transação:
 8. Gravação da série.
 
 O programa que deixou de ser o ativo depois do "Começar" não impede a série: o treino guarda o programa treinado (`apps/api/CLAUDE.md`, regra 7). O número da série maior que o número de séries do programa é aceito.
+
+## Séries de aquecimento
+
+A rota desta seção vem da US-F21-04 (ADR-044). Ela segue as regras de acesso da rota da série e não tem ferramenta MCP. O service fica em `apps/api/src/modules/workouts/workout-warmup.service.ts`, e o início do treino, comum à série e ao aquecimento, em `workout-start.service.ts`. O aquecimento fica em `workout_warmup_sets`, à parte das séries de trabalho, e não conta nos pontos, no ganho do grupo, no volume, na janela, no recorde nem no 1RM.
+
+### POST /api/workouts/{workoutId}/warmup-sets
+
+| Campo | Valor |
+|---|---|
+| Objetivo | Gravar a série de aquecimento que o atleta marcou com "Próximo", com o ID gerado no celular. O aquecimento que chega primeiro cria o treino |
+| Story | US-F21-04 |
+| Autenticação | Sessão de acesso (cookie `hd_session`) e `Origin` igual a `APP_ORIGIN` quando o navegador manda o cabeçalho |
+| Caminho | `workoutId`: ID do treino em UUID, gerado no celular no toque em "Começar" |
+| Corpo | `{ "id", "workout": { "programId", "letter", "startedAt" }, "plannedExerciseId", "exerciseId", "warmupNumber", "loadG", "reps", "performedAt" }`. `id`, `programId`, `plannedExerciseId` e `exerciseId` são UUID; `warmupNumber`, `loadG` e `reps` são inteiros; `startedAt` e `performedAt` são ISO 8601 em UTC |
+| Efeito colateral | Sem treino com o `workoutId`, grava a linha em `workouts` como a rota da série. Depois, grava uma linha em `workout_warmup_sets`. A recusa não grava nada: a conferência e a gravação ficam numa transação só |
+| Idempotência | Idempotente pelo `id`. O reenvio com o mesmo `id` e os mesmos valores (`workoutId`, `exerciseId`, `warmupNumber`, `loadG` e `reps`) responde 200 sem mudar nada |
+
+| Status | Corpo | Quando |
+|---|---|---|
+| 201 | `WarmupSet` | Aquecimento novo gravado; o treino nasceu se ainda não existia |
+| 200 | `WarmupSet`, com os valores do banco | O `id` já existe com os mesmos valores |
+| 400 | `{ "code": "invalid_request", "message": "requisição inválida" }` | Formato fora do schema |
+| 400 | `{ "code": "program_day_letter_invalid", "message": "a letra deve ser de A a Z" }` | Letra fora de A a Z |
+| 400 | `{ "code": "warmup_set_load_invalid", "message": "carga inválida" }` | `loadG` menor que 0 |
+| 400 | `{ "code": "warmup_set_reps_invalid", "message": "repetições inválidas" }` | `reps` menor que 1 |
+| 400 | `{ "code": "warmup_set_number_invalid", "message": "número do aquecimento inválido" }` | `warmupNumber` menor que 1 |
+| 400 | `{ "code": "workout_set_exercise_mismatch", "message": "exercício diferente do exercício do programa" }` | `exerciseId` diferente do exercício de `plannedExerciseId` |
+| 400 | `{ "code": "warmup_set_kind_invalid", "message": "aquecimento só em exercício de repetições" }` | Exercício de tempo |
+| 401 | `{ "code": "unauthenticated", "message": "Entre com a sua chave de acesso." }` | Sem sessão de acesso válida |
+| 403 | `{ "code": "forbidden_origin", "message": "origem não permitida" }` | `Origin` diferente de `APP_ORIGIN` |
+| 409 | `{ "code": "workout_conflict", "message": "treino já registrado com outros dados" }` | O `workoutId` existe com outro programa, outra letra ou outro início |
+| 409 | `{ "code": "warmup_set_id_conflict", "message": "aquecimento já registrado com outros valores" }` | O `id` existe com valores diferentes ou noutro treino |
+| 409 | `{ "code": "warmup_after_work_set", "message": "o aquecimento vem antes da primeira série de trabalho do exercício" }` | O exercício já tem série de trabalho no treino |
+| 409 | `{ "code": "warmup_set_duplicated", "message": "aquecimento já registrado neste treino" }` | Outro `id` para o mesmo treino, exercício e número do aquecimento |
+| 422 | `{ "code": "program_not_found", "message": "programa não encontrado" }` | O programa do corpo não existe |
+| 422 | `{ "code": "program_day_not_found", "message": "letra não encontrada no programa" }` | A letra não existe no programa |
+| 422 | `{ "code": "planned_exercise_not_found", "message": "exercício não encontrado na letra" }` | O exercício do programa não existe ou é de outra letra |
+| 500 | `{ "code": "internal_error", "message": "erro interno do servidor" }` | Erro inesperado |
+
+O objeto `WarmupSet` tem a forma `{ "id", "workoutId", "exerciseId", "plannedExerciseId", "warmupNumber", "loadG", "reps", "performedAt" }`.
+
+A conferência segue a ordem da rota da série: formato, treino em conflito, reenvio pelo `id`, regras de valor, referências, tipo do exercício, criação do treino, série de trabalho já gravada (`warmup_after_work_set`), número repetido e gravação. O número de aquecimento maior que o do programa é aceito, porque o programa pode mudar entre o início do treino e o envio. O app web tira da fila, sem aviso, o aquecimento que a API recusa com 400, 409 ou 422 (ADR-044).
 
 ## Correção da série
 
@@ -1025,10 +1069,12 @@ Forma do `WorkoutHistory`: `{ "workouts": HistoryWorkout[] }`, dos treinos mais 
 | `letter` | Letra treinada, gravada no treino |
 | `label` | Nome atual da letra, lido de `program_days.label`. Fica `null` quando a letra não tem nome ou saiu do programa |
 | `startedAt`, `finishedAt`, `endReason` | Início, fim e motivo (`completed` ou `ended_early`). `finishedAt` e `endReason` ficam `null` no treino em andamento |
-| `exercises` | `[{ "exercise": { "id", "slug", "name", "kind" }, "sets": [...] }]`, na ordem da primeira série de cada exercício. As séries seguem o número da série |
+| `exercises` | `[{ "exercise": { "id", "slug", "name", "kind" }, "sets": [...], "warmupSets": [...] }]`, na ordem do primeiro registro de cada exercício, série ou aquecimento. As séries seguem o número da série, e o aquecimento, o número do aquecimento |
 | `leftOut` | `[{ "id", "slug", "name", "kind" }]`: os exercícios pulados que não têm série no treino, na ordem do pulo. O exercício pulado e feito depois fica só em `exercises` |
 
 Cada série tem `id`, `setNumber`, `loadG` (gramas inteiras), `reps`, `seconds` (um dos dois fica `null`), `performedAt`, `correctedAt`, `rpeTenths` (o RPE da série, US-F21-02) e `targetRpeTenths` (o RPE-alvo congelado no registro, adendo da ADR-033), os dois em décimos e `null` quando faltam. `correctedAt` fica `null` enquanto ninguém corrigiu a série e traz o instante da última correção que mudou um valor (seção "Correção da série").
+
+Cada série de aquecimento tem `id`, `warmupNumber`, `loadG`, `reps` e `performedAt` (US-F21-04, ADR-044). O aquecimento não tem correção, e a lista vem vazia no exercício sem aquecimento.
 
 A consulta devolve os valores gravados no treino, não os do programa: depois de o planejador remover a letra "B", o treino volta com `letter` "B", `label` `null` e as séries registradas (`apps/api/CLAUDE.md`, regra 7). O treino sem série volta com `exercises` e `leftOut` vazios. A API não converte fuso: o Claude converte a semana do PO para UTC, em que a meia-noite de `America/Sao_Paulo` é `03:00Z`. A resposta não tem paginação; o limite de 92 dias contém o tamanho.
 
@@ -1069,7 +1115,8 @@ GET /api/workouts?from=2026-11-09T03:00:00.000Z&to=2026-11-16T03:00:00.000Z
               "rpeTenths": null,
               "targetRpeTenths": null
             }
-          ]
+          ],
+          "warmupSets": []
         }
       ],
       "leftOut": [

@@ -177,6 +177,7 @@ export function addPlannedExercise(
       oneRepMaxMinPermille: input.oneRepMaxMinPermille ?? null,
       oneRepMaxMaxPermille: input.oneRepMaxMaxPermille ?? null,
     })
+    const warmupSets = parseWarmupSets(exercise, input.warmupSets ?? null)
     if (existsPlannedExercise(db, day.id, exercise.id)) {
       throw new DomainError('planned_exercise_duplicated', 'exercício já está na letra', 'conflict')
     }
@@ -191,6 +192,7 @@ export function addPlannedExercise(
       restSeconds,
       targetRpeTenths,
       ...range,
+      warmupSets,
     })
     return getProgram(db, program.id)
   })
@@ -217,6 +219,9 @@ export function updatePlannedExercise(
       ...measures,
       ...parseTargetChange(planned.exercise, input),
       ...parseEffortChanges(planned, input),
+      ...(input.warmupSets === undefined
+        ? {}
+        : { warmupSets: parseWarmupSets(planned.exercise, input.warmupSets) }),
     }
     if (Object.keys(changes).length > 0) {
       updatePlannedExerciseRow(db, planned.id, changes)
@@ -339,6 +344,20 @@ function parseOneRepMaxRange(exercise: ExerciseRow, range: OneRepMaxRange): OneR
     )
   }
   return range
+}
+
+// From 0 to 10 warm-up sets, more than 0 only on a reps exercise; null counts as 0 (ADR-044).
+function parseWarmupSets(exercise: ExerciseRow, value: number | null): number {
+  if (value === null) return 0
+  const inRange = Number.isSafeInteger(value) && value >= 0 && value <= 10
+  if (!inRange || (value > 0 && exercise.kind !== 'reps')) {
+    throw new DomainError(
+      'planned_exercise_warmup_invalid',
+      'séries de aquecimento inválidas: informe de 0 a 10, só em exercício de repetições',
+      'invalid',
+    )
+  }
+  return value
 }
 
 type MeasureErrors = {

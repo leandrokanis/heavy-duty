@@ -861,6 +861,10 @@
               "null"
             ],
             "example": 800
+          },
+          "warmupSets": {
+            "type": "integer",
+            "example": 2
           }
         },
         "required": [
@@ -872,7 +876,8 @@
           "restSeconds",
           "targetRpeTenths",
           "oneRepMaxMinPermille",
-          "oneRepMaxMaxPermille"
+          "oneRepMaxMaxPermille",
+          "warmupSets"
         ]
       },
       "CreateProgramInput": {
@@ -971,6 +976,13 @@
               "null"
             ],
             "example": 800
+          },
+          "warmupSets": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 2
           }
         }
       },
@@ -1063,6 +1075,13 @@
               "null"
             ],
             "example": 850
+          },
+          "warmupSets": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 4
           }
         }
       },
@@ -1460,6 +1479,18 @@
           },
           "oneRepMaxInput": {
             "$ref": "#/components/schemas/OneRepMaxInput"
+          },
+          "warmupSets": {
+            "type": "integer",
+            "example": 2,
+            "description": "The warm-up sets before the first work set; 0 for a timed exercise (ADR-044)"
+          },
+          "lastWarmups": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/LastWarmup"
+            },
+            "description": "The warm-up sets of the last workout of the exercise that had any, by warm-up number; each warm-up starts from them (ADR-044)"
           }
         },
         "required": [
@@ -1478,7 +1509,9 @@
           "targetRpeTenths",
           "oneRepMaxMinPermille",
           "oneRepMaxMaxPermille",
-          "oneRepMaxInput"
+          "oneRepMaxInput",
+          "warmupSets",
+          "lastWarmups"
         ]
       },
       "LoadSource": {
@@ -1561,6 +1594,28 @@
           "loadG",
           "reps",
           "rpeTenths"
+        ]
+      },
+      "LastWarmup": {
+        "type": "object",
+        "properties": {
+          "warmupNumber": {
+            "type": "integer",
+            "example": 1
+          },
+          "loadG": {
+            "type": "integer",
+            "example": 20000
+          },
+          "reps": {
+            "type": "integer",
+            "example": 10
+          }
+        },
+        "required": [
+          "warmupNumber",
+          "loadG",
+          "reps"
         ]
       },
       "WorkoutSet": {
@@ -1710,6 +1765,128 @@
           "exerciseId",
           "setNumber",
           "loadG",
+          "performedAt"
+        ]
+      },
+      "WarmupSet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0193a1b2-0000-7000-8000-000000000701"
+          },
+          "workoutId": {
+            "type": "string",
+            "example": "0193a1b2-0000-7000-8000-000000000601"
+          },
+          "exerciseId": {
+            "type": "string",
+            "example": "0193a1b2-0000-7000-8000-000000000201"
+          },
+          "plannedExerciseId": {
+            "type": [
+              "string",
+              "null"
+            ],
+            "example": "0193a1b2-0000-7000-8000-000000000401"
+          },
+          "warmupNumber": {
+            "type": "integer",
+            "example": 1
+          },
+          "loadG": {
+            "type": "integer",
+            "example": 20000
+          },
+          "reps": {
+            "type": "integer",
+            "example": 10
+          },
+          "performedAt": {
+            "type": "string",
+            "example": "2026-11-21T18:29:30.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "workoutId",
+          "exerciseId",
+          "plannedExerciseId",
+          "warmupNumber",
+          "loadG",
+          "reps",
+          "performedAt"
+        ],
+        "description": "A warm-up set: it counts for nothing in points, volume, windows nor records"
+      },
+      "RecordWarmupSetBody": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-0000-7000-8000-000000000701"
+          },
+          "workout": {
+            "type": "object",
+            "properties": {
+              "programId": {
+                "type": "string",
+                "format": "uuid",
+                "example": "0193a1b2-0000-7000-8000-000000000301"
+              },
+              "letter": {
+                "type": "string",
+                "example": "A"
+              },
+              "startedAt": {
+                "type": "string",
+                "format": "date-time",
+                "example": "2026-11-21T18:30:00.000Z"
+              }
+            },
+            "required": [
+              "programId",
+              "letter",
+              "startedAt"
+            ]
+          },
+          "plannedExerciseId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-0000-7000-8000-000000000401"
+          },
+          "exerciseId": {
+            "type": "string",
+            "format": "uuid",
+            "example": "0193a1b2-0000-7000-8000-000000000201"
+          },
+          "warmupNumber": {
+            "type": "integer",
+            "example": 1
+          },
+          "loadG": {
+            "type": "integer",
+            "example": 20000
+          },
+          "reps": {
+            "type": "integer",
+            "example": 10
+          },
+          "performedAt": {
+            "type": "string",
+            "format": "date-time",
+            "example": "2026-11-21T18:29:30.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "workout",
+          "plannedExerciseId",
+          "exerciseId",
+          "warmupNumber",
+          "loadG",
+          "reps",
           "performedAt"
         ]
       },
@@ -1953,12 +2130,21 @@
             "type": "array",
             "items": {
               "$ref": "#/components/schemas/HistorySet"
-            }
+            },
+            "description": "The work sets, by set number"
+          },
+          "warmupSets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/HistoryWarmupSet"
+            },
+            "description": "The warm-up sets, by warm-up number, apart from the work sets (ADR-044)"
           }
         },
         "required": [
           "exercise",
-          "sets"
+          "sets",
+          "warmupSets"
         ]
       },
       "ExerciseSummary": {
@@ -2052,6 +2238,38 @@
           "correctedAt",
           "rpeTenths",
           "targetRpeTenths"
+        ]
+      },
+      "HistoryWarmupSet": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "example": "0193a1b2-0000-7000-8000-000000000701"
+          },
+          "warmupNumber": {
+            "type": "integer",
+            "example": 1
+          },
+          "loadG": {
+            "type": "integer",
+            "example": 20000
+          },
+          "reps": {
+            "type": "integer",
+            "example": 10
+          },
+          "performedAt": {
+            "type": "string",
+            "example": "2026-11-21T18:29:30.000Z"
+          }
+        },
+        "required": [
+          "id",
+          "warmupNumber",
+          "loadG",
+          "reps",
+          "performedAt"
         ]
       },
       "ActivityWindows": {
@@ -5045,6 +5263,118 @@
           },
           "409": {
             "description": "The workout id exists with another program, letter or start (workout_conflict), the set id exists with other values or in another workout (workout_set_id_conflict) or the workout already has this set number for the exercise (workout_set_duplicated)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "No such program (program_not_found), no such letter in the program (program_day_not_found) or no such planned exercise in the letter (planned_exercise_not_found)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "500": {
+            "description": "Unexpected error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/workouts/{workoutId}/warmup-sets": {
+      "post": {
+        "tags": [
+          "workouts"
+        ],
+        "summary": "Record a warm-up set with the id generated on the phone, before the first work set of the exercise; the first item of a workout creates the workout. Sending the same id with the same values again records nothing new. Warm-up sets count for nothing in points, volume, windows nor records",
+        "parameters": [
+          {
+            "schema": {
+              "type": "string",
+              "format": "uuid",
+              "example": "0193a1b2-0000-7000-8000-000000000601"
+            },
+            "required": true,
+            "name": "workoutId",
+            "in": "path"
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RecordWarmupSetBody"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "A warm-up set with this id already exists with the same values; the stored one",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarmupSet"
+                }
+              }
+            }
+          },
+          "201": {
+            "description": "The recorded warm-up set; the workout was created if it did not exist",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WarmupSet"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Body outside the schema (invalid_request), letter other than A to Z (program_day_letter_invalid), negative load (warmup_set_load_invalid), reps below 1 (warmup_set_reps_invalid), warm-up number below 1 (warmup_set_number_invalid), exercise other than the one of the planned exercise (workout_set_exercise_mismatch) or a timed exercise (warmup_set_kind_invalid)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "No valid access session cookie",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Origin other than the app origin (forbidden_origin)",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          },
+          "409": {
+            "description": "The workout id exists with another program, letter or start (workout_conflict), the warm-up id exists with other values or in another workout (warmup_set_id_conflict), the workout already has a work set of the exercise (warmup_after_work_set) or already has this warm-up number for the exercise (warmup_set_duplicated)",
             "content": {
               "application/json": {
                 "schema": {

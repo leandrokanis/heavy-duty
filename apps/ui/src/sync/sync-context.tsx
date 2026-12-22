@@ -14,6 +14,7 @@ import { postWorkoutFinish } from '@/features/workout/workout-finish-client'
 import { postWorkoutSet } from '@/features/workout/workout-set-client'
 import { patchWorkoutSet } from '@/features/workout/workout-set-correction-client'
 import { postWorkoutSkip } from '@/features/workout/workout-skip-client'
+import { postWorkoutWarmupSet } from '@/features/workout/workout-warmup-client'
 import { invalidateCopies } from './copies'
 import { openLocalDb } from './local-db'
 import { createDexieQueueStore, createMemoryQueueStore } from './queue-store'
@@ -39,11 +40,13 @@ function createDeferredStore(): QueueStore {
   }
 }
 
-// The queue holds sets, their corrections, the exercises left out, the end and the discard of the workout; each kind has its own route.
+// The queue holds sets, warm-up sets, their corrections, the exercises left out, the end and the discard of the workout; each kind has its own route.
 export function sendPendingItem(item: PendingItem) {
   switch (item.kind) {
     case 'set':
       return postWorkoutSet(item.workoutId, item.body)
+    case 'warmup':
+      return postWorkoutWarmupSet(item.workoutId, item.body)
     case 'skip':
       return postWorkoutSkip(item.workoutId, item.body)
     case 'correction':
