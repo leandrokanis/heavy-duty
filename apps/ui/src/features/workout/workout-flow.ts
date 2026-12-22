@@ -1,9 +1,12 @@
 import {
   addGroupGain,
+  comebackLoadGOf,
+  comebackOneRepMaxOf,
   GAME_CONFIG,
   type GroupProgress,
   groupGainOf,
   hasMuscleMemory,
+  isComebackOf,
   isInWindowAt,
   multiplierPercentOf,
   oneRepMaxOf,
@@ -15,6 +18,7 @@ import {
   startingProgress,
   type Tier,
   tierOf,
+  type WorkSetInput,
 } from '@heavy-duty/game'
 import { createClientId } from './client-id'
 import {
@@ -362,9 +366,41 @@ export function leftOutOf(state: WorkoutFlowState): LeftOutItem[] {
   })
 }
 
+// A comeback: the last work set frozen at "Começar" came more than pauseDays before the start, so
+// every set of the exercise in this workout is one (ADR-043).
+function comebackOf(state: WorkoutFlowState, planned: TodayExercise): boolean {
+  const input = planned.oneRepMaxInput ?? null
+  return (
+    input !== null &&
+    isComebackOf(input.workSets, Date.parse(state.session.startedAt), PRESCRIPTION_CONFIG)
+  )
+}
+
+export function isComebackSet(state: WorkoutFlowState): boolean {
+  return comebackOf(state, currentExercise(state))
+}
+
+// The work sets of the exercise recorded in this workout before the instant, as the API reads them.
+function workoutWorkSetsOf(
+  state: WorkoutFlowState,
+  planned: TodayExercise,
+  beforeMs: number,
+): WorkSetInput[] {
+  return state.recorded.flatMap(({ exerciseId, performedAt, loadG, reps, rpeTenths }) =>
+    exerciseId === planned.exercise.id && reps !== undefined && Date.parse(performedAt) < beforeMs
+      ? [{ performedAt, loadG, reps, rpeTenths: rpeTenths ?? null }]
+      : [],
+  )
+}
+
 // The target load with the inputs frozen at "Começar" and the start as the reference, so the
-// phone gets it with no signal and the API freezes the same one (ADR-043).
-function targetLoadGOf(state: WorkoutFlowState, planned: TodayExercise): number | null {
+// phone gets it with no signal and the API freezes the same one (ADR-043). In a comeback, the
+// work sets of the workout before the instant set it.
+function targetLoadGOf(
+  state: WorkoutFlowState,
+  planned: TodayExercise,
+  beforeMs = Number.POSITIVE_INFINITY,
+): number | null {
   return prescribedLoadGOf(
     {
       oneRepMaxMinPermille: planned.oneRepMaxMinPermille ?? null,
@@ -373,12 +409,23 @@ function targetLoadGOf(state: WorkoutFlowState, planned: TodayExercise): number 
     planned.oneRepMaxInput ?? null,
     Date.parse(state.session.startedAt),
     PRESCRIPTION_CONFIG,
+    workoutWorkSetsOf(state, planned, beforeMs),
   )
+}
+
+// With no target load, a comeback starts at comebackLoadPercent of the last work set. The copy of
+// the workout of the day may predate the start, and its load is cut only when the API read a
+// comeback; with none at the start, that cut load gives way to the last work set.
+function startingLoadGOf(state: WorkoutFlowState, planned: TodayExercise): number {
+  const lastWorkSet = planned.oneRepMaxInput?.workSets.at(-1)
+  if (lastWorkSet === undefined) return planned.loadG
+  if (comebackOf(state, planned)) return comebackLoadGOf(lastWorkSet.loadG, PRESCRIPTION_CONFIG)
+  return planned.comeback ? lastWorkSet.loadG : planned.loadG
 }
 
 function filledValuesOf(state: WorkoutFlowState, planned: TodayExercise): SetValues {
   return {
-    loadG: targetLoadGOf(state, planned) ?? planned.loadG,
+    loadG: targetLoadGOf(state, planned) ?? startingLoadGOf(state, planned),
     reps: planned.targetReps,
     seconds: planned.targetSeconds,
     rpeTenths: planned.targetRpeTenths ?? null,
@@ -405,16 +452,23 @@ export function effortOf(state: WorkoutFlowState): EffortView {
   const minPermille = planned.oneRepMaxMinPermille ?? null
   const maxPermille = planned.oneRepMaxMaxPermille ?? null
   const input = planned.oneRepMaxInput ?? null
-  const current =
-    input === null
-      ? null
-      : oneRepMaxOf(input, Date.parse(state.session.startedAt), PRESCRIPTION_CONFIG)
+  const startedAtMs = Date.parse(state.session.startedAt)
+  const current = input === null ? null : oneRepMaxOf(input, startedAtMs, PRESCRIPTION_CONFIG)
+  const rangeOneRepMaxG =
+    input !== null && comebackOf(state, planned)
+      ? comebackOneRepMaxOf(
+          input,
+          workoutWorkSetsOf(state, planned, Number.POSITIVE_INFINITY),
+          startedAtMs,
+          PRESCRIPTION_CONFIG,
+        )
+      : (current?.oneRepMaxG ?? null)
   return {
     targetRpeTenths: planned.targetRpeTenths ?? null,
     oneRepMax:
-      minPermille === null || maxPermille === null || current === null
+      minPermille === null || maxPermille === null || rangeOneRepMaxG === null
         ? null
-        : { minPermille, maxPermille, oneRepMaxG: current.oneRepMaxG },
+        : { minPermille, maxPermille, oneRepMaxG: rangeOneRepMaxG },
     estimatedOneRepMaxG: current?.source === 'sets' ? current.oneRepMaxG : null,
   }
 }
@@ -425,7 +479,11 @@ export function shownValuesOf(state: WorkoutFlowState): SetValues {
   const planned = currentExercise(state)
   if (state.warmupNumber !== null) return state.draft ?? warmupValuesOf(planned, state.warmupNumber)
   const filled = filledValuesOf(state, planned)
-  const carried = state.carriedValues[planned.plannedExerciseId]
+  // In a comeback with a range, the target load by the sets of the workout replaces the carried one.
+  const carried =
+    comebackOf(state, planned) && targetLoadGOf(state, planned) !== null
+      ? undefined
+      : state.carriedValues[planned.plannedExerciseId]
   return state.draft ?? { ...filled, loadG: carried?.loadG ?? filled.loadG }
 }
 
@@ -561,9 +619,13 @@ function plannedOf(state: WorkoutFlowState, set: RecordWorkoutSetBody): TodayExe
   ) as TodayExercise
 }
 
-function planOf(state: WorkoutFlowState, planned: TodayExercise): SetPlan {
+// The plan of a recorded set; in a comeback, only the sets of the workout before it count, as in
+// the plan the API freezes at the record.
+function planOf(state: WorkoutFlowState, set: RecordWorkoutSetBody): SetPlan {
+  const planned = plannedOf(state, set)
   return {
-    plannedLoadG: targetLoadGOf(state, planned) ?? planned.plannedLoadG,
+    plannedLoadG:
+      targetLoadGOf(state, planned, Date.parse(set.performedAt)) ?? planned.plannedLoadG,
     targetReps: planned.targetReps,
     targetSeconds: planned.targetSeconds,
     targetRpeTenths: planned.targetRpeTenths ?? null,
@@ -650,7 +712,7 @@ function setStepsOf(state: WorkoutFlowState, base: LevelsBase): GroupStep[][] {
       const bonuses = bonusesOf(state, group.slug, set.performedAt, before)
       const gain = groupGainOf(
         measureOf(set),
-        planOf(state, planned),
+        planOf(state, set),
         { role: group.role, plannedGroupSets: plannedGroupSetsOf(state, group.slug) },
         multiplierPercentOf(bonuses),
       )
@@ -690,7 +752,7 @@ export function lastSetPointsOf(state: WorkoutFlowState): SetPointsView | null {
   const primaryBonuses = primaryBonusesOf(lastSetStepsOf(state, frozenBaseOf(state)) ?? [])
   const { points, multiplierPercent } = shownSetPointsOf(
     measureOf(set),
-    planOf(state, plannedOf(state, set)),
+    planOf(state, set),
     primaryBonuses,
   )
   const common = multiplierPercentOf({ inWindow: false })
@@ -707,11 +769,8 @@ export function workoutPointsOf(state: WorkoutFlowState): number {
   return state.recorded.reduce(
     (total, set, index) =>
       total +
-      shownSetPointsOf(
-        measureOf(set),
-        planOf(state, plannedOf(state, set)),
-        primaryBonusesOf(steps[index] ?? []),
-      ).points,
+      shownSetPointsOf(measureOf(set), planOf(state, set), primaryBonusesOf(steps[index] ?? []))
+        .points,
     0,
   )
 }

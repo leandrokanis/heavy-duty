@@ -18,7 +18,7 @@ Feature: Open the workout of the day with the first exercise ready and the value
       | exercise    | sets | target  | load  | rest |
       | Supino reto | 3    | 10 reps | 40 kg | 90   |
     And <situation>
-    When the athlete opens the day "A"
+    When the athlete started the day "A" at "2026-11-21T18:30:00.000Z"
     Then the workout screen should show "Supino reto" with "<load>" and "10 rep"
 
     Examples:
