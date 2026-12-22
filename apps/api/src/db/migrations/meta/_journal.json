@@ -141,6 +141,13 @@
       "when": 1795758893170,
       "tag": "0019_notifications_weekly_digest",
       "breakpoints": true
+    },
+    {
+      "idx": 20,
+      "version": "6",
+      "when": 1797901935375,
+      "tag": "0020_effort_prescription",
+      "breakpoints": true
     }
   ]
 }

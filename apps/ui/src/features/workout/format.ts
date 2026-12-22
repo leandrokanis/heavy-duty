@@ -44,3 +44,29 @@ export function formatElapsedClock(elapsedMs: number): string {
   if (hours === 0) return `${minutes}:${seconds}`
   return `${hours}:${String(minutes).padStart(2, '0')}:${seconds}`
 }
+
+// A value in tenths as pt-BR text: 70 is "7" and 95 is "9,5".
+function formatTenths(tenths: number): string {
+  const whole = Math.trunc(tenths / 10)
+  const tenth = tenths % 10
+  return tenth === 0 ? String(whole) : `${whole},${tenth}`
+}
+
+// The target RPE in tenths: "RPE 7" or "RPE 9,5" (ADR-043).
+export function formatRpe(rpeTenths: number): string {
+  return `RPE ${formatTenths(rpeTenths)}`
+}
+
+// The range of the one rep max in permille over the one rep max: "75–80% de 140 kg", or
+// "80% de 140 kg" for a single value.
+export function formatOneRepMaxRange(
+  minPermille: number,
+  maxPermille: number,
+  oneRepMaxG: number,
+): string {
+  const range =
+    minPermille === maxPermille
+      ? formatTenths(minPermille)
+      : `${formatTenths(minPermille)}–${formatTenths(maxPermille)}`
+  return `${range}% de ${formatLoadKg(oneRepMaxG)} kg`
+}

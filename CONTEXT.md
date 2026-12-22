@@ -50,6 +50,16 @@ Os nomes da coluna "Código" são propostas até o scaffold da onda 1. Quem muda
 | Fila de envio | Séries registradas no celular que aguardam a confirmação da API, guardadas no aparelho e enviadas em ordem de registro. A série que a API recusa por regra de domínio sai da fila e vira aviso | `pendingSets` | buffer, cache |
 | Volume | Soma de carga × repetições por grupo muscular num intervalo. O exercício por tempo soma segundos à parte, fora do volume (D46) | `volume` | — |
 
+## Esforço (F21)
+
+| Termo | Definição | Código | Não usar |
+|---|---|---|---|
+| RPE | Escala de esforço percebido da série, de 1 a 10, com meio ponto: 10 é a falha, 8 deixa cerca de 2 repetições na reserva. Guardado como inteiro em décimos (`75` é RPE 7,5); a tela mostra "RPE 7,5" (ADR-043) | — | RIR |
+| RPE-alvo | RPE que o programa prescreve para o exercício. Opcional; congelado na série no registro (adendo da ADR-033) | `targetRpeTenths` | RPE planejado |
+| Faixa de %1RM | Faixa de porcentagens do 1RM que prescreve a carga do exercício de repetição, como "75% a 80%". Guardada em permil (`750` e `800`), os dois limites ou nenhum | `oneRepMaxMinPermille`, `oneRepMaxMaxPermille` | intensidade, zona |
+| 1RM informado | 1RM de um exercício que o planejador informa pelo Claude, um por exercício, em gramas. Vale só enquanto o exercício não tem série de trabalho no histórico | `InformedOneRepMax`, tabela `informed_one_rep_maxes`, ferramenta MCP `set_one_rep_max` | PR, recorde, máximo |
+| Carga-alvo | Carga da primeira série do exercício com faixa de %1RM e com 1RM: o menor múltiplo de 2,5 kg dentro da faixa aplicada ao 1RM, ou o mais perto do meio da faixa. Calculada com o início do treino e congelada na série como carga planejada (ADR-043) | `targetLoadG`, `targetLoadGOf`, `prescribedLoadGOf` | carga sugerida |
+
 ## Acesso
 
 | Termo | Definição | Código | Não usar |

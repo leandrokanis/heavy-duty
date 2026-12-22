@@ -5,6 +5,7 @@ import { registerCatalogTools } from './catalog.tools.js'
 import { registerMedalTools } from './medals.tools.js'
 import { registerNotificationTools } from './notifications.tools.js'
 import { registerPeriodTools } from './periods.tools.js'
+import { registerPrescriptionTools } from './prescription.tools.js'
 import { registerProgramTools } from './programs.tools.js'
 import { registerSystemTools } from './system.tools.js'
 import { registerWindowTools } from './windows.tools.js'
@@ -29,6 +30,7 @@ export const toolRegistrations: readonly ToolRegistration[] = [
   registerNotificationTools,
   registerPeriodTools,
   registerMedalTools,
+  registerPrescriptionTools,
 ]
 
 export function registerTools(server: McpServer, deps: ToolDeps): void {

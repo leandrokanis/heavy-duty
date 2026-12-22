@@ -63,6 +63,19 @@ Consequências do adendo:
 - A API passa a calcular os pontos da série, o que alimenta o ranking, os pontos da semana, o retrato, as medalhas e o resumo semanal.
 - A posição provisória usa o ranking congelado no início do treino, e o recálculo da API pode diferir dela, como numa correção de série feita pelo Claude no meio do treino; a troca pelo valor da API fecha a diferença.
 
+## Adendo da US-F21-01: prescrição da carga
+
+Decidido pelo PO em 2026-12-21, nas decisões comuns da F21; a decisão continua Aceita. A carga-alvo pela faixa de %1RM precisa aparecer na academia sem sinal, com o mesmo valor que a API congela na série (ADR-043).
+
+- **Regras no pacote.** O pacote ganha `prescription.rules.ts` (`availableOneRepMaxOf`, `targetLoadGOf`, `prescribedLoadGOf`) e `prescription.config.ts` (`PRESCRIPTION_CONFIG`), à parte de `GAME_CONFIG`, porque a prescrição não é regra do jogo.
+- **Entradas congeladas.** O app web congela no início do treino as entradas do 1RM que o `GET /api/today` entrega (`oneRepMaxInput`) e calcula a carga-alvo com o início do treino. A API grava a dela na série com a mesma função e o mesmo instante (adendo da ADR-033).
+- **Passo de carga.** O passo do ajuste por arrasto da carga (`DRAG_STEPS.loadG`) lê `PRESCRIPTION_CONFIG.loadStepG`, para a carga-alvo cair nos mesmos passos da roda.
+
+Consequências do adendo:
+
+- A carga-alvo aparece sem sinal e não diverge entre a API e o celular, salvo com uma cópia velha do treino do dia; o plano da API vale para os pontos.
+- Mudar o passo de carga ou a janela das séries exige publicar as imagens da API e do app web.
+
 ## Consequências
 
 - Pontos, barra e recorde aparecem na academia sem sinal, com a mesma regra da API.

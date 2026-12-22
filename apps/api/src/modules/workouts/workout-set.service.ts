@@ -1,6 +1,7 @@
 import type { Database } from '../../db/connection.js'
 import { DomainError } from '../../errors/domain-error.js'
 import type { ExerciseKind } from '../catalog/catalog.schemas.js'
+import { plannedLoadAtRecord } from '../prescription/target-load.service.js'
 import { findProgramDayRow, findProgramRow } from '../programs/program.repository.js'
 import {
   countPlannedGroupSets,
@@ -73,10 +74,12 @@ export function recordWorkoutSet(
       seconds: input.seconds ?? null,
       performedAt: toUtcIso(input.performedAt),
     }
+    const startedAt = existingWorkout?.startedAt ?? workout.startedAt
     insertWorkoutSet(db, set, {
-      plannedLoadG: planned.loadG,
+      plannedLoadG: plannedLoadAtRecord(db, planned, startedAt),
       targetReps: planned.targetReps,
       targetSeconds: planned.targetSeconds,
+      targetRpeTenths: planned.targetRpeTenths,
       plannedGroupSets: countPlannedGroupSets(db, programDayId, input.exerciseId),
     })
     return { set, created: true }

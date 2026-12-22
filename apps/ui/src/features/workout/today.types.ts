@@ -1,7 +1,9 @@
 // Mirror of TodaySchema in apps/api/src/modules/workouts/workouts.schemas.ts.
+import type { OneRepMaxInput } from '@heavy-duty/game'
+
 export type ExerciseKind = 'reps' | 'time'
 
-export type LoadSource = 'program' | 'last_workout'
+export type LoadSource = 'program' | 'last_workout' | 'one_rep_max'
 
 export type MuscleGroupRef = { slug: string; name: string }
 
@@ -21,6 +23,12 @@ export type TodayExercise = {
   records: PersonalRecord[]
   // Absent from a copy of the workout of the day saved on the device before US-F10-02.
   secondaryMuscleGroups?: MuscleGroupRef[]
+  // The effort prescription (ADR-043); absent from a copy saved before US-F21-01.
+  targetRpeTenths?: number | null
+  oneRepMaxMinPermille?: number | null
+  oneRepMaxMaxPermille?: number | null
+  // null for a timed exercise; the phone freezes it at "Começar" to compute the target load.
+  oneRepMaxInput?: OneRepMaxInput | null
 }
 
 export type TodayDay = {

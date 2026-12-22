@@ -1,8 +1,11 @@
 import { z } from '@hono/zod-openapi'
 import { ExerciseKindSchema } from '../catalog/catalog.schemas.js'
+import { OneRepMaxInputSchema } from '../prescription/prescription.schemas.js'
 import { GoalSchema } from '../programs/programs.schemas.js'
 
-export const LoadSourceSchema = z.enum(['program', 'last_workout']).openapi('LoadSource')
+export const LoadSourceSchema = z
+  .enum(['program', 'last_workout', 'one_rep_max'])
+  .openapi('LoadSource')
 
 export const PersonalRecordSchema = z
   .object({
@@ -46,6 +49,13 @@ export const TodayExerciseSchema = z
         name: z.string().openapi({ example: 'tríceps' }),
       }),
     ),
+    targetRpeTenths: z.number().int().nullable().openapi({ example: 70 }),
+    oneRepMaxMinPermille: z.number().int().nullable().openapi({ example: 750 }),
+    oneRepMaxMaxPermille: z.number().int().nullable().openapi({ example: 800 }),
+    oneRepMaxInput: OneRepMaxInputSchema.nullable().openapi({
+      description:
+        'The inputs of the one rep max of a reps exercise, which the phone freezes at the start of the workout to compute the target load with no signal; null for a timed exercise (ADR-043)',
+    }),
   })
   .openapi('TodayExercise')
 

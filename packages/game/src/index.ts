@@ -21,6 +21,10 @@ export {
   setPointsOf,
   shownSetPointsOf,
 } from './points.rules.ts'
+export type { PrescriptionConfig } from './prescription.config.ts'
+export { PRESCRIPTION_CONFIG } from './prescription.config.ts'
+export type { OneRepMaxInput, OneRepMaxRange, WorkSetInput } from './prescription.rules.ts'
+export { availableOneRepMaxOf, prescribedLoadGOf, targetLoadGOf } from './prescription.rules.ts'
 export type { PersonalRecord, RecordSet } from './record.rules.ts'
 export {
   isPersonalRecord,

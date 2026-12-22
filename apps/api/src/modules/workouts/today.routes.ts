@@ -24,10 +24,10 @@ const getTodayRoute = createRoute({
   },
 })
 
-export function createTodayRoutes(db: Database): OpenAPIHono {
+export function createTodayRoutes(db: Database, now: () => Date): OpenAPIHono {
   const routes = createRouter()
 
-  routes.openapi(getTodayRoute, (c) => c.json(getToday(db), 200))
+  routes.openapi(getTodayRoute, (c) => c.json(getToday(db, now()), 200))
 
   return routes
 }

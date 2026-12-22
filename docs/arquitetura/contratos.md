@@ -426,7 +426,7 @@ Nenhuma rota de edição muda treino já registrado (US-F02-02, FR-009). O trein
 
 Cada ação de escrita é atômica: em qualquer recusa ou falha, nenhuma linha fica gravada e o programa ativo não muda. A carga trafega em gramas (`loadG`), e o alvo de tempo e o descanso trafegam em segundos (`targetSeconds`, `restSeconds`). Toda medida é um inteiro até `Number.MAX_SAFE_INTEGER`, sem fração.
 
-O objeto `Program` tem a forma `{ "id", "name", "goal", "isActive", "createdAt", "days": [ProgramDay] }`. O `goal` é `strength`, `hypertrophy` ou `endurance`, e o `createdAt` vem em ISO 8601, em UTC. O objeto `ProgramDay` tem a forma `{ "letter", "label", "exercises": [PlannedExercise] }`, com as letras na ordem do plano (ordem de inclusão). O `label` fica `null` na letra sem nome. O objeto `PlannedExercise` tem a forma `{ "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "loadG", "restSeconds" }`, com os exercícios na ordem da letra (ordem de inclusão). O exercício de repetição tem `targetReps` preenchido e `targetSeconds` nulo; o exercício de tempo tem o contrário.
+O objeto `Program` tem a forma `{ "id", "name", "goal", "isActive", "createdAt", "days": [ProgramDay] }`. O `goal` é `strength`, `hypertrophy` ou `endurance`, e o `createdAt` vem em ISO 8601, em UTC. O objeto `ProgramDay` tem a forma `{ "letter", "label", "exercises": [PlannedExercise] }`, com as letras na ordem do plano (ordem de inclusão). O `label` fica `null` na letra sem nome. O objeto `PlannedExercise` tem a forma `{ "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "loadG", "restSeconds", "targetRpeTenths", "oneRepMaxMinPermille", "oneRepMaxMaxPermille" }`, com os exercícios na ordem da letra (ordem de inclusão). O exercício de repetição tem `targetReps` preenchido e `targetSeconds` nulo; o exercício de tempo tem o contrário. `targetRpeTenths` é o RPE-alvo em décimos (`75` é RPE 7,5), nulo sem RPE-alvo; `oneRepMaxMinPermille` e `oneRepMaxMaxPermille` são a faixa de %1RM em permil (`825` é 82,5%), os dois nulos sem faixa (US-F21-01, ADR-043).
 
 | Status | `code` | `message` | Quando |
 |---|---|---|---|
@@ -547,7 +547,7 @@ A entrada é conferida antes das consultas ao banco. O alvo é a exceção, porq
 | Objetivo | Acrescentar um exercício do catálogo ao fim de uma letra, com séries, alvo, carga e descanso |
 | Story | US-F02-01 |
 | Autenticação | Sessão de acesso (cookie `hd_session`) |
-| Corpo | `{ "exerciseSlug": "supino-reto", "sets": 3, "targetReps": 10, "loadG": 40000, "restSeconds": 90 }` para um exercício de repetição; `{ "exerciseSlug": "prancha", "sets": 3, "targetSeconds": 45, "loadG": 0, "restSeconds": 60 }` para um exercício de tempo. Os campos são opcionais no schema, e o service recusa o campo ausente ou inválido. `targetReps` e `targetSeconds` aceitam `null`. O slug vem de `GET /api/exercises`. A letra do caminho aceita minúscula |
+| Corpo | `{ "exerciseSlug": "supino-reto", "sets": 3, "targetReps": 10, "loadG": 40000, "restSeconds": 90 }` para um exercício de repetição; `{ "exerciseSlug": "prancha", "sets": 3, "targetSeconds": 45, "loadG": 0, "restSeconds": 60 }` para um exercício de tempo. Os campos são opcionais no schema, e o service recusa o campo ausente ou inválido. `targetReps` e `targetSeconds` aceitam `null`. O slug vem de `GET /api/exercises`. A letra do caminho aceita minúscula. Opcionais da US-F21-01: `targetRpeTenths` (de 10 a 100, múltiplo de 5) e `oneRepMaxMinPermille` com `oneRepMaxMaxPermille` (de 1 a 1000, os dois ou nenhum, mínimo até o máximo, só em exercício de repetição); a recusa vem com `planned_exercise_rpe_invalid` ou `planned_exercise_one_rep_max_invalid` |
 | Efeito colateral | Grava uma linha em `planned_exercises` com `position` igual à maior `position` da letra mais 1, a partir de 1. A carga zero e o descanso zero são aceitos |
 | Idempotência | Não idempotente. A repetição do mesmo exercício na mesma letra recusa com 409 `planned_exercise_duplicated` |
 
@@ -646,14 +646,14 @@ A entrada é conferida antes das consultas ao banco. O alvo é a exceção, porq
 | Objetivo | Mudar séries, alvo, carga ou descanso de um exercício do programa. O exercício do catálogo não muda: trocar de exercício é remover um e acrescentar outro |
 | Story | US-F02-02 |
 | Autenticação | Sessão de acesso (cookie `hd_session`) |
-| Corpo | `{ "loadG": 42500 }` ou `{ "sets": 4, "targetReps": 8, "restSeconds": 120 }`. Todos os campos são opcionais e aceitam `null`; só muda o campo enviado. A letra do caminho aceita minúscula |
+| Corpo | `{ "loadG": 42500 }` ou `{ "sets": 4, "targetReps": 8, "restSeconds": 120 }`. Todos os campos são opcionais e aceitam `null`; só muda o campo enviado. A letra do caminho aceita minúscula. O `null` em `targetRpeTenths` limpa o RPE-alvo, e o `null` nos dois limites da faixa limpa a faixa; a faixa é conferida como fica depois da mudança, então mandar só um limite mantém o outro (US-F21-01) |
 | Efeito colateral | Atualiza a linha em `planned_exercises`. O treino registrado continua com os valores executados. A carga zero e o descanso zero são aceitos |
 | Idempotência | Idempotente |
 
 | Status | Corpo | Quando |
 |---|---|---|
 | 200 | `Program` | O exercício do programa foi mudado, ou o corpo veio vazio |
-| 400 | `{ "code", "message" }` com `program_day_letter_invalid`, `planned_exercise_sets_invalid`, `planned_exercise_load_invalid`, `planned_exercise_rest_invalid`, `planned_exercise_target_time`, `planned_exercise_target_reps` ou `planned_exercise_target_invalid` | A letra do caminho ou um campo do corpo é inválido |
+| 400 | `{ "code", "message" }` com `program_day_letter_invalid`, `planned_exercise_sets_invalid`, `planned_exercise_load_invalid`, `planned_exercise_rest_invalid`, `planned_exercise_target_time`, `planned_exercise_target_reps`, `planned_exercise_target_invalid`, `planned_exercise_rpe_invalid` ou `planned_exercise_one_rep_max_invalid` | A letra do caminho ou um campo do corpo é inválido |
 | 400 | `{ "code": "invalid_request", "message": "requisição inválida" }` | O corpo não é JSON, ou um campo tem o tipo errado (texto no lugar de número, ou o contrário) |
 | 401 | `{ "code": "unauthenticated", "message": "Entre com a sua chave de acesso." }` | Sem sessão de acesso válida |
 | 404 | `{ "code": "program_not_found" \| "program_day_not_found" \| "planned_exercise_not_found", "message" }` | O programa, a letra ou o exercício na letra não existe |
@@ -702,12 +702,15 @@ O objeto `Today` tem a forma `{ "program": { "id", "name", "goal" } | null, "sug
 
 O objeto `TodayDay` tem a forma `{ "letter", "label", "estimatedDurationSeconds", "exercises": [TodayExercise] }`, com as letras na ordem do plano e os exercícios na ordem da letra. A letra sem exercício vem com `exercises: []` e `estimatedDurationSeconds: 0`.
 
-O objeto `TodayExercise` tem a forma `{ "plannedExerciseId", "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "restSeconds", "plannedLoadG", "loadG", "loadSource", "muscleGroups": [{ "slug", "name" }], "secondaryMuscleGroups": [{ "slug", "name" }], "records": [{ "reps", "loadG" }] }`:
+O objeto `TodayExercise` tem a forma `{ "plannedExerciseId", "exercise": { "id", "slug", "name", "kind" }, "sets", "targetReps", "targetSeconds", "restSeconds", "plannedLoadG", "loadG", "loadSource", "muscleGroups": [{ "slug", "name" }], "secondaryMuscleGroups": [{ "slug", "name" }], "records": [{ "reps", "loadG" }], "targetRpeTenths", "oneRepMaxMinPermille", "oneRepMaxMaxPermille", "oneRepMaxInput": { "informedG", "workSets": [{ "performedAt", "loadG", "reps", "rpeTenths" }] } | null }`:
 
 - `plannedExerciseId` é o `id` do exercício do programa (linha de `planned_exercises`). A tela envia esse valor na gravação da série (US-F03-02).
 - `plannedLoadG` é a carga do programa, em gramas.
 - `loadG` é a carga preenchida, em gramas: a carga da série mais recente do mesmo exercício no histórico, em qualquer programa e em qualquer letra. Sem série do exercício, é a carga do programa.
-- `loadSource` diz de onde veio a carga preenchida: `last_workout` (histórico) ou `program`.
+- `loadSource` diz de onde veio a carga preenchida: `last_workout` (histórico), `program` ou `one_rep_max` (carga-alvo pela faixa de %1RM, US-F21-01).
+- No exercício com faixa de %1RM e com 1RM, `loadG` é a carga-alvo no instante da leitura: o menor múltiplo de 2,5 kg dentro da faixa aplicada ao 1RM (ADR-043). A tela de treino recalcula com o início do treino.
+- `targetRpeTenths`, `oneRepMaxMinPermille` e `oneRepMaxMaxPermille` vêm do exercício do programa, como em `PlannedExercise`.
+- `oneRepMaxInput` traz, no exercício de repetição, as entradas do 1RM que o app web congela no início do treino para calcular a carga-alvo sem sinal: `informedG`, o 1RM informado pelo planejador (`set_one_rep_max`), e `workSets`, as séries de trabalho do exercício com repetições e carga nos 28 dias que terminam na última delas, em ordem de tempo. Fica nulo no exercício de tempo.
 - `muscleGroups` lista os grupos musculares dos músculos principais do exercício, uma vez cada, na ordem do catálogo. Os músculos secundários ficam de fora. A tela usa a lista para mostrar o estado da janela de cada letra (US-F07-02).
 - `secondaryMuscleGroups` lista os grupos dos músculos secundários que nenhum músculo principal do exercício cobre, uma vez cada, na ordem do catálogo. O app web usa as duas listas para o ganho provisório de cada grupo no descanso (US-F10-02, D54).
 - `records` lista os recordes do exercício (US-F18-01, D59): para cada número de repetições, a maior carga, e para cada carga, o maior número de repetições, ordenados por `reps` e por `loadG`. A lista vem vazia no exercício de tempo e no exercício sem série. A tela compara a série com essa lista mais as séries do treino em andamento.

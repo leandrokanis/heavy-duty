@@ -277,9 +277,21 @@ export const plannedExercises = sqliteTable(
     targetSeconds: integer('target_seconds'),
     loadG: integer('load_g').notNull(),
     restSeconds: integer('rest_seconds').notNull(),
+    // The effort prescription (ADR-043): RPE in tenths and the range of the one rep max in permille.
+    targetRpeTenths: integer('target_rpe_tenths'),
+    oneRepMaxMinPermille: integer('one_rep_max_min_permille'),
+    oneRepMaxMaxPermille: integer('one_rep_max_max_permille'),
   },
   (table) => [
     check('planned_exercises_sets_check', sql`${table.sets} >= 1`),
+    check(
+      'planned_exercises_target_rpe_tenths_check',
+      sql`${table.targetRpeTenths} IS NULL OR (${table.targetRpeTenths} BETWEEN 10 AND 100 AND ${table.targetRpeTenths} % 5 = 0)`,
+    ),
+    check(
+      'planned_exercises_one_rep_max_range_check',
+      sql`(${table.oneRepMaxMinPermille} IS NULL AND ${table.oneRepMaxMaxPermille} IS NULL) OR (${table.oneRepMaxMinPermille} IS NOT NULL AND ${table.oneRepMaxMaxPermille} IS NOT NULL AND ${table.oneRepMaxMinPermille} BETWEEN 1 AND 1000 AND ${table.oneRepMaxMaxPermille} BETWEEN 1 AND 1000 AND ${table.oneRepMaxMinPermille} <= ${table.oneRepMaxMaxPermille})`,
+    ),
     check(
       'planned_exercises_target_reps_check',
       sql`${table.targetReps} IS NULL OR ${table.targetReps} >= 1`,
@@ -353,6 +365,8 @@ export const workoutSets = sqliteTable(
     // JSON object: the planned sets of each primary group of the exercise in the letter, at the
     // record (addendum to ADR-033); null when the workout has no letter left.
     plannedGroupSets: text('planned_group_sets', { mode: 'json' }).$type<Record<string, number>>(),
+    // The target RPE of the exercise at the record (addendum to ADR-033); null before the F21.
+    targetRpeTenths: integer('target_rpe_tenths'),
   },
   (table) => [
     check('workout_sets_set_number_check', sql`${table.setNumber} >= 1`),
@@ -376,6 +390,10 @@ export const workoutSets = sqliteTable(
       sql`${table.targetSeconds} IS NULL OR ${table.targetSeconds} >= 1`,
     ),
     check(
+      'workout_sets_target_rpe_tenths_check',
+      sql`${table.targetRpeTenths} IS NULL OR (${table.targetRpeTenths} BETWEEN 10 AND 100 AND ${table.targetRpeTenths} % 5 = 0)`,
+    ),
+    check(
       'workout_sets_plan_check',
       sql`(${table.plannedLoadG} IS NULL AND ${table.targetReps} IS NULL AND ${table.targetSeconds} IS NULL) OR (${table.plannedLoadG} IS NOT NULL AND (${table.targetReps} IS NULL) <> (${table.targetSeconds} IS NULL))`,
     ),
@@ -388,6 +406,19 @@ export const workoutSets = sqliteTable(
       table.setNumber,
     ),
   ],
+)
+
+// The one rep max the planner informs, one per exercise; a new value replaces the old (ADR-043).
+export const informedOneRepMaxes = sqliteTable(
+  'informed_one_rep_maxes',
+  {
+    exerciseId: text('exercise_id')
+      .primaryKey()
+      .references(() => exercises.id, { onDelete: 'restrict' }),
+    oneRepMaxG: integer('one_rep_max_g').notNull(),
+    informedAt: text('informed_at').notNull(),
+  },
+  (table) => [check('informed_one_rep_maxes_one_rep_max_g_check', sql`${table.oneRepMaxG} > 0`)],
 )
 
 // One row per exercise left out of a workout; like workout_sets, it survives plan changes (FR-022).
