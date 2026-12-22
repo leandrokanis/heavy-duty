@@ -104,6 +104,7 @@ export const RecordWorkoutSetBodySchema = z
     reps: z.number().int().optional().openapi({ example: 10 }),
     seconds: z.number().int().optional().openapi({ example: 45 }),
     performedAt: z.iso.datetime().openapi({ example: '2026-11-21T18:31:05.000Z' }),
+    rpeTenths: z.number().int().nullable().optional().openapi({ example: 80 }),
   })
   .openapi('RecordWorkoutSetBody')
 
@@ -113,6 +114,8 @@ export const CorrectWorkoutSetBodySchema = z
     loadG: z.number().int().openapi({ example: 42500 }),
     reps: z.number().int().optional().openapi({ example: 10 }),
     seconds: z.number().int().optional().openapi({ example: 45 }),
+    // Absent keeps the stored RPE; null clears it (addendum to ADR-025).
+    rpeTenths: z.number().int().nullable().optional().openapi({ example: 90 }),
   })
   .openapi('CorrectWorkoutSetBody')
 
@@ -130,6 +133,7 @@ export const WorkoutSetSchema = z
     reps: z.number().int().nullable().openapi({ example: 10 }),
     seconds: z.number().int().nullable().openapi({ example: null }),
     performedAt: z.string().openapi({ example: '2026-11-21T18:31:05.000Z' }),
+    rpeTenths: z.number().int().nullable().openapi({ example: 80 }),
   })
   .openapi('WorkoutSet')
 
@@ -230,6 +234,8 @@ export const HistorySetSchema = z
     seconds: z.number().int().nullable().openapi({ example: null }),
     performedAt: z.string().openapi({ example: '2026-11-21T18:31:05.000Z' }),
     correctedAt: z.string().nullable().openapi({ example: null }),
+    rpeTenths: z.number().int().nullable().openapi({ example: 90 }),
+    targetRpeTenths: z.number().int().nullable().openapi({ example: 80 }),
   })
   .openapi('HistorySet')
 
@@ -279,6 +285,7 @@ export const EditWorkoutSetInputSchema = z.object({
   loadG: z.number().int().optional(),
   reps: z.number().int().optional(),
   seconds: z.number().int().optional(),
+  rpeTenths: z.number().int().nullable().optional(),
   confirmationCode: z.string().optional(),
 })
 
@@ -286,6 +293,7 @@ export const SetValuesSchema = z.object({
   loadG: z.number().int(),
   reps: z.number().int().nullable(),
   seconds: z.number().int().nullable(),
+  rpeTenths: z.number().int().nullable(),
 })
 
 export const WorkoutSetEditSchema = z.object({

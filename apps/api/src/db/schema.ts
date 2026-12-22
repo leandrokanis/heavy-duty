@@ -367,6 +367,8 @@ export const workoutSets = sqliteTable(
     plannedGroupSets: text('planned_group_sets', { mode: 'json' }).$type<Record<string, number>>(),
     // The target RPE of the exercise at the record (addendum to ADR-033); null before the F21.
     targetRpeTenths: integer('target_rpe_tenths'),
+    // The effort the athlete felt in the set (US-F21-02); null before the F21 or when not given.
+    rpeTenths: integer('rpe_tenths'),
   },
   (table) => [
     check('workout_sets_set_number_check', sql`${table.setNumber} >= 1`),
@@ -392,6 +394,10 @@ export const workoutSets = sqliteTable(
     check(
       'workout_sets_target_rpe_tenths_check',
       sql`${table.targetRpeTenths} IS NULL OR (${table.targetRpeTenths} BETWEEN 10 AND 100 AND ${table.targetRpeTenths} % 5 = 0)`,
+    ),
+    check(
+      'workout_sets_rpe_tenths_check',
+      sql`${table.rpeTenths} IS NULL OR (${table.rpeTenths} BETWEEN 10 AND 100 AND ${table.rpeTenths} % 5 = 0)`,
     ),
     check(
       'workout_sets_plan_check',

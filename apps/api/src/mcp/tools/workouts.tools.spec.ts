@@ -513,8 +513,8 @@ describe('Given a workout whose second set of supino-reto has 45000 g and 10 rep
             kind: 'reps',
           },
           set: { id: setId, setNumber: 2 },
-          before: { loadG: 45000, reps: 10, seconds: null },
-          after: { loadG: 42500, reps: 8, seconds: null },
+          before: { loadG: 45000, reps: 10, seconds: null, rpeTenths: null },
+          after: { loadG: 42500, reps: 8, seconds: null, rpeTenths: null },
         },
         sets: setsBefore,
       })
@@ -541,7 +541,7 @@ describe('Given the preview of the edit of the second set of supino-reto', () =>
         result: {
           applied: true,
           code: null,
-          after: { loadG: 42500, reps: 8, seconds: null },
+          after: { loadG: 42500, reps: 8, seconds: null, rpeTenths: null },
         },
         set: {
           ...before,
@@ -810,8 +810,8 @@ describe('Given a workout with prancha recorded with no load and 60 seconds', ()
           workout: expect.any(Object),
           exercise: expect.objectContaining({ kind: 'time' }),
           set: { id: setId, setNumber: 1 },
-          before: { loadG: 0, reps: null, seconds: 60 },
-          after: { loadG: 0, reps: null, seconds: 45 },
+          before: { loadG: 0, reps: null, seconds: 60, rpeTenths: null },
+          after: { loadG: 0, reps: null, seconds: 45, rpeTenths: null },
         },
         sets: [{ loadG: 0, reps: null, seconds: 45 }],
       })

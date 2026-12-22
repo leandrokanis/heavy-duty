@@ -17,7 +17,15 @@ import {
   tierOf,
 } from '@heavy-duty/game'
 import { createClientId } from './client-id'
-import { type AdjustField, adjustValue, MINIMUMS, valueTextOf } from './drag-adjust'
+import {
+  type AdjustField,
+  adjustValue,
+  DRAG_STEPS,
+  EMPTY_RPE_START_TENTHS,
+  MAXIMUMS,
+  MINIMUMS,
+  valueTextOf,
+} from './drag-adjust'
 import type { MuscleGroupLevels } from './levels.types'
 import { type RecordMark, recordMarkFor, recordSetIdsOf } from './personal-records'
 import type { ExerciseKind, TodayDay, TodayExercise } from './today.types'
@@ -71,9 +79,15 @@ export type WorkoutSession = {
 }
 
 // The numbers on the set screen; reps or seconds is null for the other kind of exercise.
-export type SetValues = { loadG: number; reps: number | null; seconds: number | null }
+// The RPE is null with no target RPE until the athlete drags it (DC-05).
+export type SetValues = {
+  loadG: number
+  reps: number | null
+  seconds: number | null
+  rpeTenths: number | null
+}
 
-// Only the load goes on to the next set; reps and time always come from the program.
+// Only the load goes on to the next set; reps, time and RPE always come from the program.
 export type CarriedValues = Pick<SetValues, 'loadG'>
 
 export type SheetName = 'none' | 'sequence' | 'confirmEnd' | 'confirmDiscard' | 'correction'
@@ -332,6 +346,7 @@ function filledValuesOf(state: WorkoutFlowState, planned: TodayExercise): SetVal
     loadG: targetLoadGOf(state, planned) ?? planned.loadG,
     reps: planned.targetReps,
     seconds: planned.targetSeconds,
+    rpeTenths: planned.targetRpeTenths ?? null,
   }
 }
 
@@ -752,12 +767,25 @@ function carriedLoadsOf(
   )
 }
 
+// A draft saved before the RPE of the set (#95) has none; it reads as empty.
+function draftOf(draft: SetValues | null | undefined): SetValues | null {
+  if (!draft) return null
+  const withRpe = { ...draft, rpeTenths: draft.rpeTenths ?? null }
+  return isValidValues(withRpe) ? withRpe : null
+}
+
 function isValidValues(values: SetValues | null | undefined): values is SetValues {
   if (!values) return false
-  const fields: AdjustField[] = ['loadG', 'reps', 'seconds']
+  const fields: AdjustField[] = ['loadG', 'reps', 'seconds', 'rpeTenths']
   return fields.every((field) => {
     const value = values[field]
-    return value === null || (Number.isSafeInteger(value) && value >= MINIMUMS[field])
+    return (
+      value === null ||
+      (Number.isSafeInteger(value) &&
+        value >= MINIMUMS[field] &&
+        value <= MAXIMUMS[field] &&
+        (field !== 'rpeTenths' || value % DRAG_STEPS.rpeTenths === 0))
+    )
   })
 }
 
@@ -775,7 +803,7 @@ export function restoreWorkoutFlow(state: WorkoutFlowState, nowMs: number): Work
     },
     restHoldStartedAtMs: null,
     skipped: state.skipped ?? [],
-    draft: isValidValues(state.draft) ? state.draft : null,
+    draft: draftOf(state.draft),
     carriedValues: carriedLoadsOf(state.carriedValues),
   }
   const settled = hasRestEnded(saved, nowMs) ? advance(saved, nowMs) : saved
@@ -920,7 +948,8 @@ function isSameValues(set: RecordWorkoutSetBody, values: SetValues): boolean {
   return (
     set.loadG === values.loadG &&
     (set.reps ?? null) === values.reps &&
-    (set.seconds ?? null) === values.seconds
+    (set.seconds ?? null) === values.seconds &&
+    (set.rpeTenths ?? null) === values.rpeTenths
   )
 }
 
@@ -930,10 +959,12 @@ function withCorrectedLastSet(state: WorkoutFlowState, values: SetValues): Worko
   const planned = state.session.day.exercises.find(
     ({ plannedExerciseId }) => plannedExerciseId === last.plannedExerciseId,
   ) as TodayExercise
+  const { rpeTenths: _rpe, ...withoutRpe } = last
+  const rpe = values.rpeTenths === null ? {} : { rpeTenths: values.rpeTenths }
   const body: RecordWorkoutSetBody =
     planned.exercise.kind === 'reps'
-      ? { ...last, loadG: values.loadG, reps: values.reps as number }
-      : { ...last, loadG: values.loadG, seconds: values.seconds as number }
+      ? { ...withoutRpe, loadG: values.loadG, reps: values.reps as number, ...rpe }
+      : { ...withoutRpe, loadG: values.loadG, seconds: values.seconds as number, ...rpe }
   return {
     ...state,
     recorded: [...state.recorded.slice(0, -1), body],
@@ -949,6 +980,9 @@ function adjustShown(state: WorkoutFlowState, field: AdjustField, steps: number)
   if (state.phase !== 'set' || state.sheet !== 'none') return state
   const shown = shownValuesOf(state)
   const value = shown[field]
+  if (field === 'rpeTenths' && value === null) {
+    return { ...state, draft: { ...shown, rpeTenths: EMPTY_RPE_START_TENTHS } }
+  }
   if (value === null) return state
   return { ...state, draft: { ...shown, [field]: adjustValue(field, value, steps) } }
 }
@@ -1198,5 +1232,6 @@ function setBodyOf(
     loadG: shown.loadG,
     ...measure,
     performedAt: new Date(nowMs).toISOString(),
+    ...(shown.rpeTenths === null ? {} : { rpeTenths: shown.rpeTenths }),
   }
 }

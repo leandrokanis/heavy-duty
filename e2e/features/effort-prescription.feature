@@ -21,7 +21,7 @@ Feature: Target RPE and load by the range of the one rep max
     Given the planner sets through Claude RPE "7" and the range "75%" to "80%" on "Agachamento livre"
     And the planner informs through Claude the one rep max of "Agachamento livre" as "140 kg"
     When the athlete opens the day "A"
-    Then the set should show "RPE 7"
+    Then the set should show the target RPE "7"
     And the set should show "75–80% de 140 kg"
     And the workout screen should show "Agachamento livre" with "105 kg" and "4 rep"
 
@@ -30,7 +30,7 @@ Feature: Target RPE and load by the range of the one rep max
     And in the last workout the athlete did "Rosca direta" at "14 kg"
     When the athlete started the day "A" at "2026-11-21T18:30:00.000Z"
     And the athlete picks "Rosca direta" in the sequence at "2026-11-21T18:30:10.000Z"
-    Then the set should show "RPE 8"
+    Then the set should show the target RPE "8"
     And the workout screen should show "Rosca direta" with "14 kg" and "10 rep"
 
   Scenario: the planner sets the target RPE, the range and the one rep max through Claude
