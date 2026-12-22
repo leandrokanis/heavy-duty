@@ -144,6 +144,7 @@ describe("Given the active program with letter 'A' and no workout", () => {
             targetReps: 10,
             targetSeconds: null,
             plannedGroupSets: { chest: 3 },
+            targetRpeTenths: null,
           },
         ],
       })

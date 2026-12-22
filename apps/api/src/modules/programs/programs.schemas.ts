@@ -16,6 +16,9 @@ export const PlannedExerciseSchema = z
     targetSeconds: z.number().int().nullable().openapi({ example: null }),
     loadG: z.number().int().openapi({ example: 40000 }),
     restSeconds: z.number().int().openapi({ example: 90 }),
+    targetRpeTenths: z.number().int().nullable().openapi({ example: 70 }),
+    oneRepMaxMinPermille: z.number().int().nullable().openapi({ example: 750 }),
+    oneRepMaxMaxPermille: z.number().int().nullable().openapi({ example: 800 }),
   })
   .openapi('PlannedExercise')
 
@@ -77,6 +80,9 @@ export const AddPlannedExerciseInputSchema = z
     targetSeconds: z.number().nullable().optional().openapi({ example: null }),
     loadG: z.number().optional().openapi({ example: 40000 }),
     restSeconds: z.number().optional().openapi({ example: 90 }),
+    targetRpeTenths: z.number().nullable().optional().openapi({ example: 70 }),
+    oneRepMaxMinPermille: z.number().nullable().optional().openapi({ example: 750 }),
+    oneRepMaxMaxPermille: z.number().nullable().optional().openapi({ example: 800 }),
   })
   .openapi('AddPlannedExerciseInput')
 
@@ -86,7 +92,8 @@ export const UpdateProgramDayInputSchema = z
   .openapi('UpdateProgramDayInput')
 
 // Every field is optional and nullable: an absent field keeps its value, and a null
-// reaches the service, which refuses it with the domain error of the measure.
+// reaches the service, which refuses it with the domain error of the measure. A null
+// target RPE or range clears it.
 export const UpdatePlannedExerciseInputSchema = z
   .object({
     sets: z.number().nullable().optional().openapi({ example: 4 }),
@@ -94,6 +101,9 @@ export const UpdatePlannedExerciseInputSchema = z
     targetSeconds: z.number().nullable().optional().openapi({ example: null }),
     loadG: z.number().nullable().optional().openapi({ example: 42500 }),
     restSeconds: z.number().nullable().optional().openapi({ example: 120 }),
+    targetRpeTenths: z.number().nullable().optional().openapi({ example: 80 }),
+    oneRepMaxMinPermille: z.number().nullable().optional().openapi({ example: 800 }),
+    oneRepMaxMaxPermille: z.number().nullable().optional().openapi({ example: 850 }),
   })
   .openapi('UpdatePlannedExerciseInput')
 

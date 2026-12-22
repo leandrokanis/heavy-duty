@@ -1,11 +1,14 @@
 import {
   addGroupGain,
+  availableOneRepMaxOf,
   GAME_CONFIG,
   type GroupProgress,
   groupGainOf,
   hasMuscleMemory,
   isInWindowAt,
   multiplierPercentOf,
+  PRESCRIPTION_CONFIG,
+  prescribedLoadGOf,
   type SetBonuses,
   type SetPlan,
   shownSetPointsOf,
@@ -310,15 +313,54 @@ export function leftOutOf(state: WorkoutFlowState): LeftOutItem[] {
   })
 }
 
-function filledValuesOf(planned: TodayExercise): SetValues {
-  return { loadG: planned.loadG, reps: planned.targetReps, seconds: planned.targetSeconds }
+// The target load with the inputs frozen at "Começar" and the start as the reference, so the
+// phone gets it with no signal and the API freezes the same one (ADR-043).
+function targetLoadGOf(state: WorkoutFlowState, planned: TodayExercise): number | null {
+  return prescribedLoadGOf(
+    {
+      oneRepMaxMinPermille: planned.oneRepMaxMinPermille ?? null,
+      oneRepMaxMaxPermille: planned.oneRepMaxMaxPermille ?? null,
+    },
+    planned.oneRepMaxInput ?? null,
+    Date.parse(state.session.startedAt),
+    PRESCRIPTION_CONFIG,
+  )
+}
+
+function filledValuesOf(state: WorkoutFlowState, planned: TodayExercise): SetValues {
+  return {
+    loadG: targetLoadGOf(state, planned) ?? planned.loadG,
+    reps: planned.targetReps,
+    seconds: planned.targetSeconds,
+  }
+}
+
+// The one rep max the range of the set is applied to; null with no range or no one rep max.
+export type OneRepMaxView = { minPermille: number; maxPermille: number; oneRepMaxG: number }
+
+export type EffortView = { targetRpeTenths: number | null; oneRepMax: OneRepMaxView | null }
+
+export function effortOf(state: WorkoutFlowState): EffortView {
+  const planned = currentExercise(state)
+  const minPermille = planned.oneRepMaxMinPermille ?? null
+  const maxPermille = planned.oneRepMaxMaxPermille ?? null
+  const input = planned.oneRepMaxInput ?? null
+  const oneRepMaxG =
+    input === null ? null : availableOneRepMaxOf(input, Date.parse(state.session.startedAt))
+  return {
+    targetRpeTenths: planned.targetRpeTenths ?? null,
+    oneRepMax:
+      minPermille === null || maxPermille === null || oneRepMaxG === null
+        ? null
+        : { minPermille, maxPermille, oneRepMaxG },
+  }
 }
 
 // The values on the set screen: the adjusted ones, else the filled ones with the load the last
 // record of the exercise carries (#57).
 export function shownValuesOf(state: WorkoutFlowState): SetValues {
   const planned = currentExercise(state)
-  const filled = filledValuesOf(planned)
+  const filled = filledValuesOf(state, planned)
   const carried = state.carriedValues[planned.plannedExerciseId]
   return state.draft ?? { ...filled, loadG: carried?.loadG ?? filled.loadG }
 }
@@ -435,9 +477,9 @@ function plannedOf(state: WorkoutFlowState, set: RecordWorkoutSetBody): TodayExe
   ) as TodayExercise
 }
 
-function planOf(planned: TodayExercise): SetPlan {
+function planOf(state: WorkoutFlowState, planned: TodayExercise): SetPlan {
   return {
-    plannedLoadG: planned.plannedLoadG,
+    plannedLoadG: targetLoadGOf(state, planned) ?? planned.plannedLoadG,
     targetReps: planned.targetReps,
     targetSeconds: planned.targetSeconds,
   }
@@ -518,7 +560,7 @@ function setStepsOf(state: WorkoutFlowState, base: LevelsBase): GroupStep[][] {
       const bonuses = bonusesOf(state, group.slug, set.performedAt, before)
       const gain = groupGainOf(
         measureOf(set),
-        planOf(planned),
+        planOf(state, planned),
         { role: group.role, plannedGroupSets: plannedGroupSetsOf(state, group.slug) },
         multiplierPercentOf(bonuses),
       )
@@ -558,7 +600,7 @@ export function lastSetPointsOf(state: WorkoutFlowState): SetPointsView | null {
   const primaryBonuses = primaryBonusesOf(lastSetStepsOf(state, frozenBaseOf(state)) ?? [])
   const { points, multiplierPercent } = shownSetPointsOf(
     measureOf(set),
-    planOf(plannedOf(state, set)),
+    planOf(state, plannedOf(state, set)),
     primaryBonuses,
   )
   const common = multiplierPercentOf({ inWindow: false })
@@ -577,7 +619,7 @@ export function workoutPointsOf(state: WorkoutFlowState): number {
       total +
       shownSetPointsOf(
         measureOf(set),
-        planOf(plannedOf(state, set)),
+        planOf(state, plannedOf(state, set)),
         primaryBonusesOf(steps[index] ?? []),
       ).points,
     0,

@@ -92,7 +92,7 @@ export function createApp(options: AppOptions): OpenAPIHono {
     app.route('/', createExerciseRoutes(options.db))
     app.route('/', createProgramRoutes({ db: options.db, now }))
     app.route('/', createSystemStatusRoutes(options.db, noticeChannels))
-    app.route('/', createTodayRoutes(options.db))
+    app.route('/', createTodayRoutes(options.db, now))
     app.route('/', createWorkoutSetRoutes(options.db))
     app.route('/', createWorkoutSetCorrectionRoutes({ db: options.db, now }))
     app.route('/', createWorkoutFinishRoutes(options.db))

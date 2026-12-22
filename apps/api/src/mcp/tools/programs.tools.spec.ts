@@ -39,6 +39,9 @@ const SUPINO_RETO_PLANNED = {
   targetSeconds: null,
   loadG: 40000,
   restSeconds: 90,
+  targetRpeTenths: null,
+  oneRepMaxMinPermille: null,
+  oneRepMaxMaxPermille: null,
 }
 
 const PROGRAM_WITH_SUPINO_RETO = {
@@ -216,4 +219,65 @@ describe("Given letter 'A' with supino-reto and prancha built through /mcp", () 
       expect(errorBody(result)).toEqual({ isError: true, body: error })
     },
   )
+})
+
+describe("Given letter 'A' built through /mcp", () => {
+  describe('When add_planned_exercise gives supino-reto RPE 7 and the range of 75% to 80%, and update_planned_exercise changes the RPE to 7.5', () => {
+    it('Then get_program shows the target RPE of 75 tenths and the range in permille', async () => {
+      const { app } = createProgramTestApp({ nodeEnv: 'development' })
+      const programId = await createProgramWithDayA(app)
+      await callTool(app, 'add_planned_exercise', {
+        programId,
+        letter: 'A',
+        exerciseSlug: 'supino-reto',
+        sets: 4,
+        targetReps: 4,
+        loadG: 60000,
+        restSeconds: 180,
+        targetRpeTenths: 70,
+        oneRepMaxMinPermille: 750,
+        oneRepMaxMaxPermille: 800,
+      })
+      await callTool(app, 'update_planned_exercise', {
+        programId,
+        letter: 'A',
+        exerciseSlug: 'supino-reto',
+        targetRpeTenths: 75,
+      })
+
+      const fetched = await callTool(app, 'get_program', { programId })
+      const program = fetched?.structuredContent as {
+        days: { exercises: Record<string, unknown>[] }[]
+      }
+
+      expect(program.days[0]?.exercises[0]).toMatchObject({
+        targetRpeTenths: 75,
+        oneRepMaxMinPermille: 750,
+        oneRepMaxMaxPermille: 800,
+      })
+    })
+  })
+
+  describe('When add_planned_exercise gives an RPE of 7.2', () => {
+    it('Then the tool answers with planned_exercise_rpe_invalid', async () => {
+      const { app } = createProgramTestApp({ nodeEnv: 'development' })
+      const programId = await createProgramWithDayA(app)
+
+      const added = await callTool(app, 'add_planned_exercise', {
+        programId,
+        letter: 'A',
+        exerciseSlug: 'supino-reto',
+        sets: 4,
+        targetReps: 4,
+        loadG: 60000,
+        restSeconds: 180,
+        targetRpeTenths: 72,
+      })
+
+      expect(errorBody(added)).toMatchObject({
+        isError: true,
+        body: { code: 'planned_exercise_rpe_invalid' },
+      })
+    })
+  })
 })

@@ -66,7 +66,7 @@ export function createPushChannel(
 // The letters of the active program, the windows and the levels, all derived from the database
 // at each tick (ADR-010, ADR-036).
 export function loadNoticesInput(db: Database, now: Date, timeZone: string): NoticesInput {
-  const days: PlannedDay[] = getToday(db).days.map((day) => ({
+  const days: PlannedDay[] = getToday(db, now).days.map((day) => ({
     letter: day.letter,
     exercises: day.exercises.map((exercise) => ({
       sets: exercise.sets,

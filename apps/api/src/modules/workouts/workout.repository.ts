@@ -103,7 +103,10 @@ export function existsWorkoutSet(
 }
 
 // The plan of the moment of the record (ADR-033); the correction never changes it.
-export type SetPlan = Pick<PlannedExerciseTarget, 'targetReps' | 'targetSeconds'> & {
+export type SetPlan = Pick<
+  PlannedExerciseTarget,
+  'targetReps' | 'targetSeconds' | 'targetRpeTenths'
+> & {
   plannedLoadG: number
   plannedGroupSets: Record<string, number>
 }
@@ -156,6 +159,9 @@ export type PlannedExerciseTarget = {
   loadG: number
   targetReps: number | null
   targetSeconds: number | null
+  targetRpeTenths: number | null
+  oneRepMaxMinPermille: number | null
+  oneRepMaxMaxPermille: number | null
 }
 
 export function findPlannedExerciseTarget(
@@ -171,6 +177,9 @@ export function findPlannedExerciseTarget(
       loadG: plannedExercises.loadG,
       targetReps: plannedExercises.targetReps,
       targetSeconds: plannedExercises.targetSeconds,
+      targetRpeTenths: plannedExercises.targetRpeTenths,
+      oneRepMaxMinPermille: plannedExercises.oneRepMaxMinPermille,
+      oneRepMaxMaxPermille: plannedExercises.oneRepMaxMaxPermille,
     })
     .from(plannedExercises)
     .innerJoin(exercises, eq(plannedExercises.exerciseId, exercises.id))

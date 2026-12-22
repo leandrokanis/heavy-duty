@@ -840,6 +840,27 @@
           "restSeconds": {
             "type": "integer",
             "example": 90
+          },
+          "targetRpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 70
+          },
+          "oneRepMaxMinPermille": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 750
+          },
+          "oneRepMaxMaxPermille": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 800
           }
         },
         "required": [
@@ -848,7 +869,10 @@
           "targetReps",
           "targetSeconds",
           "loadG",
-          "restSeconds"
+          "restSeconds",
+          "targetRpeTenths",
+          "oneRepMaxMinPermille",
+          "oneRepMaxMaxPermille"
         ]
       },
       "CreateProgramInput": {
@@ -926,6 +950,27 @@
           "restSeconds": {
             "type": "number",
             "example": 90
+          },
+          "targetRpeTenths": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 70
+          },
+          "oneRepMaxMinPermille": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 750
+          },
+          "oneRepMaxMaxPermille": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 800
           }
         }
       },
@@ -997,6 +1042,27 @@
               "null"
             ],
             "example": 120
+          },
+          "targetRpeTenths": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 80
+          },
+          "oneRepMaxMinPermille": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 800
+          },
+          "oneRepMaxMaxPermille": {
+            "type": [
+              "number",
+              "null"
+            ],
+            "example": 850
           }
         }
       },
@@ -1370,6 +1436,30 @@
                 "name"
               ]
             }
+          },
+          "targetRpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 70
+          },
+          "oneRepMaxMinPermille": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 750
+          },
+          "oneRepMaxMaxPermille": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 800
+          },
+          "oneRepMaxInput": {
+            "$ref": "#/components/schemas/OneRepMaxInput"
           }
         },
         "required": [
@@ -1384,14 +1474,19 @@
           "loadSource",
           "muscleGroups",
           "records",
-          "secondaryMuscleGroups"
+          "secondaryMuscleGroups",
+          "targetRpeTenths",
+          "oneRepMaxMinPermille",
+          "oneRepMaxMaxPermille",
+          "oneRepMaxInput"
         ]
       },
       "LoadSource": {
         "type": "string",
         "enum": [
           "program",
-          "last_workout"
+          "last_workout",
+          "one_rep_max"
         ]
       },
       "PersonalRecord": {
@@ -1411,6 +1506,62 @@
           "loadG"
         ],
         "description": "A personal record of the exercise: the top load for a reps count, or the most reps for a load"
+      },
+      "OneRepMaxInput": {
+        "type": [
+          "object",
+          "null"
+        ],
+        "properties": {
+          "informedG": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": 140000
+          },
+          "workSets": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/WorkSetInput"
+            }
+          }
+        },
+        "required": [
+          "informedG",
+          "workSets"
+        ],
+        "description": "The inputs of the one rep max of a reps exercise, which the phone freezes at the start of the workout to compute the target load with no signal; null for a timed exercise (ADR-043)"
+      },
+      "WorkSetInput": {
+        "type": "object",
+        "properties": {
+          "performedAt": {
+            "type": "string",
+            "example": "2026-12-18T19:05:00.000Z"
+          },
+          "loadG": {
+            "type": "integer",
+            "example": 100000
+          },
+          "reps": {
+            "type": "integer",
+            "example": 5
+          },
+          "rpeTenths": {
+            "type": [
+              "integer",
+              "null"
+            ],
+            "example": null
+          }
+        },
+        "required": [
+          "performedAt",
+          "loadG",
+          "reps",
+          "rpeTenths"
+        ]
       },
       "WorkoutSet": {
         "type": "object",
