@@ -34,6 +34,13 @@ When(
   },
 )
 
+// The finished workout leaves the device before the screen goes back to the workout of the day,
+// so a navigation right after the tap would bring the finished workout back.
+When('the athlete closes the finished workout', async ({ page }) => {
+  await page.getByRole('button', { name: 'Fechar' }).click()
+  await expect(page.getByRole('heading', { level: 1, name: 'Treino concluído' })).toHaveCount(0)
+})
+
 type StoredSet = { rpeTenths: number | null; targetRpeTenths: number | null; performedAt: string }
 
 function readStoredSet(exerciseName: string, setNumber: number): StoredSet | undefined {

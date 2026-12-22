@@ -41,7 +41,7 @@ Feature: RPE of each set
     And the athlete skips the rest with "Próximo" at "2026-11-21T18:31:10.000Z"
     And the athlete taps "Próximo" at "2026-11-21T18:32:05.000Z"
     Then list_workouts should show the sets of "Rosca direta" with RPE "9" and "8" against the target RPE "8"
-    When the athlete taps "Fechar"
+    When the athlete closes the finished workout
     And the athlete opens the history from the workout of the day
     And the athlete opens the workout "Letra A" of the history
     Then the detail should show these sets of "Rosca direta":
