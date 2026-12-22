@@ -33,7 +33,10 @@ export type {
 } from './prescription.rules.ts'
 export {
   availableOneRepMaxOf,
+  comebackLoadGOf,
+  comebackOneRepMaxOf,
   estimatedOneRepMaxOf,
+  isComebackOf,
   oneRepMaxOf,
   oneRepMaxOfSet,
   prescribedLoadGOf,

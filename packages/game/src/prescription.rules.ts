@@ -91,6 +91,63 @@ export function availableOneRepMaxOf(
   return oneRepMaxOf(input, referenceMs, config)?.oneRepMaxG ?? null
 }
 
+function lastWorkSetMsBefore(workSets: WorkSetInput[], referenceMs: number): number | null {
+  const pastMs = workSets
+    .map((set) => Date.parse(set.performedAt))
+    .filter((performedAtMs) => performedAtMs < referenceMs)
+  return pastMs.length === 0 ? null : Math.max(...pastMs)
+}
+
+// A comeback: the exercise has work sets, and the last one came more than pauseDays before the
+// reference; sets of the workout itself do not count (ADR-043).
+export function isComebackOf(
+  workSets: WorkSetInput[],
+  referenceMs: number,
+  config: PrescriptionConfig,
+): boolean {
+  const lastMs = lastWorkSetMsBefore(workSets, referenceMs)
+  return lastMs !== null && referenceMs - lastMs > config.pauseDays * DAY_MS
+}
+
+// The estimate at the last work set before the reference, that set included: a long pause still
+// has a one rep max to come back from (ADR-043).
+function oneRepMaxBeforePauseOf(
+  workSets: WorkSetInput[],
+  referenceMs: number,
+  config: PrescriptionConfig,
+): number | null {
+  const lastMs = lastWorkSetMsBefore(workSets, referenceMs)
+  return lastMs === null ? null : estimatedOneRepMaxOf(workSets, lastMs + 1, config)
+}
+
+// The one rep max of a comeback: comebackLoadPercent of the one rep max before the pause until the
+// first work set of the workout; then the equal-weight mean of the sets of the workout, with no cut
+// and never above the one rep max before the pause.
+export function comebackOneRepMaxOf(
+  input: OneRepMaxInput,
+  workoutSets: WorkSetInput[],
+  referenceMs: number,
+  config: PrescriptionConfig,
+): number | null {
+  const beforePauseG = oneRepMaxBeforePauseOf(input.workSets, referenceMs, config)
+  if (beforePauseG === null) return null
+  const workoutOneRepMaxes = workoutSets.flatMap((set) => {
+    const oneRepMaxG = oneRepMaxOfSet(set, config)
+    return oneRepMaxG === null ? [] : [oneRepMaxG]
+  })
+  if (workoutOneRepMaxes.length === 0) {
+    return roundedDivision(beforePauseG * config.comebackLoadPercent, 100)
+  }
+  const sumG = workoutOneRepMaxes.reduce((sum, oneRepMaxG) => sum + oneRepMaxG, 0)
+  return Math.min(beforePauseG, roundedDivision(sumG, workoutOneRepMaxes.length))
+}
+
+// The first load of a comeback with no range: comebackLoadPercent of the last load, down to the step.
+export function comebackLoadGOf(lastLoadG: number, config: PrescriptionConfig): number {
+  const stepPercentG = config.loadStepG * 100
+  return Math.floor((lastLoadG * config.comebackLoadPercent) / stepPercentG) * config.loadStepG
+}
+
 // The lowest load step inside the range of the one rep max; with no step inside, the step nearest
 // to the middle of the range. Integer math with a single division keeps the API and the phone equal.
 export function targetLoadGOf(
@@ -116,16 +173,20 @@ export type OneRepMaxRange = {
   oneRepMaxMaxPermille: number | null
 }
 
-// The target load of the first set of an exercise with a range and a one rep max; null otherwise,
-// and the load follows the last workout or the program (ADR-043).
+// The target load of an exercise with a range and a one rep max; null otherwise, and the load
+// follows the last workout or the program (ADR-043). In a comeback, workoutSets are the work sets
+// of the exercise already done in the workout, which set the load of the next one.
 export function prescribedLoadGOf(
   range: OneRepMaxRange,
   input: OneRepMaxInput | null,
   referenceMs: number,
   config: PrescriptionConfig,
+  workoutSets: WorkSetInput[] = [],
 ): number | null {
   const { oneRepMaxMinPermille: min, oneRepMaxMaxPermille: max } = range
   if (min === null || max === null || input === null) return null
-  const oneRepMaxG = availableOneRepMaxOf(input, referenceMs, config)
+  const oneRepMaxG = isComebackOf(input.workSets, referenceMs, config)
+    ? comebackOneRepMaxOf(input, workoutSets, referenceMs, config)
+    : availableOneRepMaxOf(input, referenceMs, config)
   return oneRepMaxG === null ? null : targetLoadGOf(oneRepMaxG, min, max, config)
 }

@@ -213,3 +213,37 @@ describe('Given rosca-direta recorded at the target RPE 9.5', () => {
     })
   })
 })
+
+describe('Given agachamento-livre with the range and its last set 20 days before the start', () => {
+  const comebackSquat: TodayExercise = {
+    ...SQUAT,
+    oneRepMaxInput: {
+      informedG: null,
+      workSets: [
+        { performedAt: '2026-11-01T18:30:00.000Z', loadG: 140000, reps: 1, rpeTenths: 100 },
+      ],
+    },
+  }
+
+  describe('When the athlete opens the first set', () => {
+    it('Then the set shows "Retomada", the range on 126 kg and the load of 95 kg', () => {
+      renderWorkout([comebackSquat])
+
+      expect({
+        comeback: screen.getByText('Retomada').textContent,
+        range: screen.getByText('75–80% de 126 kg').textContent,
+        load: screen.getByRole('spinbutton', { name: 'Carga' }).getAttribute('aria-valuetext'),
+      }).toEqual({ comeback: 'Retomada', range: '75–80% de 126 kg', load: '95 quilos' })
+    })
+  })
+})
+
+describe('Given agachamento-livre with no pause', () => {
+  describe('When the athlete opens the first set', () => {
+    it('Then the set shows no comeback', () => {
+      renderWorkout([SQUAT, PRANCHA])
+
+      expect(screen.queryByText('Retomada')).toBeNull()
+    })
+  })
+})

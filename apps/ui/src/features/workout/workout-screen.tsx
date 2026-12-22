@@ -61,6 +61,7 @@ import {
   effortOf,
   exerciseProgressOf,
   frozenLevelsOf,
+  isComebackSet,
   type LevelCelebration as LevelCelebrationValue,
   type LevelsBase,
   lastSetLevelsOf,
@@ -373,6 +374,7 @@ function SetArea({
   planned,
   values,
   effort,
+  comeback,
   recordMark,
   isWarmup,
   afterPassage,
@@ -381,6 +383,8 @@ function SetArea({
   planned: TodayExercise
   values: SetValues
   effort: EffortView
+  // Back from a pause: the load comes reduced on every set of the exercise (US-F21-06).
+  comeback: boolean
   recordMark: RecordMarkValue | null
   // A warm-up set has no RPE (ADR-044).
   isWarmup: boolean
@@ -401,6 +405,7 @@ function SetArea({
         value={values.loadG}
         onAdjust={(steps) => onAdjust('loadG', steps)}
       />
+      {comeback ? <p className={EFFORT_TEXT_CLASS}>Retomada</p> : null}
       {oneRepMax ? (
         <p className={EFFORT_TEXT_CLASS}>
           {formatOneRepMaxRange(oneRepMax.minPermille, oneRepMax.maxPermille, oneRepMax.oneRepMaxG)}
@@ -722,6 +727,7 @@ export function WorkoutScreen({
                   planned={planned}
                   values={shownValuesOf(state)}
                   effort={effortOf(state)}
+                  comeback={isComebackSet(state)}
                   recordMark={recordMarkOf(state)}
                   isWarmup={warmup !== null}
                   afterPassage={state.lastStepAtMs !== null}
