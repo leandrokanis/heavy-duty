@@ -2,23 +2,22 @@ import type { Database } from '../../db/connection.js'
 import { DomainError } from '../../errors/domain-error.js'
 import type { ExerciseKind } from '../catalog/catalog.schemas.js'
 import { plannedLoadAtRecord } from '../prescription/target-load.service.js'
-import { findProgramDayRow, findProgramRow } from '../programs/program.repository.js'
 import {
   countPlannedGroupSets,
   existsWorkoutSet,
-  findPlannedExerciseTarget,
-  findWorkoutRow,
   findWorkoutSetRow,
-  insertWorkout,
   insertWorkoutSet,
-  type PlannedExerciseTarget,
-  type WorkoutRow,
 } from './workout.repository.js'
+import {
+  ensureWorkout,
+  matchWorkout,
+  parseLetter,
+  requireItemPlan,
+  toUtcIso,
+} from './workout-start.service.js'
 import type { RecordWorkoutSetBody, WorkoutSet } from './workouts.schemas.js'
 
 export type RecordedWorkoutSet = { set: WorkoutSet; created: boolean }
-
-type WorkoutData = Pick<WorkoutRow, 'programId' | 'letter' | 'startedAt'>
 
 // The order follows decision 30: a replay answers before the plan is read, and
 // every refusal happens before the first write of the transaction.
@@ -28,15 +27,7 @@ export function recordWorkoutSet(
   input: RecordWorkoutSetBody,
 ): RecordedWorkoutSet {
   return db.transaction(() => {
-    const workout: WorkoutData = {
-      programId: input.workout.programId,
-      letter: input.workout.letter.toUpperCase(),
-      startedAt: toUtcIso(input.workout.startedAt),
-    }
-    const existingWorkout = findWorkoutRow(db, workoutId)
-    if (existingWorkout && !isSameWorkout(existingWorkout, workout)) {
-      throw new DomainError('workout_conflict', 'treino já registrado com outros dados', 'conflict')
-    }
+    const start = matchWorkout(db, workoutId, input.workout)
     const stored = findWorkoutSetRow(db, input.id)
     if (stored) {
       if (!isSameSet(stored, workoutId, input)) {
@@ -51,12 +42,14 @@ export function recordWorkoutSet(
     parseLetter(input.workout.letter)
     parseValues(input)
     parseRpe(input.rpeTenths)
-    const programDayId = requireProgramDayId(db, workout)
-    const planned = requirePlannedExercise(db, programDayId, input.plannedExerciseId)
-    parseExercise(planned, input)
-    if (!existingWorkout) {
-      insertWorkout(db, { id: workoutId, programDayId, ...workout })
-    }
+    const { programDayId, planned } = requireItemPlan(
+      db,
+      start,
+      input.plannedExerciseId,
+      input.exerciseId,
+    )
+    parseMeasureOfKind(planned.kind, input)
+    ensureWorkout(db, start, programDayId)
     if (existsWorkoutSet(db, workoutId, input.exerciseId, input.setNumber)) {
       throw new DomainError(
         'workout_set_duplicated',
@@ -76,7 +69,7 @@ export function recordWorkoutSet(
       performedAt: toUtcIso(input.performedAt),
       rpeTenths: input.rpeTenths ?? null,
     }
-    const startedAt = existingWorkout?.startedAt ?? workout.startedAt
+    const startedAt = start.existing?.startedAt ?? start.workout.startedAt
     insertWorkoutSet(db, set, {
       plannedLoadG: plannedLoadAtRecord(db, planned, startedAt),
       targetReps: planned.targetReps,
@@ -86,14 +79,6 @@ export function recordWorkoutSet(
     })
     return { set, created: true }
   })
-}
-
-function isSameWorkout(stored: WorkoutRow, workout: WorkoutData): boolean {
-  return (
-    stored.programId === workout.programId &&
-    stored.letter === workout.letter &&
-    stored.startedAt === workout.startedAt
-  )
 }
 
 // performedAt and plannedExerciseId stay out: the link turns null when the plan changes (decision 29).
@@ -107,15 +92,6 @@ function isSameSet(stored: WorkoutSet, workoutId: string, input: RecordWorkoutSe
     stored.seconds === (input.seconds ?? null) &&
     stored.rpeTenths === (input.rpeTenths ?? null)
   )
-}
-
-// Checked before upper-casing: 'ı'.toUpperCase() is 'I', so a later check would accept it.
-const ASCII_LETTER = /^[A-Za-z]$/
-
-function parseLetter(letter: string): void {
-  if (!ASCII_LETTER.test(letter)) {
-    throw new DomainError('program_day_letter_invalid', 'a letra deve ser de A a Z', 'invalid')
-  }
 }
 
 const MEASURE_INVALID: [code: string, message: string] = [
@@ -165,52 +141,4 @@ function parseValues(input: RecordWorkoutSetBody): void {
   if (input.setNumber < 1) {
     throw new DomainError('workout_set_number_invalid', 'número da série inválido', 'invalid')
   }
-}
-
-// Program and letter come in the body, so a missing one is a missing reference (422).
-function requireProgramDayId(db: Database, workout: WorkoutData): string {
-  if (!findProgramRow(db, workout.programId)) {
-    throw new DomainError('program_not_found', 'programa não encontrado', 'not_found_reference')
-  }
-  const day = findProgramDayRow(db, workout.programId, workout.letter)
-  if (!day) {
-    throw new DomainError(
-      'program_day_not_found',
-      'letra não encontrada no programa',
-      'not_found_reference',
-    )
-  }
-  return day.id
-}
-
-function requirePlannedExercise(
-  db: Database,
-  programDayId: string,
-  plannedExerciseId: string,
-): PlannedExerciseTarget {
-  const planned = findPlannedExerciseTarget(db, plannedExerciseId)
-  if (!planned || planned.programDayId !== programDayId) {
-    throw new DomainError(
-      'planned_exercise_not_found',
-      'exercício não encontrado na letra',
-      'not_found_reference',
-    )
-  }
-  return planned
-}
-
-function parseExercise(planned: PlannedExerciseTarget, input: RecordWorkoutSetBody): void {
-  if (planned.exerciseId !== input.exerciseId) {
-    throw new DomainError(
-      'workout_set_exercise_mismatch',
-      'exercício diferente do exercício do programa',
-      'invalid',
-    )
-  }
-  parseMeasureOfKind(planned.kind, input)
-}
-
-// The schema already accepts only UTC ISO 8601; this unifies the precision.
-function toUtcIso(value: string): string {
-  return new Date(value).toISOString()
 }

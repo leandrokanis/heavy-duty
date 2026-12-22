@@ -136,6 +136,7 @@ describe("Given letter 'A' with supino-reto 3 x 10, loadG 40000 and restSeconds 
           targetRpeTenths: null,
           oneRepMaxMinPermille: null,
           oneRepMaxMaxPermille: null,
+          warmupSets: 0,
         },
       })
     })

@@ -32,6 +32,7 @@ import { createWorkoutHistoryRoutes } from './modules/workouts/workout-history.r
 import { createWorkoutSetRoutes } from './modules/workouts/workout-set.routes.js'
 import { createWorkoutSetCorrectionRoutes } from './modules/workouts/workout-set-correction.routes.js'
 import { createWorkoutSkipRoutes } from './modules/workouts/workout-skip.routes.js'
+import { createWorkoutWarmupRoutes } from './modules/workouts/workout-warmup.routes.js'
 import {
   OPENAPI_CONFIG,
   OPENAPI_DOCUMENT_PATH,
@@ -94,6 +95,7 @@ export function createApp(options: AppOptions): OpenAPIHono {
     app.route('/', createSystemStatusRoutes(options.db, noticeChannels))
     app.route('/', createTodayRoutes(options.db, now))
     app.route('/', createWorkoutSetRoutes(options.db))
+    app.route('/', createWorkoutWarmupRoutes(options.db))
     app.route('/', createWorkoutSetCorrectionRoutes({ db: options.db, now }))
     app.route('/', createWorkoutFinishRoutes(options.db))
     app.route('/', createWorkoutSkipRoutes(options.db))
