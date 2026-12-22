@@ -1,7 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import {
   availableOneRepMaxOf,
+  comebackLoadGOf,
+  comebackOneRepMaxOf,
   estimatedOneRepMaxOf,
+  isComebackOf,
   type OneRepMaxInput,
   oneRepMaxOf,
   oneRepMaxOfSet,
@@ -295,6 +298,157 @@ describe('prescribedLoadGOf', () => {
         const range = { oneRepMaxMinPermille: 750, oneRepMaxMaxPermille: 800 }
         const none = { informedG: null, workSets: [] }
         expect(prescribedLoadGOf(range, none, referenceMs, PRESCRIPTION_CONFIG)).toBeNull()
+      })
+    })
+  })
+})
+
+describe('isComebackOf', () => {
+  const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+  const dayMs = 86_400_000
+  const setAt = (ms: number) => ({
+    performedAt: new Date(ms).toISOString(),
+    loadG: 100000,
+    reps: 5,
+    rpeTenths: 80,
+  })
+
+  describe('Given the last work set 15 days before the start', () => {
+    describe('When the comeback is checked', () => {
+      it('Then it is a comeback', () => {
+        const workSets = [setAt(referenceMs - 20 * dayMs), setAt(referenceMs - 15 * dayMs)]
+        expect(isComebackOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(true)
+      })
+    })
+  })
+
+  describe('Given the last work set exactly 14 days before the start', () => {
+    describe('When the comeback is checked', () => {
+      it('Then it is not a comeback', () => {
+        const workSets = [setAt(referenceMs - 14 * dayMs)]
+        expect(isComebackOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(false)
+      })
+    })
+  })
+
+  describe('Given no work set in the history', () => {
+    describe('When the comeback is checked', () => {
+      it('Then it is not a comeback', () => {
+        expect(isComebackOf([], referenceMs, PRESCRIPTION_CONFIG)).toBe(false)
+      })
+    })
+  })
+
+  describe('Given the last work set 15 days before the start and a set of the workout itself', () => {
+    describe('When the comeback is checked', () => {
+      it('Then the set of the workout itself does not count and it is a comeback', () => {
+        const workSets = [setAt(referenceMs - 15 * dayMs), setAt(referenceMs + 60_000)]
+        expect(isComebackOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(true)
+      })
+    })
+  })
+})
+
+describe('comebackOneRepMaxOf', () => {
+  const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+  const dayMs = 86_400_000
+  // 105 kg x 10 at RPE 10 estimates 140 kg.
+  const setDaysBefore = (days: number) => ({
+    performedAt: new Date(referenceMs - days * dayMs).toISOString(),
+    loadG: 105000,
+    reps: 10,
+    rpeTenths: 100,
+  })
+
+  describe('Given sets that estimated 140 kg 20 days before the start', () => {
+    describe('When the one rep max of the comeback is taken with no set in the workout', () => {
+      it('Then it is 90% of the one rep max before the pause, 126 kg', () => {
+        const input = { informedG: null, workSets: [setDaysBefore(20)] }
+        expect(comebackOneRepMaxOf(input, [], referenceMs, PRESCRIPTION_CONFIG)).toBe(126000)
+      })
+    })
+  })
+
+  describe('Given sets that estimated 140 kg 40 days before the start, past the 28 days', () => {
+    describe('When the one rep max of the comeback is taken', () => {
+      it('Then it is still 90% of the one rep max before the pause', () => {
+        const input = { informedG: null, workSets: [setDaysBefore(41), setDaysBefore(40)] }
+        expect(comebackOneRepMaxOf(input, [], referenceMs, PRESCRIPTION_CONFIG)).toBe(126000)
+      })
+    })
+  })
+
+  describe('Given the range of 75% to 80% and the comeback after 20 days', () => {
+    describe('When the prescribed load is taken', () => {
+      it('Then the range applies on 126 kg and the load is 95 kg', () => {
+        const range = { oneRepMaxMinPermille: 750, oneRepMaxMaxPermille: 800 }
+        const input = { informedG: null, workSets: [setDaysBefore(20)] }
+        expect(prescribedLoadGOf(range, input, referenceMs, PRESCRIPTION_CONFIG)).toBe(95000)
+      })
+    })
+  })
+})
+
+describe('prescribedLoadGOf in a comeback with sets of the workout', () => {
+  const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+  const range = { oneRepMaxMinPermille: 750, oneRepMaxMaxPermille: 800 }
+  // 105 kg x 10 at RPE 10, 20 days before the start, estimates 140 kg before the pause.
+  const input = {
+    informedG: null,
+    workSets: [
+      {
+        performedAt: new Date(referenceMs - 20 * 86_400_000).toISOString(),
+        loadG: 105000,
+        reps: 10,
+        rpeTenths: 100,
+      },
+    ],
+  }
+  const workoutSet = (loadG: number, reps: number, rpeTenths: number) => ({
+    performedAt: new Date(referenceMs + 120_000).toISOString(),
+    loadG,
+    reps,
+    rpeTenths,
+  })
+  const take = (loadG: number, reps: number, rpeTenths: number) =>
+    prescribedLoadGOf(range, input, referenceMs, PRESCRIPTION_CONFIG, [
+      workoutSet(loadG, reps, rpeTenths),
+    ])
+
+  describe('Given a first set of 95 kg x 4 at RPE 9, above the target', () => {
+    describe('When the load of the next set is taken', () => {
+      it('Then it comes from the 1RM of that set, 110.8 kg, and falls to 85 kg', () => {
+        expect(take(95000, 4, 90)).toBe(85000)
+      })
+    })
+  })
+
+  describe('Given a first set of 100 kg x 5 at RPE 6, below the target', () => {
+    describe('When the load of the next set is taken', () => {
+      it('Then it comes from the 1RM of that set, 130 kg, with no cut, and rises to 97.5 kg', () => {
+        expect(take(100000, 5, 60)).toBe(97500)
+      })
+    })
+  })
+
+  describe('Given a first set of 120 kg x 5 at RPE 6, past the 1RM before the pause', () => {
+    describe('When the load of the next set is taken', () => {
+      it('Then the 1RM stops at the 140 kg before the pause and the load is 105 kg', () => {
+        expect(take(120000, 5, 60)).toBe(105000)
+      })
+    })
+  })
+})
+
+describe('comebackLoadGOf', () => {
+  describe.each([
+    [14000, 12500],
+    [100000, 90000],
+    [42500, 37500],
+  ])('Given a last load of %i g', (lastLoadG, expected) => {
+    describe('When the load of the comeback is taken', () => {
+      it(`Then it is 90% down to the 2.5 kg step, ${expected} g`, () => {
+        expect(comebackLoadGOf(lastLoadG, PRESCRIPTION_CONFIG)).toBe(expected)
       })
     })
   })

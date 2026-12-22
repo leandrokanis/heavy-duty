@@ -16,11 +16,16 @@ import type {
 } from './prescription.schemas.js'
 import { listRecentWorkSets } from './work-set.repository.js'
 
-// The inputs of the one rep max of an exercise, as the phone freezes them at the start (ADR-043).
-export function oneRepMaxInputOf(db: Database, exerciseId: string): OneRepMaxInput {
+// The inputs of the one rep max of an exercise, as the phone freezes them at the start (ADR-043);
+// with before, the start of a workout, the sets of that workout stay out.
+export function oneRepMaxInputOf(
+  db: Database,
+  exerciseId: string,
+  before?: string,
+): OneRepMaxInput {
   return {
     informedG: findInformedOneRepMax(db, exerciseId)?.oneRepMaxG ?? null,
-    workSets: listRecentWorkSets(db, exerciseId, PRESCRIPTION_CONFIG.recentWindowDays),
+    workSets: listRecentWorkSets(db, exerciseId, PRESCRIPTION_CONFIG.recentWindowDays, before),
   }
 }
 

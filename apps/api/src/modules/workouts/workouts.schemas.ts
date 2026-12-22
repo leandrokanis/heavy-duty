@@ -72,6 +72,11 @@ export const TodayExerciseSchema = z
       description:
         'The warm-up sets of the last workout of the exercise that had any, by warm-up number; each warm-up starts from them (ADR-044)',
     }),
+    comeback: z.boolean().openapi({
+      description:
+        'True when the last work set of the exercise came more than 14 days before now: the load comes reduced to 90% of the one rep max before the pause with a range, or of the load of the last work set without one (ADR-043)',
+      example: false,
+    }),
   })
   .openapi('TodayExercise')
 

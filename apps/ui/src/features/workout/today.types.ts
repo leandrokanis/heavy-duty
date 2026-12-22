@@ -35,6 +35,8 @@ export type TodayExercise = {
   // The warm-up sets before the first work set (ADR-044); absent from a copy saved before US-F21-04.
   warmupSets?: number
   lastWarmups?: LastWarmup[]
+  // Back from a pause at the reading (US-F21-06); the phone decides again with the start.
+  comeback?: boolean
 }
 
 export type TodayDay = {
