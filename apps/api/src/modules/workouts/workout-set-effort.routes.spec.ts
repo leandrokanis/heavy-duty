@@ -156,9 +156,9 @@ describe('Given agachamento-livre with the range and no 1RM', () => {
   })
 })
 
-describe('Given agachamento-livre with the range, an informed 1RM and a work set from an earlier workout', () => {
-  describe('When a set is recorded', () => {
-    it('Then the informed 1RM no longer counts and the set freezes the load of the program', async () => {
+describe('Given agachamento-livre with the range, an informed 1RM and a work set of 100 kg x 5 at RPE 8 from an earlier workout', () => {
+  describe('When two sets of the new workout are recorded', () => {
+    it('Then both freeze the target load of 92.5 kg by the estimate of 123.3 kg, without the sets of the workout itself', async () => {
       const fixture = await givenPrescribedSquat({ oneRepMaxG: 140000 })
       recordWorkout(
         fixture.db,
@@ -168,14 +168,18 @@ describe('Given agachamento-livre with the range, an informed 1RM and a work set
           startedAt: '2026-11-18T18:30:00.000Z',
           finishedAt: '2026-11-18T19:30:00.000Z',
           endReason: 'completed',
-          sets: [{ exerciseSlug: 'agachamento-livre', loadG: 100000, reps: 5 }],
+          sets: [{ exerciseSlug: 'agachamento-livre', loadG: 100000, reps: 5, rpeTenths: 80 }],
         },
         fixture.clock.now(),
       )
 
-      await postSquatSet(fixture, 1, 100000)
+      await postSquatSet(fixture, 1, 120000)
+      await postSquatSet(fixture, 2, 120000)
 
-      expect(frozenPlanOf(fixture)).toEqual([{ plannedLoadG: 60000, targetRpeTenths: 70 }])
+      expect(frozenPlanOf(fixture)).toEqual([
+        { plannedLoadG: 92500, targetRpeTenths: 70 },
+        { plannedLoadG: 92500, targetRpeTenths: 70 },
+      ])
     })
   })
 })

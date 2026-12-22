@@ -25,6 +25,7 @@ export type RecordWorkoutInput = {
     seconds?: number
     setNumber?: number
     performedAt?: string
+    rpeTenths?: number | null
   }[]
 }
 
@@ -88,6 +89,7 @@ export function recordWorkout(db: Database, input: RecordWorkoutInput, now: Date
           reps: set.reps ?? null,
           seconds: set.seconds ?? null,
           performedAt: set.performedAt ?? input.startedAt,
+          rpeTenths: set.rpeTenths ?? null,
         })
         .run()
     })

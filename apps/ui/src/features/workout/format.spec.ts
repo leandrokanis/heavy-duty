@@ -2,7 +2,9 @@ import { describe, expect, it } from 'vitest'
 import {
   formatDurationMinutes,
   formatElapsedClock,
+  formatEstimatedOneRepMax,
   formatLoadKg,
+  formatOneRepMaxRange,
   formatRestClock,
   formatSetShort,
   formatVolumeKg,
@@ -80,6 +82,24 @@ describe('Given a volume in grams (US-F03-10)', () => {
   ])('When $volumeG g is formatted', ({ volumeG, text }) => {
     it(`Then should read "${text}"`, () => {
       expect(formatVolumeKg(volumeG)).toBe(text)
+    })
+  })
+})
+
+describe('Given an estimated one rep max in grams', () => {
+  describe('When it is formatted', () => {
+    it.each([
+      [140000, '1RM estimado 140 kg'],
+      [123333, '1RM estimado 123,3 kg'],
+      [118950, '1RM estimado 119 kg'],
+    ])('Then %i g should read %s, to the nearest 100 g', (oneRepMaxG, expected) => {
+      expect(formatEstimatedOneRepMax(oneRepMaxG)).toBe(expected)
+    })
+  })
+
+  describe('When the range of 75% to 80% on it is formatted', () => {
+    it('Then the one rep max reads to the nearest 100 g', () => {
+      expect(formatOneRepMaxRange(750, 800, 123333)).toBe('75–80% de 123,3 kg')
     })
   })
 })
