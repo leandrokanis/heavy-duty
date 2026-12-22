@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  effortPermilleOf,
   isInWindowAt,
   multiplierPercentOf,
   rankOf,
@@ -88,6 +89,89 @@ describe('setPointsOf', () => {
     describe('When its points are counted', () => {
       it('Then the plan does not apply and the set counts as meeting it', () => {
         expect(setPointsOf({ loadG: 0, reps: null, seconds: 30 }, benchPlan, 100)).toBe(10)
+      })
+    })
+  })
+})
+
+describe('setPointsOf with the target RPE', () => {
+  const targetEight = { ...benchPlan, targetRpeTenths: 80 }
+
+  describe('Given a plan of 10 reps with 40 kg at RPE 8', () => {
+    describe('When the set meets the plan at RPE 8', () => {
+      it('Then it yields the full 10 points', () => {
+        const done = { loadG: 40000, reps: 10, seconds: null, rpeTenths: 80 }
+        expect(setPointsOf(done, targetEight, 100)).toBe(10)
+      })
+    })
+
+    describe('When the set meets the plan at RPE 5', () => {
+      it('Then it yields half of the points', () => {
+        const done = { loadG: 40000, reps: 10, seconds: null, rpeTenths: 50 }
+        expect(setPointsOf(done, targetEight, 100)).toBe(5)
+      })
+    })
+  })
+
+  describe('Given a plan of 20 reps with 150 kg at RPE 8', () => {
+    describe('When the set does 300 kg x 20 at RPE 6,5 with the double multiplier', () => {
+      it('Then the capped double, the double multiplier and 87.5% give 35 points', () => {
+        const plan = {
+          plannedLoadG: 150000,
+          targetReps: 20,
+          targetSeconds: null,
+          targetRpeTenths: 80,
+        }
+        const done = { loadG: 300000, reps: 20, seconds: null, rpeTenths: 65 }
+        expect(setPointsOf(done, plan, 200)).toBe(35)
+      })
+    })
+  })
+})
+
+describe('effortPermilleOf', () => {
+  const targetEight = { ...benchPlan, targetRpeTenths: 80 }
+  const doneAt = (rpeTenths: number | null) => ({
+    loadG: 40000,
+    reps: 10,
+    seconds: null,
+    rpeTenths,
+  })
+
+  describe('Given a target RPE of 8', () => {
+    describe.each([
+      ['RPE 8, at the target', 80, 1000],
+      ['RPE 10, above the target', 100, 1000],
+      ['RPE 7, inside the tolerance of 1 point', 70, 1000],
+      ['RPE 6,5', 65, 875],
+      ['RPE 6', 60, 750],
+      ['RPE 5', 50, 500],
+      ['RPE 3, below the minimum', 30, 500],
+    ])('When the set is done at %s', (_name, rpeTenths, expected) => {
+      it(`Then the effort factor is ${expected} permille`, () => {
+        expect(effortPermilleOf(doneAt(rpeTenths), targetEight)).toBe(expected)
+      })
+    })
+
+    describe('When the set has no RPE', () => {
+      it('Then the effort factor is full', () => {
+        expect(effortPermilleOf(doneAt(null), targetEight)).toBe(1000)
+      })
+    })
+  })
+
+  describe('Given a plan with no target RPE', () => {
+    describe('When the set is done at RPE 5', () => {
+      it('Then the effort factor is full', () => {
+        expect(effortPermilleOf(doneAt(50), benchPlan)).toBe(1000)
+      })
+    })
+  })
+
+  describe('Given no plan', () => {
+    describe('When the set is done at RPE 5', () => {
+      it('Then the effort factor is full', () => {
+        expect(effortPermilleOf(doneAt(50), null)).toBe(1000)
       })
     })
   })

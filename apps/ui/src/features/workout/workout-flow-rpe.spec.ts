@@ -3,10 +3,12 @@ import { PRANCHA, SUPINO_RETO, todayDay } from './test-today'
 import type { TodayExercise } from './today.types'
 import {
   createWorkoutFlow,
+  lastSetPointsOf,
   restoreWorkoutFlow,
   shownValuesOf,
   type WorkoutFlowState,
   workoutFlowReducer,
+  workoutPointsOf,
 } from './workout-flow'
 
 const T0 = Date.UTC(2026, 10, 21, 18, 31, 5)
@@ -145,6 +147,39 @@ describe('Given the rest after set 1 of supino-reto recorded at RPE 8, with the 
       })
 
       expect(corrected.recorded.map(({ rpeTenths }) => rpeTenths)).toEqual([90])
+    })
+  })
+})
+
+describe('Given set 1 of supino-reto at the plan of 40 kg x 10 and RPE 8, recorded at RPE 8', () => {
+  const atPlan: TodayExercise = { ...SUPINO_AT_RPE_8, loadG: 40000 }
+
+  describe('When the screen reads the provisional points', () => {
+    it('Then the set yields the full 10 points', () => {
+      const resting = next(flowOf([atPlan]), T0)
+
+      expect({ set: lastSetPointsOf(resting)?.points, workout: workoutPointsOf(resting) }).toEqual({
+        set: 10,
+        workout: 10,
+      })
+    })
+  })
+
+  describe('When the athlete corrects the RPE of the last set to 5', () => {
+    it('Then the provisional points of the set and of the workout fall to half', () => {
+      const resting = next(flowOf([atPlan]), T0)
+      const open = workoutFlowReducer(resting, { type: 'openSheet', sheet: 'correction' })
+
+      const corrected = workoutFlowReducer(open, {
+        type: 'correctLastSet',
+        values: { loadG: 40000, reps: 10, seconds: null, rpeTenths: 50 },
+        nowMs: T0 + 5_000,
+      })
+
+      expect({
+        set: lastSetPointsOf(corrected)?.points,
+        workout: workoutPointsOf(corrected),
+      }).toEqual({ set: 5, workout: 5 })
     })
   })
 })

@@ -51,9 +51,11 @@ export function listSetsPerformedBetween(
 }
 
 export type ProgressSetRow = WorkoutPerformedSet & {
+  rpeTenths: number | null
   plannedLoadG: number | null
   targetReps: number | null
   targetSeconds: number | null
+  targetRpeTenths: number | null
   plannedGroupSets: Record<string, number> | null
 }
 
@@ -73,6 +75,8 @@ export function listProgressSets(db: Database): ProgressSetRow[] {
       targetReps: workoutSets.targetReps,
       targetSeconds: workoutSets.targetSeconds,
       plannedGroupSets: workoutSets.plannedGroupSets,
+      rpeTenths: workoutSets.rpeTenths,
+      targetRpeTenths: workoutSets.targetRpeTenths,
     })
     .from(workoutSets)
     .innerJoin(workouts, eq(workoutSets.workoutId, workouts.id))

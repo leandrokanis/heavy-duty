@@ -8,10 +8,11 @@ import type { MuscleGroupLevels } from './windows.schemas.js'
 // The whole history with the plan frozen in each set, for the replay of the game (ADR-033).
 export function loadProgressSets(db: Database): (ProgressSet & { exerciseId: string })[] {
   return listProgressSets(db).map(
-    ({ performedAt, plannedLoadG, targetReps, targetSeconds, ...set }) => ({
+    ({ performedAt, plannedLoadG, targetReps, targetSeconds, targetRpeTenths, ...set }) => ({
       ...set,
       performedAtMs: Date.parse(performedAt),
-      plan: plannedLoadG === null ? null : { plannedLoadG, targetReps, targetSeconds },
+      plan:
+        plannedLoadG === null ? null : { plannedLoadG, targetReps, targetSeconds, targetRpeTenths },
     }),
   )
 }
