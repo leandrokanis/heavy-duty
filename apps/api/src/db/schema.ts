@@ -281,6 +281,8 @@ export const plannedExercises = sqliteTable(
     targetRpeTenths: integer('target_rpe_tenths'),
     oneRepMaxMinPermille: integer('one_rep_max_min_permille'),
     oneRepMaxMaxPermille: integer('one_rep_max_max_permille'),
+    // The warm-up sets before the work sets (ADR-044); only an exercise with reps has them.
+    warmupSets: integer('warmup_sets').notNull().default(0),
   },
   (table) => [
     check('planned_exercises_sets_check', sql`${table.sets} >= 1`),
@@ -303,6 +305,10 @@ export const plannedExercises = sqliteTable(
     check(
       'planned_exercises_single_target_check',
       sql`(${table.targetReps} IS NULL) <> (${table.targetSeconds} IS NULL)`,
+    ),
+    check(
+      'planned_exercises_warmup_sets_check',
+      sql`${table.warmupSets} BETWEEN 0 AND 10 AND (${table.warmupSets} = 0 OR ${table.targetReps} IS NOT NULL)`,
     ),
     check('planned_exercises_load_g_check', sql`${table.loadG} >= 0`),
     check('planned_exercises_rest_seconds_check', sql`${table.restSeconds} >= 0`),
@@ -410,6 +416,39 @@ export const workoutSets = sqliteTable(
       table.workoutId,
       table.exerciseId,
       table.setNumber,
+    ),
+  ],
+)
+
+// The warm-up sets of a workout, apart from the work sets, so no rule of the game reads them (ADR-044).
+export const workoutWarmupSets = sqliteTable(
+  'workout_warmup_sets',
+  {
+    id: text('id').primaryKey(),
+    workoutId: text('workout_id')
+      .notNull()
+      .references(() => workouts.id, { onDelete: 'cascade' }),
+    exerciseId: text('exercise_id')
+      .notNull()
+      .references(() => exercises.id, { onDelete: 'restrict' }),
+    plannedExerciseId: text('planned_exercise_id').references(() => plannedExercises.id, {
+      onDelete: 'set null',
+    }),
+    warmupNumber: integer('warmup_number').notNull(),
+    loadG: integer('load_g').notNull(),
+    reps: integer('reps').notNull(),
+    performedAt: text('performed_at').notNull(),
+  },
+  (table) => [
+    check('workout_warmup_sets_warmup_number_check', sql`${table.warmupNumber} >= 1`),
+    check('workout_warmup_sets_load_g_check', sql`${table.loadG} >= 0`),
+    check('workout_warmup_sets_reps_check', sql`${table.reps} >= 1`),
+    index('workout_warmup_sets_exercise_idx').on(table.exerciseId),
+    index('workout_warmup_sets_planned_exercise_idx').on(table.plannedExerciseId),
+    uniqueIndex('workout_warmup_sets_workout_exercise_number_unique').on(
+      table.workoutId,
+      table.exerciseId,
+      table.warmupNumber,
     ),
   ],
 )

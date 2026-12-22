@@ -10,6 +10,7 @@ const ITEMS: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -18,6 +19,7 @@ const ITEMS: SequenceItem[] = [
     status: 'skipped',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -26,6 +28,7 @@ const ITEMS: SequenceItem[] = [
     status: 'current',
     setsDone: 1,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
 ]

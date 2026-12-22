@@ -320,6 +320,7 @@ const SUPINO_RETO_PLANNED = {
   targetRpeTenths: null,
   oneRepMaxMinPermille: null,
   oneRepMaxMaxPermille: null,
+  warmupSets: 0,
 }
 
 const PRANCHA_PLANNED = {
@@ -332,6 +333,7 @@ const PRANCHA_PLANNED = {
   targetRpeTenths: null,
   oneRepMaxMinPermille: null,
   oneRepMaxMaxPermille: null,
+  warmupSets: 0,
 }
 
 async function createProgramWithDays(app: App, letters: readonly string[]): Promise<string> {

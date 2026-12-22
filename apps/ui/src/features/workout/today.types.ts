@@ -9,6 +9,9 @@ export type MuscleGroupRef = { slug: string; name: string }
 
 export type PersonalRecord = { reps: number; loadG: number }
 
+// The values of a warm-up set of the last workout of the exercise that had any (ADR-044).
+export type LastWarmup = { warmupNumber: number; loadG: number; reps: number }
+
 export type TodayExercise = {
   plannedExerciseId: string
   exercise: { id: string; slug: string; name: string; kind: ExerciseKind }
@@ -29,6 +32,9 @@ export type TodayExercise = {
   oneRepMaxMaxPermille?: number | null
   // null for a timed exercise; the phone freezes it at "Começar" to compute the target load.
   oneRepMaxInput?: OneRepMaxInput | null
+  // The warm-up sets before the first work set (ADR-044); absent from a copy saved before US-F21-04.
+  warmupSets?: number
+  lastWarmups?: LastWarmup[]
 }
 
 export type TodayDay = {

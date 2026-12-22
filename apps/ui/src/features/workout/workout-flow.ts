@@ -33,6 +33,7 @@ import type { ActivityWindows } from './windows.types'
 import { COUNTDOWN_MS, DOUBLE_TAP_GUARD_MS, REST_FAST_FORWARD_FACTOR } from './workout.config'
 import type { FinishWorkoutBody } from './workout-finish.types'
 import type { RecordWorkoutSetBody } from './workout-set.types'
+import type { RecordWarmupSetBody } from './workout-warmup.types'
 
 const MS_PER_SECOND = 1000
 
@@ -101,6 +102,8 @@ export type WorkoutFlowState = {
   phase: 'set' | 'countdown' | 'timing' | 'rest' | 'finished' | 'ended' | 'discarded'
   exerciseIndex: number
   setNumber: number
+  // The warm-up set on screen, before the first work set of the exercise; null on a work set (ADR-044).
+  warmupNumber: number | null
   // The end of the rest at the normal pace; a release of the hold moves it to the time left.
   restEndsAtMs: number | null
   // The instant the athlete pressed the ring of the rest, while the finger holds it; else null.
@@ -118,6 +121,7 @@ export type WorkoutFlowState = {
     | 'timerEnd'
     | 'cancel'
     | 'correct'
+    | 'warmup'
     | null
   // The exercise picked in the sequence during the rest; null when the order decides.
   nextExerciseIndex: number | null
@@ -130,6 +134,8 @@ export type WorkoutFlowState = {
   finish: FinishWorkoutBody | null
   // The sets as the API takes them; sending is the queue's job, so no status lives here.
   recorded: RecordWorkoutSetBody[]
+  // The warm-up sets, apart from the work sets: no points, no rest, no record (ADR-044).
+  recordedWarmups: RecordWarmupSetBody[]
   // The values the athlete adjusted on the set on screen; null while nothing is adjusted.
   draft: SetValues | null
   // By planned exercise, the values the next set of it starts from, after its last record.
@@ -153,11 +159,12 @@ export type WorkoutFlowAction =
   | { type: 'correctLastSet'; values: SetValues; nowMs: number }
 
 export function createWorkoutFlow(session: WorkoutSession): WorkoutFlowState {
-  return {
+  const created: WorkoutFlowState = {
     session,
     phase: 'set',
     exerciseIndex: 0,
     setNumber: 1,
+    warmupNumber: null,
     restEndsAtMs: null,
     restHoldStartedAtMs: null,
     executionStartsAtMs: null,
@@ -168,16 +175,47 @@ export function createWorkoutFlow(session: WorkoutSession): WorkoutFlowState {
     sheet: 'none',
     finish: null,
     recorded: [],
+    recordedWarmups: [],
     draft: null,
     carriedValues: {},
   }
+  return { ...created, ...positionAt(created, 0) }
 }
 
-export type Position = { exerciseIndex: number; setNumber: number }
+export type Position = { exerciseIndex: number; setNumber: number; warmupNumber: number | null }
 
 function setsDoneOf(state: WorkoutFlowState, planned: TodayExercise): number {
   return state.recorded.filter((body) => body.plannedExerciseId === planned.plannedExerciseId)
     .length
+}
+
+// Only an exercise with reps warms up; a copy saved before US-F21-04 has none (ADR-044).
+function warmupSetsOf(planned: TodayExercise): number {
+  return planned.exercise.kind === 'reps' ? (planned.warmupSets ?? 0) : 0
+}
+
+function warmupsDoneOf(state: WorkoutFlowState, planned: TodayExercise): number {
+  return state.recordedWarmups.filter(
+    (body) => body.plannedExerciseId === planned.plannedExerciseId,
+  ).length
+}
+
+// The next step of an exercise: the next warm-up set while no work set of it is recorded, else
+// the next work set. A warm-up left once the first work set is in does not show again.
+function positionAt(state: WorkoutFlowState, exerciseIndex: number): Position {
+  const planned = state.session.day.exercises[exerciseIndex] as TodayExercise
+  const setsDone = setsDoneOf(state, planned)
+  const warmupsDone = warmupsDoneOf(state, planned)
+  const warmsUp = setsDone === 0 && warmupsDone < warmupSetsOf(planned)
+  return { exerciseIndex, setNumber: setsDone + 1, warmupNumber: warmsUp ? warmupsDone + 1 : null }
+}
+
+export type WarmupView = { warmupNumber: number; warmupSets: number }
+
+// "Aquecimento n de N" on the set screen; null on a work set.
+export function warmupOf(state: WorkoutFlowState): WarmupView | null {
+  if (state.warmupNumber === null) return null
+  return { warmupNumber: state.warmupNumber, warmupSets: warmupSetsOf(currentExercise(state)) }
 }
 
 function isSkipped(state: WorkoutFlowState, planned: TodayExercise): boolean {
@@ -191,21 +229,15 @@ export function nextPositionOf(state: WorkoutFlowState): Position | null {
   const { exercises } = state.session.day
   const picked = typeof state.nextExerciseIndex === 'number' ? state.nextExerciseIndex : null
   const pickedExercise = picked === null ? undefined : exercises[picked]
-  if (picked !== null && pickedExercise) {
-    return { exerciseIndex: picked, setNumber: setsDoneOf(state, pickedExercise) + 1 }
-  }
+  if (picked !== null && pickedExercise) return positionAt(state, picked)
   const current = exercises[state.exerciseIndex]
   if (current && setsDoneOf(state, current) < current.sets && !isSkipped(state, current)) {
-    return { exerciseIndex: state.exerciseIndex, setNumber: setsDoneOf(state, current) + 1 }
+    return positionAt(state, state.exerciseIndex)
   }
   const exerciseIndex = exercises.findIndex(
     (planned) => setsDoneOf(state, planned) < planned.sets && !isSkipped(state, planned),
   )
-  if (exerciseIndex === -1) return null
-  return {
-    exerciseIndex,
-    setNumber: setsDoneOf(state, exercises[exerciseIndex] as TodayExercise) + 1,
-  }
+  return exerciseIndex === -1 ? null : positionAt(state, exerciseIndex)
 }
 
 // A set as the athlete recorded it: the sent values, not the planned ones (FR-002); record is
@@ -220,7 +252,9 @@ export type SequenceItem = {
   name: string
   status: 'done' | 'current' | 'skipped' | 'todo'
   setsDone: number
+  // Only the work sets; the warm-up sets show apart (ADR-044).
   setsTotal: number
+  warmupSets: number
   // The recorded sets, only while the exercise is done (FR-004); empty otherwise.
   recordedSets: RecordedSetView[]
 }
@@ -239,6 +273,7 @@ export function sequenceOf(state: WorkoutFlowState): SequenceItem[] {
       status,
       setsDone,
       setsTotal: planned.sets,
+      warmupSets: warmupSetsOf(planned),
       recordedSets: status === 'done' ? recordedSetsOf(state, planned) : [],
     }
   })
@@ -360,7 +395,12 @@ export type EffortView = {
   estimatedOneRepMaxG: number | null
 }
 
+// A warm-up set has no target RPE, load range nor estimated 1RM: they belong to the work sets
+// (ADR-044).
 export function effortOf(state: WorkoutFlowState): EffortView {
+  if (state.warmupNumber !== null) {
+    return { targetRpeTenths: null, oneRepMax: null, estimatedOneRepMaxG: null }
+  }
   const planned = currentExercise(state)
   const minPermille = planned.oneRepMaxMinPermille ?? null
   const maxPermille = planned.oneRepMaxMaxPermille ?? null
@@ -383,9 +423,21 @@ export function effortOf(state: WorkoutFlowState): EffortView {
 // record of the exercise carries (#57).
 export function shownValuesOf(state: WorkoutFlowState): SetValues {
   const planned = currentExercise(state)
+  if (state.warmupNumber !== null) return state.draft ?? warmupValuesOf(planned, state.warmupNumber)
   const filled = filledValuesOf(state, planned)
   const carried = state.carriedValues[planned.plannedExerciseId]
   return state.draft ?? { ...filled, loadG: carried?.loadG ?? filled.loadG }
+}
+
+// The same warm-up set of the last workout; with none, 0 kg and the reps of the target (FR-003).
+function warmupValuesOf(planned: TodayExercise, warmupNumber: number): SetValues {
+  const last = planned.lastWarmups?.find((warmup) => warmup.warmupNumber === warmupNumber)
+  return {
+    loadG: last?.loadG ?? 0,
+    reps: last?.reps ?? (planned.targetReps as number),
+    seconds: null,
+    rpeTenths: null,
+  }
 }
 
 export function currentExercise(state: WorkoutFlowState): TodayExercise {
@@ -458,6 +510,7 @@ export function announcementOf(state: WorkoutFlowState): string {
   if (state.lastStep === 'begin') return 'Começou'
   if (state.lastStep === 'cancel') return positionText(state)
   if (state.lastStep === 'correct') return correctedText(state)
+  if (state.lastStep === 'warmup') return `${warmupRecordedText(state)}. ${positionText(state)}`
   if (state.lastStep === 'skip' && state.phase === 'rest') return upcomingText(state)
   if (state.lastStep === 'advance' || state.lastStep === 'goTo' || state.lastStep === 'skip') {
     return positionText(state)
@@ -473,6 +526,14 @@ export function announcementOf(state: WorkoutFlowState): string {
   if (state.phase === 'finished') return `${recordedText}. Treino concluído${leftOutText(state)}`
   if (state.phase === 'set') return `${recordedText}. ${positionText(state)}`
   return recordedText
+}
+
+function warmupRecordedText(state: WorkoutFlowState): string {
+  const last = state.recordedWarmups.at(-1) as RecordWarmupSetBody
+  const planned = state.session.day.exercises.find(
+    ({ plannedExerciseId }) => plannedExerciseId === last.plannedExerciseId,
+  ) as TodayExercise
+  return `Aquecimento ${last.warmupNumber} de ${warmupSetsOf(planned)} registrado`
 }
 
 function pointsText(state: WorkoutFlowState): string {
@@ -754,18 +815,27 @@ function upcomingText(state: WorkoutFlowState): string {
 }
 
 // The name comes with the set when the exercise is new on screen: the first set, a pick from the
-// sequence, or a return to an exercise other than the last one recorded (FR-013).
+// sequence, or a return to an exercise other than the last one recorded (FR-013). A warm-up set
+// keeps the exercise on screen, so the set after it comes with no name.
 function positionText(state: WorkoutFlowState): string {
   const planned = currentExercise(state)
   const last = state.recorded.at(-1)
   const isNewOnScreen =
-    state.setNumber === 1 ||
-    state.lastStep === 'goTo' ||
-    state.lastStep === 'skip' ||
-    state.lastStep === 'cancel' ||
-    last?.plannedExerciseId !== planned.plannedExerciseId
-  const numbers = `${state.setNumber} de ${planned.sets}`
-  return isNewOnScreen ? `${planned.exercise.name}, série ${numbers}` : `Série ${numbers}`
+    state.lastStep !== 'warmup' &&
+    (state.setNumber === 1 ||
+      state.lastStep === 'goTo' ||
+      state.lastStep === 'skip' ||
+      state.lastStep === 'cancel' ||
+      last?.plannedExerciseId !== planned.plannedExerciseId)
+  const step =
+    state.warmupNumber === null
+      ? `série ${state.setNumber} de ${planned.sets}`
+      : `aquecimento ${state.warmupNumber} de ${warmupSetsOf(planned)}`
+  return isNewOnScreen ? `${planned.exercise.name}, ${step}` : capitalize(step)
+}
+
+function capitalize(text: string): string {
+  return text.charAt(0).toUpperCase() + text.slice(1)
 }
 
 // A state saved before #57 carried the reps and the time too; only the load stays.
@@ -817,6 +887,8 @@ export function restoreWorkoutFlow(state: WorkoutFlowState, nowMs: number): Work
     },
     restHoldStartedAtMs: null,
     skipped: state.skipped ?? [],
+    warmupNumber: state.warmupNumber ?? null,
+    recordedWarmups: state.recordedWarmups ?? [],
     draft: draftOf(state.draft),
     carriedValues: carriedLoadsOf(state.carriedValues),
   }
@@ -844,6 +916,7 @@ export function workoutFlowReducer(
       if (state.phase === 'countdown') return state
       if (state.phase === 'rest') return advance(state, action.nowMs)
       if (state.phase === 'timing') return endEarly(state, action.nowMs)
+      if (state.warmupNumber !== null) return recordWarmup(state, action.nowMs)
       return isTimed(currentExercise(state))
         ? openCountdown(state, action.nowMs)
         : recordSet(state, {
@@ -931,9 +1004,10 @@ export function lastSetOf(state: WorkoutFlowState): LastSetView | null {
   }
 }
 
-// The record mark beside the load of the set on screen; null outside the set screen.
+// The record mark beside the load of the set on screen; null outside the set screen and on a
+// warm-up set, which never makes a record.
 export function recordMarkOf(state: WorkoutFlowState): RecordMark | null {
-  if (state.phase !== 'set') return null
+  if (state.phase !== 'set' || state.warmupNumber !== null) return null
   return recordMarkFor(currentExercise(state), state.recorded, shownValuesOf(state))
 }
 
@@ -1010,8 +1084,7 @@ function goTo(state: WorkoutFlowState, exerciseIndex: number, nowMs: number): Wo
   if (state.phase !== 'set' || exerciseIndex === state.exerciseIndex) return state
   return {
     ...state,
-    exerciseIndex,
-    setNumber: setsDone + 1,
+    ...positionAt(state, exerciseIndex),
     draft: null,
     lastStepAtMs: nowMs,
     lastStep: 'goTo',
@@ -1073,6 +1146,8 @@ function endWorkout(state: WorkoutFlowState, nowMs: number): WorkoutFlowState {
   if (state.phase === 'finished' || state.phase === 'ended' || state.phase === 'discarded') {
     return state
   }
+  // With only warm-up sets, nothing counts: the workout leaves as a discard (ADR-044).
+  if (state.recorded.length === 0 && state.recordedWarmups.length > 0) return discardWorkout(state)
   const finish: FinishWorkoutBody | null =
     state.recorded.length === 0
       ? null
@@ -1247,5 +1322,39 @@ function setBodyOf(
     ...measure,
     performedAt: new Date(nowMs).toISOString(),
     ...(shown.rpeTenths === null ? {} : { rpeTenths: shown.rpeTenths }),
+  }
+}
+
+// A warm-up set takes one tap and no rest: the next warm-up set or the first work set shows at
+// once, and the guard starts here (ADR-044).
+function recordWarmup(state: WorkoutFlowState, nowMs: number): WorkoutFlowState {
+  const planned = currentExercise(state)
+  const { session } = state
+  const shown = shownValuesOf(state)
+  const body: RecordWarmupSetBody = {
+    id: createClientId(nowMs),
+    workout: {
+      programId: session.programId,
+      letter: session.day.letter,
+      startedAt: session.startedAt,
+    },
+    plannedExerciseId: planned.plannedExerciseId,
+    exerciseId: planned.exercise.id,
+    warmupNumber: state.warmupNumber as number,
+    loadG: shown.loadG,
+    reps: shown.reps as number,
+    performedAt: new Date(nowMs).toISOString(),
+  }
+  const withWarmup: WorkoutFlowState = {
+    ...state,
+    skipped: state.skipped.filter((mark) => mark.plannedExerciseId !== planned.plannedExerciseId),
+    recordedWarmups: [...state.recordedWarmups, body],
+    draft: null,
+  }
+  return {
+    ...withWarmup,
+    ...positionAt(withWarmup, state.exerciseIndex),
+    lastStepAtMs: nowMs,
+    lastStep: 'warmup',
   }
 }

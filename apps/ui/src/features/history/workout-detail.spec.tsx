@@ -180,3 +180,40 @@ describe('Given a workout whose supino sets have RPE 9 against the target RPE 8,
     })
   })
 })
+
+describe('Given a workout of the history with 2 warm-up sets before the bench press', () => {
+  const warmedUp = historyWorkout({
+    exercises: [
+      historyExercise(
+        'Supino reto',
+        [{ loadG: 42_500, reps: 10 }],
+        [
+          { loadG: 20_000, reps: 10 },
+          { loadG: 30_000, reps: 5 },
+        ],
+      ),
+    ],
+  })
+
+  describe('When its detail is shown', () => {
+    it('Then should list the warm-up sets apart from the work sets', () => {
+      renderDetail(warmedUp)
+      const warmups = screen.getByRole('list', { name: 'Aquecimento de Supino reto' })
+
+      expect(
+        within(warmups)
+          .getAllByRole('listitem')
+          .map((item) => item.textContent),
+      ).toEqual([
+        expect.stringContaining('Aquecimento 1: 20 kg, 10 repetições'),
+        expect.stringContaining('Aquecimento 2: 30 kg, 5 repetições'),
+      ])
+    })
+
+    it('Then should count only the work sets in the summary', () => {
+      renderDetail(warmedUp)
+
+      expect(screen.getByRole('list', { name: 'Resumo' })).toHaveTextContent('1 série')
+    })
+  })
+})

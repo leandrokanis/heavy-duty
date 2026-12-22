@@ -35,6 +35,8 @@ const exerciseSlugField = z.string().optional()
 const PROGRAM_ID_HINT = 'programId is the id returned by create_program or list_programs.'
 const PLANNED_EXERCISE_HINT =
   'letter is the day letter, from A to Z; exerciseSlug is the slug of the exercise in that day, such as "supino-reto".'
+const WARMUP_HINT =
+  'Optional warmupSets: the warm-up sets before the work sets, an integer from 0 to 10, only for a "reps" exercise; null counts as 0. Warm-up sets count for nothing in points, volume, windows nor records.'
 const HISTORY_HINT = 'Recorded workouts keep their letter, exercises and values.'
 const EFFORT_HINT =
   'Optional effort: targetRpeTenths is the target RPE in tenths, from 10 to 100 in half points (RPE 7.5 = 75); oneRepMaxMinPermille and oneRepMaxMaxPermille are the range of the one rep max in permille, both or none, from 1 to 1000 (75% to 82.5% = 750 and 825), only for a "reps" exercise. With a range and a one rep max from set_one_rep_max, the first set takes the lowest 2.5 kg step inside the range instead of loadG.'
@@ -66,7 +68,7 @@ export function registerProgramTools(server: McpServer, { db, now }: ToolDeps): 
   server.registerTool(
     'add_planned_exercise',
     {
-      description: `Add a catalog exercise to a program day, at the end of the day. exerciseSlug is a slug from list_exercises, such as "supino-reto". Give targetReps for a "reps" exercise or targetSeconds for a "time" exercise, never both. sets and targetReps start at 1; loadG is the load in grams (40 kg = 40000, 0 for body weight) and restSeconds the rest between sets in seconds; all are integers. ${EFFORT_HINT} letter is the day letter, from A to Z. ${PROGRAM_ID_HINT}`,
+      description: `Add a catalog exercise to a program day, at the end of the day. exerciseSlug is a slug from list_exercises, such as "supino-reto". Give targetReps for a "reps" exercise or targetSeconds for a "time" exercise, never both. sets and targetReps start at 1; loadG is the load in grams (40 kg = 40000, 0 for body weight) and restSeconds the rest between sets in seconds; all are integers. ${EFFORT_HINT} ${WARMUP_HINT} letter is the day letter, from A to Z. ${PROGRAM_ID_HINT}`,
       inputSchema: AddPlannedExerciseInputSchema.extend({
         programId: programIdField,
         letter: letterField,
@@ -129,7 +131,7 @@ export function registerProgramTools(server: McpServer, { db, now }: ToolDeps): 
   server.registerTool(
     'update_planned_exercise',
     {
-      description: `Change sets, target, load or rest of an exercise in a program day; the next workouts use the new values. Only the fields sent change. Give targetReps for a "reps" exercise or targetSeconds for a "time" exercise. sets and the target start at 1; loadG is the load in grams (42.5 kg = 42500, 0 for body weight) and restSeconds the rest in seconds; all are integers. ${EFFORT_HINT} A null targetRpeTenths, or null in both bounds of the range, clears it. ${HISTORY_HINT} ${PLANNED_EXERCISE_HINT} ${PROGRAM_ID_HINT}`,
+      description: `Change sets, target, load or rest of an exercise in a program day; the next workouts use the new values. Only the fields sent change. Give targetReps for a "reps" exercise or targetSeconds for a "time" exercise. sets and the target start at 1; loadG is the load in grams (42.5 kg = 42500, 0 for body weight) and restSeconds the rest in seconds; all are integers. ${EFFORT_HINT} A null targetRpeTenths, or null in both bounds of the range, clears it. ${WARMUP_HINT} ${HISTORY_HINT} ${PLANNED_EXERCISE_HINT} ${PROGRAM_ID_HINT}`,
       inputSchema: UpdatePlannedExerciseInputSchema.extend({
         programId: programIdField,
         letter: letterField,
@@ -163,7 +165,7 @@ export function registerProgramTools(server: McpServer, { db, now }: ToolDeps): 
   server.registerTool(
     'get_program',
     {
-      description: `Show a program with its days in plan order and each day's planned exercises in day order, with load in grams, rest in seconds, target RPE in tenths and the range of the one rep max in permille. ${PROGRAM_ID_HINT}`,
+      description: `Show a program with its days in plan order and each day's planned exercises in day order, with load in grams, rest in seconds, target RPE in tenths, the range of the one rep max in permille and the warm-up sets. ${PROGRAM_ID_HINT}`,
       inputSchema: z.object({ programId: programIdField }),
       outputSchema: ProgramSchema,
       annotations: { readOnlyHint: true },

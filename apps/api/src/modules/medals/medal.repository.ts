@@ -1,6 +1,7 @@
 import { asc } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
 import { medalAwards, workouts } from '../../db/schema.js'
+import { hasWorkSet } from '../workouts/workout.repository.js'
 
 export type MedalAwardRow = typeof medalAwards.$inferSelect
 
@@ -35,6 +36,7 @@ export function listMedalWorkouts(db: Database): MedalWorkoutRow[] {
       startedAt: workouts.startedAt,
     })
     .from(workouts)
+    .where(hasWorkSet(db))
     .orderBy(asc(workouts.startedAt), asc(workouts.id))
     .all()
 }

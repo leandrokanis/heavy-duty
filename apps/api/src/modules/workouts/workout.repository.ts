@@ -1,4 +1,4 @@
-import { and, eq } from 'drizzle-orm'
+import { and, eq, exists, type SQL } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
 import {
   exercises,
@@ -6,10 +6,17 @@ import {
   workoutSets,
   workoutSkips,
   workouts,
+  workoutWarmupSets,
 } from '../../db/schema.js'
 import type { ExerciseKind } from '../catalog/catalog.schemas.js'
 import { listPrimaryGroupsByExercise } from './today.repository.js'
-import type { Workout, WorkoutEndReason, WorkoutSet, WorkoutSkip } from './workouts.schemas.js'
+import type {
+  WarmupSet,
+  Workout,
+  WorkoutEndReason,
+  WorkoutSet,
+  WorkoutSkip,
+} from './workouts.schemas.js'
 
 export type NewWorkout = {
   id: string
@@ -226,4 +233,72 @@ export function findWorkoutSkipByExercise(
 
 export function insertWorkoutSkip(db: Database, skip: WorkoutSkip): void {
   db.insert(workoutSkips).values(skip).run()
+}
+
+const warmupSetColumns = {
+  id: workoutWarmupSets.id,
+  workoutId: workoutWarmupSets.workoutId,
+  exerciseId: workoutWarmupSets.exerciseId,
+  plannedExerciseId: workoutWarmupSets.plannedExerciseId,
+  warmupNumber: workoutWarmupSets.warmupNumber,
+  loadG: workoutWarmupSets.loadG,
+  reps: workoutWarmupSets.reps,
+  performedAt: workoutWarmupSets.performedAt,
+}
+
+export function findWarmupSetRow(db: Database, warmupSetId: string): WarmupSet | undefined {
+  return db
+    .select(warmupSetColumns)
+    .from(workoutWarmupSets)
+    .where(eq(workoutWarmupSets.id, warmupSetId))
+    .get()
+}
+
+export function existsWarmupSet(
+  db: Database,
+  workoutId: string,
+  exerciseId: string,
+  warmupNumber: number,
+): boolean {
+  return (
+    db
+      .select({ id: workoutWarmupSets.id })
+      .from(workoutWarmupSets)
+      .where(
+        and(
+          eq(workoutWarmupSets.workoutId, workoutId),
+          eq(workoutWarmupSets.exerciseId, exerciseId),
+          eq(workoutWarmupSets.warmupNumber, warmupNumber),
+        ),
+      )
+      .get() !== undefined
+  )
+}
+
+export function existsWorkSetOfExercise(
+  db: Database,
+  workoutId: string,
+  exerciseId: string,
+): boolean {
+  return (
+    db
+      .select({ id: workoutSets.id })
+      .from(workoutSets)
+      .where(and(eq(workoutSets.workoutId, workoutId), eq(workoutSets.exerciseId, exerciseId)))
+      .get() !== undefined
+  )
+}
+
+export function insertWarmupSet(db: Database, warmup: WarmupSet): void {
+  db.insert(workoutWarmupSets).values(warmup).run()
+}
+
+// A workout with at least one work set; one with only warm-up sets is still in progress (D-97-02).
+export function hasWorkSet(db: Database): SQL {
+  return exists(
+    db
+      .select({ id: workoutSets.id })
+      .from(workoutSets)
+      .where(eq(workoutSets.workoutId, workouts.id)),
+  )
 }

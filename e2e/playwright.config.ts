@@ -58,6 +58,7 @@ const EFFORT_PRESCRIPTION_SPEC = /effort-prescription\.feature\.spec\.js$/
 const SET_RPE_SPEC = /set-rpe\.feature\.spec\.js$/
 const ONE_REP_MAX_SPEC = /one-rep-max\.feature\.spec\.js$/
 const EFFORT_POINTS_SPEC = /effort-points\.feature\.spec\.js$/
+const WARMUP_SETS_SPEC = /warmup-sets\.feature\.spec\.js$/
 
 const testDir = defineBddConfig({
   features: 'features/**/*.feature',
@@ -131,6 +132,7 @@ export default defineConfig({
         SET_RPE_SPEC,
         ONE_REP_MAX_SPEC,
         EFFORT_POINTS_SPEC,
+        WARMUP_SETS_SPEC,
       ],
       dependencies: ['catalog-muscles'],
       use: { ...devices['Pixel 7'] },
@@ -535,6 +537,15 @@ export default defineConfig({
       testMatch: EFFORT_POINTS_SPEC,
       fullyParallel: false,
       dependencies: ['one-rep-max'],
+      use: { ...devices['Pixel 7'] },
+    },
+    // Replaces the active program, clears the workouts and reads the sets in the shared database,
+    // so it runs alone and one scenario at a time, after the points by the effort.
+    {
+      name: 'warmup-sets',
+      testMatch: WARMUP_SETS_SPEC,
+      fullyParallel: false,
+      dependencies: ['effort-points'],
       use: { ...devices['Pixel 7'] },
     },
   ],
