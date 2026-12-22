@@ -87,6 +87,38 @@ describe('Given agachamento-livre with the range of 75% to 80% and an informed 1
       expect(effortOf(flowOf([SQUAT, PRANCHA]))).toEqual({
         targetRpeTenths: 70,
         oneRepMax: { minPermille: 750, maxPermille: 800, oneRepMaxG: 140000 },
+        estimatedOneRepMaxG: null,
+      })
+    })
+  })
+})
+
+describe('Given agachamento-livre with an informed 1RM of 120 kg and work sets that estimate 140 kg', () => {
+  // A single rep at RPE 10 estimates the load itself; the set of 30 days ago is out of the window.
+  const estimated: TodayExercise = {
+    ...SQUAT,
+    oneRepMaxInput: {
+      informedG: 120000,
+      workSets: [
+        { performedAt: '2026-10-22T18:30:00.000Z', loadG: 200000, reps: 1, rpeTenths: 100 },
+        { performedAt: '2026-11-18T18:30:00.000Z', loadG: 140000, reps: 1, rpeTenths: 100 },
+        { performedAt: '2026-11-18T18:35:00.000Z', loadG: 140000, reps: 1, rpeTenths: 100 },
+      ],
+    },
+  }
+
+  describe('When the athlete opens the first set with no signal', () => {
+    it('Then the load is the target load of 105 kg by the estimate', () => {
+      expect(shownValuesOf(flowOf([estimated])).loadG).toBe(105000)
+    })
+  })
+
+  describe('When the screen reads the effort of the set', () => {
+    it('Then it shows the range on the estimate of 140 kg and the estimate itself', () => {
+      expect(effortOf(flowOf([estimated]))).toEqual({
+        targetRpeTenths: 70,
+        oneRepMax: { minPermille: 750, maxPermille: 800, oneRepMaxG: 140000 },
+        estimatedOneRepMaxG: 140000,
       })
     })
   })
@@ -108,7 +140,11 @@ describe('Given agachamento-livre with the range and no 1RM', () => {
 
   describe('When the screen reads the effort of the set', () => {
     it('Then it shows RPE 7 and no range', () => {
-      expect(effortOf(flowOf([noOneRepMax]))).toEqual({ targetRpeTenths: 70, oneRepMax: null })
+      expect(effortOf(flowOf([noOneRepMax]))).toEqual({
+        targetRpeTenths: 70,
+        oneRepMax: null,
+        estimatedOneRepMaxG: null,
+      })
     })
   })
 })
@@ -120,7 +156,7 @@ describe('Given supino-reto from a copy of the workout of the day saved before t
 
       expect({ loadG: shownValuesOf(state).loadG, effort: effortOf(state) }).toEqual({
         loadG: 42500,
-        effort: { targetRpeTenths: null, oneRepMax: null },
+        effort: { targetRpeTenths: null, oneRepMax: null, estimatedOneRepMaxG: null },
       })
     })
   })

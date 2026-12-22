@@ -22,6 +22,7 @@ import { EndSheet } from './end-sheet'
 import { ExerciseBar } from './exercise-bar'
 import {
   formatDurationMinutes,
+  formatEstimatedOneRepMax,
   formatOneRepMaxRange,
   formatSetShort,
   formatTargetRpe,
@@ -370,7 +371,7 @@ function SetArea({
   onAdjust: (field: AdjustField, steps: number) => void
 }) {
   const timed = planned.exercise.kind === 'time'
-  const { targetRpeTenths, oneRepMax } = effort
+  const { targetRpeTenths, oneRepMax, estimatedOneRepMaxG } = effort
   return (
     <div
       data-cue={afterPassage ? 'rest-end' : undefined}
@@ -387,6 +388,9 @@ function SetArea({
         <p className={EFFORT_TEXT_CLASS}>
           {formatOneRepMaxRange(oneRepMax.minPermille, oneRepMax.maxPermille, oneRepMax.oneRepMaxG)}
         </p>
+      ) : null}
+      {!timed && estimatedOneRepMaxG !== null ? (
+        <p className={EFFORT_TEXT_CLASS}>{formatEstimatedOneRepMax(estimatedOneRepMaxG)}</p>
       ) : null}
       <ValueWheel
         field={timed ? 'seconds' : 'reps'}

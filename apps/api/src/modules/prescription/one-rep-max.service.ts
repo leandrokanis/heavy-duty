@@ -1,13 +1,20 @@
-import { availableOneRepMaxOf, type OneRepMaxInput, PRESCRIPTION_CONFIG } from '@heavy-duty/game'
+import { type OneRepMaxInput, oneRepMaxOf, PRESCRIPTION_CONFIG } from '@heavy-duty/game'
 import type { Database } from '../../db/connection.js'
 import { DomainError } from '../../errors/domain-error.js'
 import {
   findActiveExerciseForPrescription,
   findInformedOneRepMax,
-  listRecentWorkSets,
+  listActiveRepsExercises,
   upsertInformedOneRepMax,
 } from './informed-one-rep-max.repository.js'
-import type { OneRepMax, SetOneRepMaxInput } from './prescription.schemas.js'
+import type {
+  ExerciseOneRepMax,
+  ListOneRepMaxesInput,
+  OneRepMax,
+  OneRepMaxList,
+  SetOneRepMaxInput,
+} from './prescription.schemas.js'
+import { listRecentWorkSets } from './work-set.repository.js'
 
 // The inputs of the one rep max of an exercise, as the phone freezes them at the start (ADR-043).
 export function oneRepMaxInputOf(db: Database, exerciseId: string): OneRepMaxInput {
@@ -42,12 +49,43 @@ export function setOneRepMax(db: Database, input: SetOneRepMaxInput, now: Date):
     const informedAt = now.toISOString()
     upsertInformedOneRepMax(db, { exerciseId: exercise.id, oneRepMaxG, informedAt })
     const oneRepMaxInput = oneRepMaxInputOf(db, exercise.id)
+    const current = oneRepMaxOf(oneRepMaxInput, now.getTime(), PRESCRIPTION_CONFIG)
     return {
       exerciseSlug: exercise.slug,
-      oneRepMaxG: availableOneRepMaxOf(oneRepMaxInput, now.getTime()),
-      source: oneRepMaxInput.workSets.length > 0 ? 'sets' : 'informed',
+      oneRepMaxG: current?.oneRepMaxG ?? null,
+      source: current?.source ?? (oneRepMaxInput.workSets.length > 0 ? 'sets' : 'informed'),
       informedOneRepMaxG: oneRepMaxG,
       informedAt,
     }
   })
+}
+
+// The one rep max in use now of each active reps exercise that has one, by name (ADR-043).
+export function listOneRepMaxes(
+  db: Database,
+  input: ListOneRepMaxesInput,
+  now: Date,
+): OneRepMaxList {
+  const exerciseRows = listActiveRepsExercises(db, input.exerciseSlug)
+  if (input.exerciseSlug !== undefined && exerciseRows.length === 0) {
+    throw new DomainError('exercise_not_found', 'exercício não encontrado', 'not_found_reference')
+  }
+  const oneRepMaxes = exerciseRows.flatMap((exercise): ExerciseOneRepMax[] => {
+    const oneRepMaxInput = oneRepMaxInputOf(db, exercise.id)
+    const current = oneRepMaxOf(oneRepMaxInput, now.getTime(), PRESCRIPTION_CONFIG)
+    if (current === null) return []
+    const pastSets = oneRepMaxInput.workSets.filter(
+      (set) => Date.parse(set.performedAt) < now.getTime(),
+    )
+    return [
+      {
+        exerciseSlug: exercise.slug,
+        exerciseName: exercise.name,
+        ...current,
+        lastSetAt: pastSets.at(-1)?.performedAt ?? null,
+        informedOneRepMaxG: oneRepMaxInput.informedG,
+      },
+    ]
+  })
+  return { oneRepMaxes }
 }
