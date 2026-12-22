@@ -4,8 +4,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.10 |
-| Data | 29/11/2026 |
+| Versão | 0.11 |
+| Data | 21/12/2026 |
 | Status | Rascunho — sujeito a revisão humana |
 | Classificação | Público |
 | Elaboração | Elaborado com apoio de IA (Lean Inception solo, método de Paulo Caroli, traduzido para SAFe) |
@@ -99,7 +99,7 @@ Equilíbrio: white hat 16 contra black hat 19. Ponto fraco: o lado esquerdo do o
 | É | Não é |
 |---|---|
 | Um app web pessoal: no celular, voltado para a academia; a administração passa pelo Claude, via MCP, e depois do MVP também por telas no Mac (D22) | Uma rede social ou comunidade de treino |
-| Um registro de musculação com gamificação: pontos, níveis e medalhas | Um personal trainer que monta treino ou prescreve carga |
+| Um registro de musculação com gamificação: pontos, níveis e medalhas | Um personal trainer que monta o treino: a carga sai da prescrição do programa do atleta (%1RM sobre o 1RM estimado, D114), nunca de uma sugestão do próprio app |
 | Uma ferramenta própria, rodando no kasparov | Um app de saúde geral (sono, dieta, cardio, BJJ) |
 
 | Faz | Não faz |
@@ -168,6 +168,7 @@ O próximo ciclo trimestral, em meados de dezembro de 2026, é marco do MVP, nã
 | F05 | Descanso do programa | Feature | 3 | E | $ | ♥♥ | Verde | O descanso automático mantém o ritmo sem decisão do atleta | Conta o descanso planejado; um toque pula; ao fim, abre a próxima série ou exercício |
 | F04 | Ajuste por arrasto | Feature | 4 | EE | $$ | ♥♥ | Amarelo | Ajustar sem teclado mantém a meta de um toque | Arrasto altera carga, repetições ou tempo em passos; carga não fica negativa; última série corrigível |
 | F06 | Histórico (via MCP) | Feature | 4 | E | $$ | ♥♥ | Verde | Consultar e corrigir pelo Claude mantém o histórico confiável | Consulta por intervalo; edição e remoção com confirmação |
+| F21 | Esforço por RPE e 1RM estimado | Feature | a definir | EE | $$$ | ♥♥ | Amarelo | Com o esforço prescrito e a carga pela faixa de %1RM, o atleta segue o programa como ele foi escrito e a pontuação deixa de tratar igual a série no limite e a série com folga | RPE-alvo e faixa de %1RM no programa; RPE real registrado com o alvo como padrão; 1RM estimado pelas séries recentes, com redução na volta de pausa; aquecimento fora da conta; pontos pela aderência ao RPE (D114) |
 | F20 | Histórico no celular | Feature | 4b | E | $$ | ♥♥ | Verde | Ver na academia o que já foi feito, sem abrir o Claude, mantém o app utilizável antes da gamificação | Lista de treinos com exercícios, séries e cargas; remoção com confirmação; sem edição no celular (D50) |
 | F07 | Cálculo da janela por grupo | Feature + EN01 | 5 | EE | $$$ | ♥♥ | Vermelho | Uma janela calibrada com dados reais é crível e puxa o PO de volta | Estado da janela por grupo (descansando, em janela, esfriando) pelo MCP e no treino do dia; reabertura no fim do treino; regra validada pelo PO antes da tela (EN01) |
 | F15a | Indicadores de volume por grupo | Feature | 5 | E | $$ | ♥ | Verde | Medir o O4 sem esforço manual | Volume semanal por grupo pelo MCP, com o músculo secundário contando metade |
@@ -1174,6 +1175,79 @@ Funcionalidade: Avisos por e-mail
     E a falha fica registrada na situação do sistema
 ```
 
+### F21. Esforço por RPE e 1RM estimado
+
+**Onda**: a definir
+
+O programa do atleta prescreve o esforço de cada exercício pelo RPE (escala de 1 a 10, com meio ponto; 10 é a falha, 9 deixa uma repetição, 8 deixa duas) e, nos exercícios principais, a carga por uma faixa de %1RM. As repetições e o RPE vêm do programa; a carga é o que muda de um treino para o outro (D114).
+
+- **US-F21-01.** Como atleta, quero ver o RPE-alvo de cada exercício e, nos principais, a carga calculada pela faixa de %1RM, para saber o esforço e a carga certos de cada série.
+- **US-F21-02.** Como atleta, quero registrar o RPE real de cada série, já preenchido com o alvo, para guardar o esforço que fiz sem perder o um toque por passo.
+- **US-F21-03.** Como atleta, quero ver o 1RM estimado de cada exercício a partir das minhas séries recentes, para acompanhar a força sem fazer teste máximo.
+- **US-F21-04.** Como atleta, quero que as séries de aquecimento fiquem separadas das séries de trabalho, para que o aquecimento não conte nos pontos nem no volume.
+- **US-F21-05.** Como atleta, quero que os pontos premiem cumprir o RPE-alvo, e não chegar à falha, para seguir o programa sem ser empurrado a exagerar.
+- **US-F21-06.** Como atleta, quero que a carga-alvo venha reduzida quando volto de uma pausa no exercício, e que ela se ajuste pelo RPE que eu registrar, para retomar com segurança.
+
+```gherkin
+# language: pt
+Funcionalidade: Esforço por RPE e 1RM estimado
+
+  Cenário: RPE-alvo e carga pela faixa de %1RM
+    Dado que o Agachamento livre do programa tem 4 repetições, RPE 7 e faixa de 75% a 80% do 1RM
+    E o 1RM estimado do Agachamento livre é 140 kg
+    Quando o atleta abre a série
+    Então a série mostra RPE 7
+    E a carga vem preenchida dentro da faixa de 105 kg a 112 kg
+
+  Cenário: exercício sem %1RM
+    Dado que a Rosca direta do programa tem 10 repetições e RPE 8, sem faixa de %1RM
+    Quando o atleta abre a série
+    Então a série mostra RPE 8
+    E a carga vem do último treino, como hoje (US-F03-01)
+
+  Cenário: RPE real com o alvo como padrão
+    Dado que a série tem RPE-alvo 8
+    Quando o atleta registra a série sem mudar o RPE
+    Então a série fica com RPE 8
+    E o próximo treino continua com o RPE-alvo do programa
+
+  Cenário: RPE real diferente do alvo
+    Dado que a série tem RPE-alvo 8
+    Quando o atleta ajusta o RPE para 9,5 e registra
+    Então a série fica com RPE 9,5
+
+  Cenário: 1RM estimado pelas séries recentes
+    Dado que o atleta registrou séries do Supino reto nas últimas semanas, com carga, repetições e RPE
+    Quando ele consulta o exercício
+    Então o app mostra o 1RM estimado calculado só pelas séries recentes, com mais peso para as mais novas
+
+  Cenário: aquecimento fora da conta
+    Dado que o Agachamento livre tem 4 séries de aquecimento e 1 série de trabalho
+    Quando o atleta registra as cinco séries
+    Então só a série de trabalho conta nos pontos e no volume do grupo
+
+  Cenário: pontos pela aderência ao RPE
+    Dado que a série tem RPE-alvo 8
+    Quando o atleta registra a série com RPE 8
+    Então a série rende os pontos cheios
+    E a mesma série registrada com RPE 10 não rende pontos a mais
+
+  Cenário: série bem mais leve que o alvo
+    Dado que a série tem RPE-alvo 8
+    Quando o atleta registra a série com RPE 5
+    Então a série rende menos pontos que a série no alvo
+
+  Cenário: volta de pausa
+    Dado que o último treino do Agachamento livre foi há mais de 14 dias
+    Quando o atleta abre a série
+    Então a carga-alvo vem reduzida e a série indica que é uma retomada
+
+  Cenário: retomada ajustada pelo RPE
+    Dado que o atleta voltou de uma pausa e registrou a primeira série com RPE acima do alvo
+    Quando ele abre a série seguinte do mesmo exercício
+    Então a carga-alvo já reflete o 1RM estimado com o RPE registrado
+```
+
 ---
 
 ## 10. Riscos, questões em aberto e validações pendentes
@@ -1331,6 +1405,7 @@ Funcionalidade: Avisos por e-mail
 | D111 | Um só botão de som, fixo no canto superior esquerdo das telas do treino, liga e desliga todos os sons: cronômetro, descanso e jogo. As chaves "Som" do cronômetro e do descanso e a chave "Som do jogo" da folha da sequência saem, e as duas preferências guardadas no aparelho viram uma só. Razão: feedback de uso do PO em 2026-11-29: os botões de som ficavam em lugares inconvenientes durante o treino (revisa a D60) |
 | D112 | O nível geral, na faixa de jogo, mostra só o selo da faixa e o número do nível, sem o grupo que limita, e o toque nele não faz nada. O cálculo do nível geral continua o da D67. Razão: feedback de uso do PO em 2026-11-29; o grupo de cada nível continua no mapa do corpo (D93) (revisa a D29 e a D68) |
 | D113 | A letra sugerida ganha um destaque de cor próprio, que a separa das outras letras, com os tokens de cor do `DESIGN.md` e sem depender só da cor: o rótulo "Sugerida" continua. Razão: feedback de uso do PO em 2026-11-29: a letra sugerida pelas janelas não se destacava o bastante das outras (complementa a US-F12-01) |
+| D114 | O esforço de cada exercício passa a fazer parte do programa e do registro: RPE-alvo (1 a 10, com meio ponto) e, nos exercícios principais, faixa de %1RM; a carga-alvo sai da faixa aplicada ao 1RM estimado pelas séries recentes do atleta, reduzida na volta de uma pausa no exercício e corrigida pelo RPE registrado. O aquecimento fica separado das séries de trabalho e não conta em pontos nem volume, e os pontos premiam a aderência ao RPE-alvo, não a falha. O "Não é" da Seção 5 muda: o app não monta o treino, mas aplica a prescrição de carga do programa do atleta. O ajuste da janela pelo esforço fica para a recalibração da janela (#46). Os dias de pausa e a redução da carga na retomada são parâmetros a calibrar. Razão: o programa do PO (Powerbuilding 2.0) prescreve o esforço por RPE e a carga por %1RM; sem isso, "3 × 10" não diz se é até a falha ou com folga, e a volta de uma pausa (doença) começava com carga errada. Decisão do PO em 2026-12-21 (F21) |
 
 ---
 
@@ -1339,7 +1414,7 @@ Funcionalidade: Avisos por e-mail
 | Objetivo | Features | Stories |
 |---|---|---|
 | O5. Um toque por passo | F03, F04, F05 | US-F03-01, US-F03-02, US-F03-03, US-F03-04, US-F03-05, US-F03-06, US-F03-07, US-F03-08, US-F03-09, US-F03-10, US-F04-01, US-F04-02, US-F05-01, US-F05-02, US-F05-03 |
-| O4. Progressão de carga | F02, F03, F06, F20; depois F15a, F18 e F10 | US-F02-01, US-F02-02, US-F03-02, US-F03-10, US-F06-01, US-F20-01, US-F20-02, US-F15a-01, US-F18-01 |
+| O4. Progressão de carga | F02, F03, F06, F20; depois F15a, F18, F10 e F21 | US-F02-01, US-F02-02, US-F03-02, US-F03-10, US-F06-01, US-F20-01, US-F20-02, US-F15a-01, US-F18-01, US-F21-01 a US-F21-06 |
 | O1. Regularidade | F07, F08, F09, F10, F11, F12, F15b, F17, F19 (pós-MVP); o MVP gera os dados para a EN01 | EN01-01, EN01-02, US-F07-01 a US-F07-03, US-F10-01 a US-F10-05, US-F12-01, US-F15b-01, US-F15b-02, US-F08-01, US-F09-01, US-F09-02, US-F11-01 a US-F11-03, US-F17-01 a US-F17-04, US-F19-01, US-F19-02 |
 | NFR01. Dados próprios | F14, F16 | US-F14-01, US-F14-02, US-F16-01 |
 | Administração | F01, F02, F06, F16 | US-F01-01, US-F01-02, US-F02-01, US-F02-02, US-F06-01, US-F06-02, US-F16-01 |
