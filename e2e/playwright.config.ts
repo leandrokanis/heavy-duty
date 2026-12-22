@@ -60,6 +60,7 @@ const ONE_REP_MAX_SPEC = /one-rep-max\.feature\.spec\.js$/
 const EFFORT_POINTS_SPEC = /effort-points\.feature\.spec\.js$/
 const WARMUP_SETS_SPEC = /warmup-sets\.feature\.spec\.js$/
 const COMEBACK_LOAD_SPEC = /comeback-load\.feature\.spec\.js$/
+const WORKOUT_SCREEN_FIT_SPEC = /workout-screen-fit\.feature\.spec\.js$/
 
 const testDir = defineBddConfig({
   features: 'features/**/*.feature',
@@ -135,6 +136,7 @@ export default defineConfig({
         EFFORT_POINTS_SPEC,
         WARMUP_SETS_SPEC,
         COMEBACK_LOAD_SPEC,
+        WORKOUT_SCREEN_FIT_SPEC,
       ],
       dependencies: ['catalog-muscles'],
       use: { ...devices['Pixel 7'] },
@@ -557,6 +559,15 @@ export default defineConfig({
       testMatch: COMEBACK_LOAD_SPEC,
       fullyParallel: false,
       dependencies: ['warmup-sets'],
+      use: { ...devices['Pixel 7'] },
+    },
+    // Replaces the active program and clears the workouts, so it runs alone and one scenario at a
+    // time, after the reduced load back from a pause.
+    {
+      name: 'workout-screen-fit',
+      testMatch: WORKOUT_SCREEN_FIT_SPEC,
+      fullyParallel: false,
+      dependencies: ['comeback-load'],
       use: { ...devices['Pixel 7'] },
     },
   ],

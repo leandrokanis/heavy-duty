@@ -12,17 +12,24 @@ export const metadata: Metadata = {
   icons: { apple: '/icons/apple-touch-icon.png' },
 }
 
-// DESIGN.md, Section 5.1: viewport-fit=cover with safe-area insets.
+// DESIGN.md, Section 5.1: viewport-fit=cover with safe-area insets, and the status bar on the
+// page background (--color-background), light and dark.
 export const viewport: Viewport = {
   width: 'device-width',
   initialScale: 1,
   viewportFit: 'cover',
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#f2f3f7' },
+    { media: '(prefers-color-scheme: dark)', color: '#06070a' },
+  ],
 }
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
     <html lang="pt-BR">
       <body>
+        {/* A fixed band on the edge turns the blur of the iOS 26 status bar into a solid color. */}
+        <div aria-hidden="true" className="status-bar-band" />
         <ToastProvider>
           <AuthGate>{children}</AuthGate>
         </ToastProvider>

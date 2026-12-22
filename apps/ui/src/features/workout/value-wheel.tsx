@@ -48,9 +48,10 @@ export type ValueWheelProps = {
 }
 
 const WHEEL_CLASS = {
+  // On a crowded workout screen the regular wheel drops its neighbors (DESIGN.md 9.4).
   regular: {
-    area: 'h-26',
-    rows: 'grid-rows-[1.375rem_3.75rem_1.375rem]',
+    area: 'h-26 group-data-compact/fit:h-14',
+    rows: 'grid-rows-[1.375rem_3.75rem_1.375rem] group-data-compact/fit:grid-rows-[3.5rem]',
     value: 'text-(length:--font-size-wheel)',
   },
   compact: {
@@ -197,7 +198,7 @@ export function ValueWheel({
               {size === 'regular' ? (
                 <span
                   aria-hidden="true"
-                  className="min-h-[1.25rem] font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
+                  className="min-h-[1.25rem] font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60 group-data-compact/fit:hidden"
                 >
                   {neighbors && aboveValue !== null && aboveValue >= MINIMUMS[field]
                     ? formatFieldValue(field, aboveValue)
@@ -223,7 +224,7 @@ export function ValueWheel({
               {size === 'regular' ? (
                 <span
                   aria-hidden="true"
-                  className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60"
+                  className="font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-title-3) leading-none tabular-nums opacity-60 group-data-compact/fit:hidden"
                 >
                   {neighbors && value !== null && value < MAXIMUMS[field]
                     ? formatFieldValue(field, adjustValue(field, value, 1))
