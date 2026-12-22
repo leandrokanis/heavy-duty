@@ -1,5 +1,6 @@
-import { personalRecordsOf } from '@heavy-duty/game'
+import { PRESCRIPTION_CONFIG, personalRecordsOf, prescribedLoadGOf } from '@heavy-duty/game'
 import type { Database } from '../../db/connection.js'
+import { oneRepMaxInputOf } from '../prescription/one-rep-max.service.js'
 import {
   findActiveProgramRow,
   listPlannedExerciseRows,
@@ -15,7 +16,9 @@ import {
 import { estimateDurationSeconds, suggestLetter } from './today.rules.js'
 import type { LoadSource, Today, TodayDay, TodayExercise } from './workouts.schemas.js'
 
-export function getToday(db: Database): Today {
+// now is the instant of the reading: the list of letters shows the target load of now, and the
+// workout screen computes it again with the start of the workout (ADR-043).
+export function getToday(db: Database, now: Date): Today {
   const program = findActiveProgramRow(db)
   if (!program) {
     return { program: null, suggestedLetter: null, days: [] }
@@ -35,12 +38,29 @@ export function getToday(db: Database): Today {
   const groupsByExercise = listPrimaryGroupsByExercise(db, exerciseIds)
   const secondaryGroupsByExercise = listSecondaryGroupsByExercise(db, exerciseIds)
   const repsSets = listRepsSetsByExercise(db, exerciseIds)
+  const oneRepMaxInputs = new Map(
+    plannedRows
+      .filter((planned) => planned.exercise.kind === 'reps')
+      .map((planned) => [planned.exercise.id, oneRepMaxInputOf(db, planned.exercise.id)]),
+  )
   const days = dayRows.map((day): TodayDay => {
     const exercises = plannedRows
       .filter((planned) => planned.programDayId === day.id)
       .map((planned): TodayExercise => {
         const lastLoadG = lastLoads.get(planned.exercise.id)
-        const loadSource: LoadSource = lastLoadG === undefined ? 'program' : 'last_workout'
+        const oneRepMaxInput = oneRepMaxInputs.get(planned.exercise.id) ?? null
+        const targetLoadG = prescribedLoadGOf(
+          planned,
+          oneRepMaxInput,
+          now.getTime(),
+          PRESCRIPTION_CONFIG,
+        )
+        const loadSource: LoadSource =
+          targetLoadG !== null
+            ? 'one_rep_max'
+            : lastLoadG === undefined
+              ? 'program'
+              : 'last_workout'
         return {
           plannedExerciseId: planned.id,
           exercise: planned.exercise,
@@ -49,11 +69,15 @@ export function getToday(db: Database): Today {
           targetSeconds: planned.targetSeconds,
           restSeconds: planned.restSeconds,
           plannedLoadG: planned.loadG,
-          loadG: lastLoadG ?? planned.loadG,
+          loadG: targetLoadG ?? lastLoadG ?? planned.loadG,
           loadSource,
           muscleGroups: groupsByExercise.get(planned.exercise.id) ?? [],
           records: personalRecordsOf(repsSets.get(planned.exercise.id) ?? []),
           secondaryMuscleGroups: secondaryGroupsByExercise.get(planned.exercise.id) ?? [],
+          targetRpeTenths: planned.targetRpeTenths,
+          oneRepMaxMinPermille: planned.oneRepMaxMinPermille,
+          oneRepMaxMaxPermille: planned.oneRepMaxMaxPermille,
+          oneRepMaxInput,
         }
       })
     return {

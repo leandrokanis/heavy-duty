@@ -137,6 +137,10 @@ describe("Given an older inactive program and the active hypertrophy program wit
           muscleGroups: [{ slug: 'chest', name: 'peito' }],
           records: [],
           secondaryMuscleGroups: [],
+          targetRpeTenths: null,
+          oneRepMaxMinPermille: null,
+          oneRepMaxMaxPermille: null,
+          oneRepMaxInput: { informedG: null, workSets: [] },
         },
       })
     })
@@ -344,6 +348,10 @@ describe("Given letter 'A' with prancha 3 x 45 s at 0 g and no workout", () => {
         muscleGroups: [{ slug: 'abs', name: 'abdômen' }],
         records: [],
         secondaryMuscleGroups: [],
+        targetRpeTenths: null,
+        oneRepMaxMinPermille: null,
+        oneRepMaxMaxPermille: null,
+        oneRepMaxInput: null,
       })
     })
   })

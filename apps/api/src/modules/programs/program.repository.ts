@@ -32,6 +32,9 @@ export type NewPlannedExercise = {
   targetSeconds: number | null
   loadG: number
   restSeconds: number
+  targetRpeTenths: number | null
+  oneRepMaxMinPermille: number | null
+  oneRepMaxMaxPermille: number | null
 }
 
 export type PlannedExerciseRow = PlannedExercise & { id: string; programDayId: string }
@@ -196,6 +199,9 @@ export function listPlannedExerciseRows(
       targetSeconds: plannedExercises.targetSeconds,
       loadG: plannedExercises.loadG,
       restSeconds: plannedExercises.restSeconds,
+      targetRpeTenths: plannedExercises.targetRpeTenths,
+      oneRepMaxMinPermille: plannedExercises.oneRepMaxMinPermille,
+      oneRepMaxMaxPermille: plannedExercises.oneRepMaxMaxPermille,
     })
     .from(plannedExercises)
     .innerJoin(exercises, eq(plannedExercises.exerciseId, exercises.id))
@@ -204,10 +210,25 @@ export function listPlannedExerciseRows(
     .all()
 }
 
-export type PlannedExerciseRef = { id: string; exercise: ExerciseRow }
+export type OneRepMaxRange = {
+  oneRepMaxMinPermille: number | null
+  oneRepMaxMaxPermille: number | null
+}
+
+export type PlannedExerciseRef = { id: string; exercise: ExerciseRow } & OneRepMaxRange
 
 export type PlannedExerciseChanges = Partial<
-  Pick<NewPlannedExercise, 'sets' | 'targetReps' | 'targetSeconds' | 'loadG' | 'restSeconds'>
+  Pick<
+    NewPlannedExercise,
+    | 'sets'
+    | 'targetReps'
+    | 'targetSeconds'
+    | 'loadG'
+    | 'restSeconds'
+    | 'targetRpeTenths'
+    | 'oneRepMaxMinPermille'
+    | 'oneRepMaxMaxPermille'
+  >
 >
 
 // No archived filter: an exercise archived after it joined the plan stays editable.
@@ -225,6 +246,8 @@ export function findPlannedExerciseRow(
         name: exercises.name,
         kind: exercises.kind,
       },
+      oneRepMaxMinPermille: plannedExercises.oneRepMaxMinPermille,
+      oneRepMaxMaxPermille: plannedExercises.oneRepMaxMaxPermille,
     })
     .from(plannedExercises)
     .innerJoin(exercises, eq(plannedExercises.exerciseId, exercises.id))

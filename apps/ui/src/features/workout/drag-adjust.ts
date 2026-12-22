@@ -1,8 +1,14 @@
+import { PRESCRIPTION_CONFIG } from '@heavy-duty/game'
 import { formatLoadKg } from './format'
 
 export type AdjustField = 'loadG' | 'reps' | 'seconds'
 
-export const DRAG_STEPS: Record<AdjustField, number> = { loadG: 2_500, reps: 1, seconds: 5 }
+// The load step is the one of the target load, so a drag lands on the steps of the range (ADR-043).
+export const DRAG_STEPS: Record<AdjustField, number> = {
+  loadG: PRESCRIPTION_CONFIG.loadStepG,
+  reps: 1,
+  seconds: 5,
+}
 
 export const MINIMUMS: Record<AdjustField, number> = { loadG: 0, reps: 1, seconds: 1 }
 
