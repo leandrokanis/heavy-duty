@@ -505,11 +505,17 @@ function planOf(state: WorkoutFlowState, planned: TodayExercise): SetPlan {
     plannedLoadG: targetLoadGOf(state, planned) ?? planned.plannedLoadG,
     targetReps: planned.targetReps,
     targetSeconds: planned.targetSeconds,
+    targetRpeTenths: planned.targetRpeTenths ?? null,
   }
 }
 
 function measureOf(set: RecordWorkoutSetBody) {
-  return { loadG: set.loadG, reps: set.reps ?? null, seconds: set.seconds ?? null }
+  return {
+    loadG: set.loadG,
+    reps: set.reps ?? null,
+    seconds: set.seconds ?? null,
+    rpeTenths: set.rpeTenths ?? null,
+  }
 }
 
 // The doubles of a group at the instant of the set, by its window frozen at the start: inside the

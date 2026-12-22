@@ -15,9 +15,10 @@ import {
 import { type GroupTraining, groupTrainingsOf, type WindowSet, windowOf } from './window.rules.js'
 import type { GameParameters } from './windows.config.js'
 
-// A recorded set with its frozen plan (ADR-033): the plan of the exercise and the planned sets of
-// each primary group in the letter, null when the workout lost its letter.
+// A recorded set with its RPE and its frozen plan (ADR-033): the plan of the exercise and the
+// planned sets of each primary group in the letter, null when the workout lost its letter.
 export type ProgressSet = WindowSet & {
+  rpeTenths?: number | null
   plan: SetPlan | null
   plannedGroupSets: Record<string, number> | null
 }
