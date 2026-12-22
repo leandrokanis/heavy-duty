@@ -145,3 +145,38 @@ describe('Given a workout of the history', () => {
     })
   })
 })
+
+describe('Given a workout whose supino sets have RPE 9 against the target RPE 8, and RPE 8 with no target', () => {
+  const supino = historyExercise('Supino reto', [
+    { loadG: 42_500, reps: 10 },
+    { loadG: 42_500, reps: 8 },
+    { loadG: 42_500, reps: 8 },
+  ])
+  const effort = [
+    { rpeTenths: 90, targetRpeTenths: 80 },
+    { rpeTenths: 80, targetRpeTenths: null },
+    { rpeTenths: null, targetRpeTenths: null },
+  ]
+  const WITH_RPE = historyWorkout({
+    exercises: [
+      { ...supino, sets: supino.sets.map((set, index) => ({ ...set, ...effort[index] })) },
+    ],
+  })
+
+  describe('When its detail is shown', () => {
+    it('Then each set reads its RPE and its target RPE when it has them', () => {
+      renderDetail(WITH_RPE)
+      const sets = screen.getByRole('list', { name: 'Séries de Supino reto' })
+
+      expect(
+        within(sets)
+          .getAllByRole('listitem')
+          .map((item) => item.querySelector('.sr-only')?.textContent),
+      ).toEqual([
+        'Série 1: 42,5 kg, 10 repetições, RPE 9, alvo 8',
+        'Série 2: 42,5 kg, 8 repetições, RPE 8',
+        'Série 3: 42,5 kg, 8 repetições',
+      ])
+    })
+  })
+})

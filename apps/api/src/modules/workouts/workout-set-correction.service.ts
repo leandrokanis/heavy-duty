@@ -6,10 +6,10 @@ import {
   findWorkoutSetRow,
   updateWorkoutSetValues,
 } from './workout.repository.js'
-import { parseMeasuredValues, parseMeasureOfKind } from './workout-set.service.js'
+import { parseMeasuredValues, parseMeasureOfKind, parseRpe } from './workout-set.service.js'
 import type { CorrectWorkoutSetBody, WorkoutSet } from './workouts.schemas.js'
 
-export type SetValues = Pick<WorkoutSet, 'loadG' | 'reps' | 'seconds'>
+export type SetValues = Pick<WorkoutSet, 'loadG' | 'reps' | 'seconds' | 'rpeTenths'>
 
 export type CheckedSetCorrection = { stored: WorkoutSet; values: SetValues }
 
@@ -37,9 +37,15 @@ export function checkSetCorrection(
   if (kind) {
     parseMeasureOfKind(kind, { ...input, loadG })
   }
+  parseRpe(input.rpeTenths)
   return {
     stored,
-    values: { loadG, reps: input.reps ?? null, seconds: input.seconds ?? null },
+    values: {
+      loadG,
+      reps: input.reps ?? null,
+      seconds: input.seconds ?? null,
+      rpeTenths: input.rpeTenths === undefined ? stored.rpeTenths : input.rpeTenths,
+    },
   }
 }
 
@@ -53,7 +59,8 @@ export function writeSetCorrection(
   const changed =
     values.loadG !== stored.loadG ||
     values.reps !== stored.reps ||
-    values.seconds !== stored.seconds
+    values.seconds !== stored.seconds ||
+    values.rpeTenths !== stored.rpeTenths
   updateWorkoutSetValues(
     db,
     stored.id,

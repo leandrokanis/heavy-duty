@@ -22,6 +22,7 @@ export function editWorkoutSet(
       loadG: input.loadG,
       reps: input.reps,
       seconds: input.seconds,
+      rpeTenths: input.rpeTenths,
     })
     const exercise = snapshot.workout.exercises.find(
       (entry) => entry.exercise.id === stored.exerciseId,
@@ -50,7 +51,12 @@ export function editWorkoutSet(
       },
       exercise: exercise.exercise,
       set: { id: setId, setNumber: stored.setNumber },
-      before: { loadG: stored.loadG, reps: stored.reps, seconds: stored.seconds },
+      before: {
+        loadG: stored.loadG,
+        reps: stored.reps,
+        seconds: stored.seconds,
+        rpeTenths: stored.rpeTenths,
+      },
       after: values,
     }
   })
