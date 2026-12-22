@@ -20,7 +20,7 @@ import { DoneExercisesSummary } from './done-exercises-summary'
 import type { AdjustField } from './drag-adjust'
 import { EndSheet } from './end-sheet'
 import { ExerciseBar } from './exercise-bar'
-import { formatDurationMinutes, formatSetShort } from './format'
+import { formatDurationMinutes, formatOneRepMaxRange, formatRpe, formatSetShort } from './format'
 import { LastSetButton } from './last-set-button'
 import { LeftOutSummary } from './left-out-summary'
 import { LetterBadge } from './letter-badge'
@@ -51,6 +51,8 @@ import {
   canSkipOf,
   currentExercise,
   deadlineOf,
+  type EffortView,
+  effortOf,
   exerciseProgressOf,
   frozenLevelsOf,
   type LevelCelebration as LevelCelebrationValue,
@@ -339,20 +341,27 @@ function CountdownArea({ value }: { value: number }) {
   )
 }
 
+// Secondary text beside the measure and under the load, as the record mark (DESIGN.md).
+const EFFORT_TEXT_CLASS =
+  'm-0 text-center font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-footnote) tabular-nums'
+
 function SetArea({
   planned,
   values,
+  effort,
   recordMark,
   afterPassage,
   onAdjust,
 }: {
   planned: TodayExercise
   values: SetValues
+  effort: EffortView
   recordMark: RecordMarkValue | null
   afterPassage: boolean
   onAdjust: (field: AdjustField, steps: number) => void
 }) {
   const timed = planned.exercise.kind === 'time'
+  const { targetRpeTenths, oneRepMax } = effort
   return (
     <div
       data-cue={afterPassage ? 'rest-end' : undefined}
@@ -365,9 +374,19 @@ function SetArea({
         value={values.loadG}
         onAdjust={(steps) => onAdjust('loadG', steps)}
       />
+      {oneRepMax ? (
+        <p className={EFFORT_TEXT_CLASS}>
+          {formatOneRepMaxRange(oneRepMax.minPermille, oneRepMax.maxPermille, oneRepMax.oneRepMaxG)}
+        </p>
+      ) : null}
       <ValueWheel
         field={timed ? 'seconds' : 'reps'}
         label={timed ? 'Tempo' : 'Repetições'}
+        adornment={
+          targetRpeTenths === null ? null : (
+            <span className={EFFORT_TEXT_CLASS}>{formatRpe(targetRpeTenths)}</span>
+          )
+        }
         value={(timed ? values.seconds : values.reps) as number}
         onAdjust={(steps) => onAdjust(timed ? 'seconds' : 'reps', steps)}
       />
@@ -657,6 +676,7 @@ export function WorkoutScreen({
                   key={`${state.exerciseIndex}-${setNumber}`}
                   planned={planned}
                   values={shownValuesOf(state)}
+                  effort={effortOf(state)}
                   recordMark={recordMarkOf(state)}
                   afterPassage={state.lastStepAtMs !== null}
                   onAdjust={(field, steps) => dispatch({ type: 'adjust', field, steps })}

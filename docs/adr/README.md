@@ -48,6 +48,7 @@ Uma ADR registra uma decisão de arquitetura que continua valendo: o contexto, a
 | [ADR-040](040-medalhas-gravadas-na-conquista.md) | Medalhas gravadas na conquista | Aceita |
 | [ADR-041](041-resumo-semanal-por-email.md) | Resumo semanal por e-mail | Aceita |
 | [ADR-042](042-pull-request-na-dev-e-release-na-main.md) | Pull request para a dev e release por pull request para a main | Aceita |
+| [ADR-043](043-prescricao-da-carga-pelo-esforco.md) | Prescrição da carga pelo esforço | Aceita |
 
 ## Regras
 

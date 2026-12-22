@@ -41,6 +41,17 @@ Decidido pelo PO em 2026-11-24, pelo coordenador da onda 6a; a decisão continua
 - **Treino sem letra.** O recálculo conta as séries registradas do grupo, como principal, naquele treino.
 - **O app web.** O provisório conta as séries planejadas do grupo na letra do treino do dia congelada no início do treino, a mesma letra que a API lê no registro.
 
+## Adendo da US-F21-01: RPE-alvo e carga-alvo
+
+Decidido pelo PO em 2026-12-21, nas decisões comuns da F21; a decisão continua Aceita. A série precisa guardar o esforço e a carga que o atleta viu, para os pontos ficarem relativos a esse plano (ADR-043).
+
+- **Coluna nova.** `workout_sets.target_rpe_tenths` guarda o RPE-alvo do exercício do programa no instante do registro, em décimos, na mesma transação, como `target_reps`.
+- **Carga-alvo como carga planejada.** No exercício com faixa de %1RM e com 1RM, `planned_load_g` guarda a carga-alvo do momento do registro, calculada com o início do treino como instante de referência (ADR-043). No exercício sem faixa, ou com faixa e sem 1RM, `planned_load_g` continua a carga do programa.
+- **Faixa fora do plano congelado.** Nenhuma regra lê a faixa depois do registro, então a faixa não entra na série.
+- **Corpo sem mudança.** O corpo do `POST /api/workouts/{workoutId}/sets` não ganha o plano: a API calcula a carga-alvo com a mesma função do app web.
+- **Séries antigas.** A migração `0020_effort_prescription` deixa `target_rpe_tenths` nulo nas séries já gravadas, porque o RPE-alvo não existia no dia do registro.
+- **Correção.** A correção da última série e `update_workout_set` continuam sem mudar o plano congelado.
+
 ## Consequências
 
 - Editar o programa pelo MCP não muda pontos nem níveis passados, inclusive o número de séries da letra (adendo da US-F10-02).

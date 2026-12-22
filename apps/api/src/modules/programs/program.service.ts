@@ -17,6 +17,7 @@ import {
   listProgramDayRows,
   listProgramRows,
   markProgramActive,
+  type OneRepMaxRange,
   type PlannedExerciseChanges,
   type PlannedExerciseRef,
   type ProgramDayRow,
@@ -171,6 +172,11 @@ export function addPlannedExercise(
       throw new DomainError('exercise_not_found', 'exercício não encontrado', 'not_found_reference')
     }
     const target = parseTarget(exercise, input)
+    const targetRpeTenths = parseTargetRpe(input.targetRpeTenths ?? null)
+    const range = parseOneRepMaxRange(exercise, {
+      oneRepMaxMinPermille: input.oneRepMaxMinPermille ?? null,
+      oneRepMaxMaxPermille: input.oneRepMaxMaxPermille ?? null,
+    })
     if (existsPlannedExercise(db, day.id, exercise.id)) {
       throw new DomainError('planned_exercise_duplicated', 'exercício já está na letra', 'conflict')
     }
@@ -183,6 +189,8 @@ export function addPlannedExercise(
       targetSeconds: exercise.kind === 'time' ? target : null,
       loadG,
       restSeconds,
+      targetRpeTenths,
+      ...range,
     })
     return getProgram(db, program.id)
   })
@@ -205,7 +213,11 @@ export function updatePlannedExercise(
       requireProgramDay(db, program.id, letter).id,
       exerciseSlug,
     )
-    const changes = { ...measures, ...parseTargetChange(planned.exercise, input) }
+    const changes = {
+      ...measures,
+      ...parseTargetChange(planned.exercise, input),
+      ...parseEffortChanges(planned, input),
+    }
     if (Object.keys(changes).length > 0) {
       updatePlannedExerciseRow(db, planned.id, changes)
     }
@@ -269,6 +281,64 @@ function parseTargetChange(
     throw new DomainError('planned_exercise_target_invalid', 'alvo inválido', 'invalid')
   }
   return { [column]: target }
+}
+
+// Absent keeps the value and null clears it; the range is checked as it ends up (ADR-043).
+function parseEffortChanges(
+  planned: PlannedExerciseRef,
+  input: UpdatePlannedExerciseInput,
+): PlannedExerciseChanges {
+  const changes: PlannedExerciseChanges = {}
+  if (input.targetRpeTenths !== undefined) {
+    changes.targetRpeTenths = parseTargetRpe(input.targetRpeTenths)
+  }
+  if (input.oneRepMaxMinPermille !== undefined || input.oneRepMaxMaxPermille !== undefined) {
+    Object.assign(
+      changes,
+      parseOneRepMaxRange(planned.exercise, {
+        oneRepMaxMinPermille:
+          input.oneRepMaxMinPermille === undefined
+            ? planned.oneRepMaxMinPermille
+            : input.oneRepMaxMinPermille,
+        oneRepMaxMaxPermille:
+          input.oneRepMaxMaxPermille === undefined
+            ? planned.oneRepMaxMaxPermille
+            : input.oneRepMaxMaxPermille,
+      }),
+    )
+  }
+  return changes
+}
+
+// RPE in tenths, from 1 to 10 in half points: 75 is RPE 7.5 (ADR-043).
+function parseTargetRpe(value: number | null): number | null {
+  if (value === null) return null
+  if (!Number.isSafeInteger(value) || value < 10 || value > 100 || value % 5 !== 0) {
+    throw new DomainError(
+      'planned_exercise_rpe_invalid',
+      'RPE-alvo inválido: informe de 10 a 100, em décimos de meio em meio ponto (75 para RPE 7,5)',
+      'invalid',
+    )
+  }
+  return value
+}
+
+function isPermille(value: number | null): value is number {
+  return Number.isSafeInteger(value) && (value as number) >= 1 && (value as number) <= 1000
+}
+
+// Both bounds or none, in permille from 1 to 1000, only on a reps exercise (ADR-043).
+function parseOneRepMaxRange(exercise: ExerciseRow, range: OneRepMaxRange): OneRepMaxRange {
+  const { oneRepMaxMinPermille: min, oneRepMaxMaxPermille: max } = range
+  if (min === null && max === null) return range
+  if (exercise.kind !== 'reps' || !isPermille(min) || !isPermille(max) || min > max) {
+    throw new DomainError(
+      'planned_exercise_one_rep_max_invalid',
+      'faixa de %1RM inválida: informe os dois limites em permil, de 1 a 1000, com o mínimo até o máximo (750 para 75%), só em exercício de repetições',
+      'invalid',
+    )
+  }
+  return range
 }
 
 type MeasureErrors = {
