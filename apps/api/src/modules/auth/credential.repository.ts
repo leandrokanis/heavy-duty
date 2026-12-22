@@ -1,4 +1,4 @@
-import { eq } from 'drizzle-orm'
+import { desc, eq } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
 import { authCredentials } from '../../db/schema.js'
 import type { CredentialDescriptor, StoredCredential } from './webauthn.js'
@@ -28,10 +28,16 @@ export function listCredentialIds(db: Database): string[] {
     .map((row) => row.credentialId)
 }
 
+// Chromium refuses a registration whose excludeCredentials has more than 64 entries, so the list
+// keeps the most recent passkeys; an older one left out could only be enrolled again (ADR-019).
+export const MAX_EXCLUDED_CREDENTIALS = 64
+
 export function listCredentialDescriptors(db: Database): CredentialDescriptor[] {
   return db
     .select({ credentialId: authCredentials.credentialId, transports: authCredentials.transports })
     .from(authCredentials)
+    .orderBy(desc(authCredentials.createdAt), desc(authCredentials.id))
+    .limit(MAX_EXCLUDED_CREDENTIALS)
     .all()
     .map((row) => ({ credentialId: row.credentialId, transports: parseTransports(row.transports) }))
 }
