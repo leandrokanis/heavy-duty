@@ -1,10 +1,72 @@
 import { describe, expect, it } from 'vitest'
 import {
   availableOneRepMaxOf,
+  estimatedOneRepMaxOf,
+  type OneRepMaxInput,
+  oneRepMaxOf,
+  oneRepMaxOfSet,
   PRESCRIPTION_CONFIG,
   prescribedLoadGOf,
   targetLoadGOf,
 } from './index.ts'
+
+describe('oneRepMaxOfSet', () => {
+  const performedAt = '2026-12-18T10:00:00.000Z'
+
+  describe('Given 100 kg for 5 reps at RPE 8', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then it is Epley with the 2 reps in reserve, rounded to the gram', () => {
+        const set = { performedAt, loadG: 100000, reps: 5, rpeTenths: 80 }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBe(123333)
+      })
+    })
+  })
+
+  describe('Given a single rep at RPE 10', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then it is the load itself', () => {
+        const set = { performedAt, loadG: 140000, reps: 1, rpeTenths: 100 }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBe(140000)
+      })
+    })
+  })
+
+  describe('Given a set with no RPE', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then the set counts as RPE 10', () => {
+        const set = { performedAt, loadG: 100000, reps: 5, rpeTenths: null }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBe(116667)
+      })
+    })
+  })
+
+  describe('Given a set with more than 12 reps to failure', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then there is none', () => {
+        const set = { performedAt, loadG: 40000, reps: 12, rpeTenths: 85 }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBeNull()
+      })
+    })
+  })
+
+  describe('Given a set with exactly 12 reps to failure', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then it still counts', () => {
+        const set = { performedAt, loadG: 30000, reps: 10, rpeTenths: 80 }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBe(42000)
+      })
+    })
+  })
+
+  describe('Given a set with no load', () => {
+    describe('When the one rep max of the set is taken', () => {
+      it('Then there is none', () => {
+        const set = { performedAt, loadG: 0, reps: 10, rpeTenths: 80 }
+        expect(oneRepMaxOfSet(set, PRESCRIPTION_CONFIG)).toBeNull()
+      })
+    })
+  })
+})
 
 describe('targetLoadGOf', () => {
   describe('Given a one rep max of 140 kg', () => {
@@ -38,33 +100,130 @@ describe('targetLoadGOf', () => {
   })
 })
 
-describe('availableOneRepMaxOf', () => {
+describe('estimatedOneRepMaxOf', () => {
   const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+  const dayMs = 86_400_000
+  const hourMs = 3_600_000
+  const at = (ms: number) => new Date(ms).toISOString()
+
+  describe('Given a set from today and one from 27 days ago', () => {
+    const workSets = [
+      { performedAt: at(referenceMs - hourMs), loadG: 100000, reps: 5, rpeTenths: 80 },
+      {
+        performedAt: at(referenceMs - 27 * dayMs - hourMs),
+        loadG: 100000,
+        reps: 5,
+        rpeTenths: null,
+      },
+    ]
+
+    describe('When the estimated one rep max is taken', () => {
+      it('Then today weighs 28 and 27 days ago weighs 1', () => {
+        expect(estimatedOneRepMaxOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(123103)
+      })
+    })
+  })
+
+  describe('Given only a set from 28 days ago', () => {
+    const workSets = [
+      { performedAt: at(referenceMs - 28 * dayMs), loadG: 100000, reps: 5, rpeTenths: 80 },
+    ]
+
+    describe('When the estimated one rep max is taken', () => {
+      it('Then the set is out of the window and there is none', () => {
+        expect(estimatedOneRepMaxOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBeNull()
+      })
+    })
+  })
+
+  describe('Given a set from the reference on', () => {
+    const workSets = [
+      { performedAt: at(referenceMs - hourMs), loadG: 100000, reps: 1, rpeTenths: 100 },
+      { performedAt: at(referenceMs), loadG: 120000, reps: 1, rpeTenths: 100 },
+    ]
+
+    describe('When the estimated one rep max is taken', () => {
+      it('Then only the sets before the reference count', () => {
+        expect(estimatedOneRepMaxOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(100000)
+      })
+    })
+  })
+
+  describe('Given two sets of the same day that average half a gram', () => {
+    const workSets = [
+      { performedAt: at(referenceMs - hourMs), loadG: 100001, reps: 1, rpeTenths: 100 },
+      { performedAt: at(referenceMs - 2 * hourMs), loadG: 100000, reps: 1, rpeTenths: 100 },
+    ]
+
+    describe('When the estimated one rep max is taken', () => {
+      it('Then the mean is rounded half up to the gram', () => {
+        expect(estimatedOneRepMaxOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBe(100001)
+      })
+    })
+  })
+
+  describe('Given only a set too far from failure', () => {
+    const workSets = [
+      { performedAt: at(referenceMs - hourMs), loadG: 40000, reps: 15, rpeTenths: 80 },
+    ]
+
+    describe('When the estimated one rep max is taken', () => {
+      it('Then there is none', () => {
+        expect(estimatedOneRepMaxOf(workSets, referenceMs, PRESCRIPTION_CONFIG)).toBeNull()
+      })
+    })
+  })
+})
+
+describe('oneRepMaxOf', () => {
+  const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+  const take = (input: OneRepMaxInput) => oneRepMaxOf(input, referenceMs, PRESCRIPTION_CONFIG)
 
   describe('Given an informed one rep max and no work set', () => {
-    describe('When the available one rep max is taken', () => {
+    describe('When the one rep max is taken', () => {
       it('Then it is the informed one', () => {
-        expect(availableOneRepMaxOf({ informedG: 140000, workSets: [] }, referenceMs)).toBe(140000)
+        expect(take({ informedG: 140000, workSets: [] })).toEqual({
+          oneRepMaxG: 140000,
+          source: 'informed',
+          setCount: 0,
+        })
       })
     })
   })
 
   describe('Given no informed one rep max and no work set', () => {
-    describe('When the available one rep max is taken', () => {
+    describe('When the one rep max is taken', () => {
       it('Then there is none', () => {
-        expect(availableOneRepMaxOf({ informedG: null, workSets: [] }, referenceMs)).toBeNull()
+        expect(take({ informedG: null, workSets: [] })).toBeNull()
       })
     })
   })
 
-  describe('Given an informed one rep max and a work set before the reference', () => {
+  describe('Given an informed one rep max and recent work sets before the reference', () => {
     const workSets = [
-      { performedAt: '2026-12-18T10:00:00.000Z', loadG: 100000, reps: 5, rpeTenths: null },
+      { performedAt: '2026-12-18T10:00:00.000Z', loadG: 100000, reps: 5, rpeTenths: 80 },
+      { performedAt: '2026-12-18T10:05:00.000Z', loadG: 100000, reps: 5, rpeTenths: 80 },
     ]
 
-    describe('When the available one rep max is taken', () => {
-      it('Then the informed one no longer counts', () => {
-        expect(availableOneRepMaxOf({ informedG: 140000, workSets }, referenceMs)).toBeNull()
+    describe('When the one rep max is taken', () => {
+      it('Then the estimate by the sets wins', () => {
+        expect(take({ informedG: 120000, workSets })).toEqual({
+          oneRepMaxG: 123333,
+          source: 'sets',
+          setCount: 2,
+        })
+      })
+    })
+  })
+
+  describe('Given an informed one rep max and only work sets out of the window', () => {
+    const workSets = [
+      { performedAt: '2026-11-20T10:00:00.000Z', loadG: 100000, reps: 5, rpeTenths: 80 },
+    ]
+
+    describe('When the one rep max is taken', () => {
+      it('Then the informed one no longer counts and there is none', () => {
+        expect(take({ informedG: 120000, workSets })).toBeNull()
       })
     })
   })
@@ -74,9 +233,35 @@ describe('availableOneRepMaxOf', () => {
       { performedAt: '2026-12-21T10:05:00.000Z', loadG: 105000, reps: 4, rpeTenths: null },
     ]
 
-    describe('When the available one rep max is taken', () => {
+    describe('When the one rep max is taken', () => {
       it('Then the informed one still counts', () => {
-        expect(availableOneRepMaxOf({ informedG: 140000, workSets }, referenceMs)).toBe(140000)
+        expect(take({ informedG: 140000, workSets })?.oneRepMaxG).toBe(140000)
+      })
+    })
+  })
+})
+
+describe('availableOneRepMaxOf', () => {
+  const referenceMs = Date.parse('2026-12-21T10:00:00.000Z')
+
+  describe('Given work sets that estimate the one rep max', () => {
+    const workSets = [
+      { performedAt: '2026-12-18T10:00:00.000Z', loadG: 100000, reps: 5, rpeTenths: 80 },
+    ]
+
+    describe('When the available one rep max is taken', () => {
+      it('Then it is the value of the estimate', () => {
+        const input = { informedG: 140000, workSets }
+        expect(availableOneRepMaxOf(input, referenceMs, PRESCRIPTION_CONFIG)).toBe(123333)
+      })
+    })
+  })
+
+  describe('Given no one rep max', () => {
+    describe('When the available one rep max is taken', () => {
+      it('Then there is none', () => {
+        const input = { informedG: null, workSets: [] }
+        expect(availableOneRepMaxOf(input, referenceMs, PRESCRIPTION_CONFIG)).toBeNull()
       })
     })
   })

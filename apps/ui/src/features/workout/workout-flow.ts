@@ -1,12 +1,12 @@
 import {
   addGroupGain,
-  availableOneRepMaxOf,
   GAME_CONFIG,
   type GroupProgress,
   groupGainOf,
   hasMuscleMemory,
   isInWindowAt,
   multiplierPercentOf,
+  oneRepMaxOf,
   PRESCRIPTION_CONFIG,
   prescribedLoadGOf,
   type SetBonuses,
@@ -353,21 +353,29 @@ function filledValuesOf(state: WorkoutFlowState, planned: TodayExercise): SetVal
 // The one rep max the range of the set is applied to; null with no range or no one rep max.
 export type OneRepMaxView = { minPermille: number; maxPermille: number; oneRepMaxG: number }
 
-export type EffortView = { targetRpeTenths: number | null; oneRepMax: OneRepMaxView | null }
+// estimatedOneRepMaxG is the estimate by the recent sets; null with only an informed 1RM.
+export type EffortView = {
+  targetRpeTenths: number | null
+  oneRepMax: OneRepMaxView | null
+  estimatedOneRepMaxG: number | null
+}
 
 export function effortOf(state: WorkoutFlowState): EffortView {
   const planned = currentExercise(state)
   const minPermille = planned.oneRepMaxMinPermille ?? null
   const maxPermille = planned.oneRepMaxMaxPermille ?? null
   const input = planned.oneRepMaxInput ?? null
-  const oneRepMaxG =
-    input === null ? null : availableOneRepMaxOf(input, Date.parse(state.session.startedAt))
+  const current =
+    input === null
+      ? null
+      : oneRepMaxOf(input, Date.parse(state.session.startedAt), PRESCRIPTION_CONFIG)
   return {
     targetRpeTenths: planned.targetRpeTenths ?? null,
     oneRepMax:
-      minPermille === null || maxPermille === null || oneRepMaxG === null
+      minPermille === null || maxPermille === null || current === null
         ? null
-        : { minPermille, maxPermille, oneRepMaxG },
+        : { minPermille, maxPermille, oneRepMaxG: current.oneRepMaxG },
+    estimatedOneRepMaxG: current?.source === 'sets' ? current.oneRepMaxG : null,
   }
 }
 

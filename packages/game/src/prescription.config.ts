@@ -4,6 +4,8 @@ export const PRESCRIPTION_CONFIG = {
   loadStepG: 2500,
   // The work sets that reach the phone: the days that end at the last work set of the exercise.
   recentWindowDays: 28,
+  // Epley loses precision with many reps: a set further than this from failure gives no estimate.
+  maxRepsToFailure: 12,
 }
 
 export type PrescriptionConfig = typeof PRESCRIPTION_CONFIG

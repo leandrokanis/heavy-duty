@@ -9,6 +9,7 @@ export type WorkoutSetInput = {
   seconds?: number
   // Defaults to the position of the set in the whole workout.
   setNumber?: number
+  rpeTenths?: number | null
 }
 
 export type RecordedWorkout = {
@@ -87,8 +88,9 @@ export function recordWorkout(
         db.prepare(
           `INSERT INTO workout_sets
              (id, workout_id, exercise_id, planned_exercise_id, set_number, load_g, reps, seconds,
-              performed_at, planned_load_g, target_reps, target_seconds, planned_group_sets)
-           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              performed_at, planned_load_g, target_reps, target_seconds, planned_group_sets,
+              rpe_tenths)
+           VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
         ).run(
           randomUUID(),
           workoutId,
@@ -103,6 +105,7 @@ export function recordWorkout(
           planned?.targetReps ?? null,
           planned?.targetSeconds ?? null,
           day ? plannedGroupSetsOf(db, day.id, exercise.id) : null,
+          set.rpeTenths ?? null,
         )
       })
       db.exec('COMMIT')

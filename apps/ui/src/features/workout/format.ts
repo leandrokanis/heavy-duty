@@ -73,5 +73,14 @@ export function formatOneRepMaxRange(
     minPermille === maxPermille
       ? formatTenths(minPermille)
       : `${formatTenths(minPermille)}–${formatTenths(maxPermille)}`
-  return `${range}% de ${formatLoadKg(oneRepMaxG)} kg`
+  return `${range}% de ${formatOneRepMaxKg(oneRepMaxG)} kg`
+}
+
+export function formatEstimatedOneRepMax(oneRepMaxG: number): string {
+  return `1RM estimado ${formatOneRepMaxKg(oneRepMaxG)} kg`
+}
+
+// The estimate is in grams; the screen reads it to the nearest 100 g, as "123,3".
+function formatOneRepMaxKg(oneRepMaxG: number): string {
+  return formatLoadKg(Math.round(oneRepMaxG / 100) * 100)
 }

@@ -88,6 +88,49 @@ describe('Given agachamento-livre with RPE 7, the range of 75% to 80% and an inf
   })
 })
 
+describe('Given agachamento-livre with the range, an informed 1RM of 120 kg and work sets of 3 weeks', () => {
+  const squatSet = (
+    performedAt: string,
+    loadG: number,
+    reps: number,
+    rpeTenths: number | null,
+  ) => ({
+    exerciseSlug: 'agachamento-livre',
+    performedAt,
+    loadG,
+    reps,
+    rpeTenths,
+  })
+
+  describe('When GET /api/today is read', () => {
+    it('Then the inputs carry the RPE of each set and the load comes from the estimate', async () => {
+      const { app, db, clock, programId } = givenProgramWithEffort()
+      setOneRepMax(db, { exerciseSlug: 'agachamento-livre', oneRepMaxG: 120000 }, clock.now())
+      const sets = [
+        squatSet('2026-10-24T10:00:00.000Z', 100000, 5, 80),
+        squatSet('2026-10-30T10:00:00.000Z', 110000, 5, null),
+        squatSet('2026-11-07T10:00:00.000Z', 115000, 4, 90),
+        squatSet('2026-11-20T10:00:00.000Z', 120000, 4, 80),
+      ]
+      for (const set of sets) {
+        recordWorkout(
+          db,
+          { programId, letter: 'A', startedAt: set.performedAt, sets: [set] },
+          clock.now(),
+        )
+      }
+
+      const squat = await todayExercise(app, 'agachamento-livre')
+
+      expect({
+        workSets: squat.oneRepMaxInput?.workSets.map((set) => set.rpeTenths),
+        loadG: squat.loadG,
+        loadSource: squat.loadSource,
+      }).toEqual({ workSets: [80, null, 90, 80], loadG: 105000, loadSource: 'one_rep_max' })
+    })
+  })
+})
+
 describe('Given agachamento-livre with the range and no 1RM', () => {
   describe('When GET /api/today is read', () => {
     it('Then the load comes from the program, as with no range', async () => {
