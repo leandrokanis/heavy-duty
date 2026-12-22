@@ -29,6 +29,7 @@ const workoutSetColumns = {
   reps: workoutSets.reps,
   seconds: workoutSets.seconds,
   performedAt: workoutSets.performedAt,
+  rpeTenths: workoutSets.rpeTenths,
 }
 
 export type WorkoutRow = NewWorkout & {
@@ -76,7 +77,7 @@ export function findWorkoutSetRow(db: Database, setId: string): WorkoutSet | und
 export function updateWorkoutSetValues(
   db: Database,
   setId: string,
-  values: Pick<WorkoutSet, 'loadG' | 'reps' | 'seconds'> & { correctedAt?: string },
+  values: Pick<WorkoutSet, 'loadG' | 'reps' | 'seconds' | 'rpeTenths'> & { correctedAt?: string },
 ): void {
   db.update(workoutSets).set(values).where(eq(workoutSets.id, setId)).run()
 }

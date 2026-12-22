@@ -116,6 +116,7 @@ describe("Given the active program with letter 'A' and no workout", () => {
           reps: 10,
           seconds: null,
           performedAt: PERFORMED_AT,
+          rpeTenths: null,
         },
         workouts: [
           {
@@ -145,6 +146,7 @@ describe("Given the active program with letter 'A' and no workout", () => {
             targetSeconds: null,
             plannedGroupSets: { chest: 3 },
             targetRpeTenths: null,
+            rpeTenths: null,
           },
         ],
       })
@@ -188,6 +190,7 @@ describe('Given the first set of supino-reto recorded with id X', () => {
           reps: 10,
           seconds: null,
           performedAt: PERFORMED_AT,
+          rpeTenths: null,
         },
         workouts: 1,
         sets: 1,

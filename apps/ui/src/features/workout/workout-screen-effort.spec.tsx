@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { clearActiveWorkout } from '@/sync/active-workout-store'
 import { createMemoryQueueStore } from '@/sync/queue-store'
@@ -69,6 +69,7 @@ function renderWorkout(exercises: TodayExercise[]) {
       <WorkoutScreen flow={flow} onFinish={vi.fn()} />
     </SyncProvider>,
   )
+  return queue
 }
 
 afterEach(async () => {
@@ -79,31 +80,49 @@ afterEach(async () => {
 
 describe('Given agachamento-livre with RPE 7, the range of 75% to 80% and a 1RM of 140 kg', () => {
   describe('When the athlete opens the first set', () => {
-    it('Then the set shows RPE 7, the range on 140 kg and the load of 105 kg, with "Próximo" at hand', () => {
+    it('Then the set shows the RPE wheel at 7 with the target, the range on 140 kg and the load of 105 kg, with "Próximo" at hand', () => {
       renderWorkout([SQUAT, PRANCHA])
 
       expect({
-        rpe: screen.getByText('RPE 7').textContent,
+        rpe: screen.getByRole('spinbutton', { name: 'RPE' }).getAttribute('aria-valuetext'),
+        target: screen.getByText('alvo 7').textContent,
         range: screen.getByText('75–80% de 140 kg').textContent,
         load: screen.getByRole('spinbutton', { name: 'Carga' }).getAttribute('aria-valuetext'),
         next: screen.getByRole('button', { name: 'Próximo' }).textContent,
       }).toEqual({
         rpe: 'RPE 7',
+        target: 'alvo 7',
         range: '75–80% de 140 kg',
         load: '105 quilos',
         next: 'Próximo',
       })
     })
   })
+
+  describe('When the athlete taps "Aumentar RPE" three times', () => {
+    it('Then the RPE wheel shows 8,5 and the target stays 7', () => {
+      renderWorkout([SQUAT, PRANCHA])
+      const raise = screen.getByRole('button', { name: 'Aumentar RPE' })
+
+      fireEvent.click(raise)
+      fireEvent.click(raise)
+      fireEvent.click(raise)
+
+      expect({
+        rpe: screen.getByRole('spinbutton', { name: 'RPE' }).getAttribute('aria-valuetext'),
+        target: screen.getByText('alvo 7').textContent,
+      }).toEqual({ rpe: 'RPE 8,5', target: 'alvo 7' })
+    })
+  })
 })
 
 describe('Given rosca-direta with RPE 9.5 and no range', () => {
   describe('When the athlete opens the first set', () => {
-    it('Then the set shows RPE 9,5 and no range', () => {
+    it('Then the RPE wheel shows 9,5 and the set shows no range', () => {
       renderWorkout([CURL])
 
       expect({
-        rpe: screen.queryByText('RPE 9,5')?.textContent,
+        rpe: screen.getByRole('spinbutton', { name: 'RPE' }).getAttribute('aria-valuetext'),
         range: screen.queryByText(/% de /),
       }).toEqual({ rpe: 'RPE 9,5', range: null })
     })
@@ -112,10 +131,55 @@ describe('Given rosca-direta with RPE 9.5 and no range', () => {
 
 describe('Given prancha with no target RPE', () => {
   describe('When the athlete opens the first set', () => {
-    it('Then the set shows no RPE', () => {
+    it('Then the RPE wheel is empty, with no target', () => {
       renderWorkout([PRANCHA])
 
-      expect(screen.queryByText(/^RPE/)).toBeNull()
+      expect({
+        rpe: screen.getByRole('spinbutton', { name: 'RPE' }).getAttribute('aria-valuetext'),
+        target: screen.queryByText(/^alvo/),
+      }).toEqual({ rpe: 'vazio', target: null })
+    })
+  })
+
+  describe('When the athlete taps "Diminuir RPE" once', () => {
+    it('Then the RPE wheel starts from 8', () => {
+      renderWorkout([PRANCHA])
+
+      fireEvent.click(screen.getByRole('button', { name: 'Diminuir RPE' }))
+
+      expect(screen.getByRole('spinbutton', { name: 'RPE' }).getAttribute('aria-valuetext')).toBe(
+        'RPE 8',
+      )
+    })
+  })
+})
+
+describe('Given rosca-direta recorded at the target RPE 9.5', () => {
+  describe('When the athlete opens the correction, lowers the RPE two steps and taps Salvar', () => {
+    it('Then the queue holds the set at RPE 9.5 and then the correction at RPE 8.5', async () => {
+      const queue = renderWorkout([CURL])
+      await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Próximo' })))
+      fireEvent.click(screen.getByRole('button', { name: /^Corrigir última série/ }))
+      const dialog = await screen.findByRole('dialog', { name: 'Corrigir última série' })
+
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Diminuir RPE' }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Diminuir RPE' }))
+      fireEvent.click(within(dialog).getByRole('button', { name: 'Salvar' }))
+
+      await waitFor(() =>
+        expect(
+          queue
+            .getSnapshot()
+            .pending.flatMap((item) =>
+              item.kind === 'set' || item.kind === 'correction'
+                ? [[item.kind, item.body.rpeTenths]]
+                : [],
+            ),
+        ).toEqual([
+          ['set', 95],
+          ['correction', 85],
+        ]),
+      )
     })
   })
 })

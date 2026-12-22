@@ -47,7 +47,7 @@ function correctLoad(state: WorkoutFlowState, loadG: number, nowMs: number) {
   const open = workoutFlowReducer(state, { type: 'openSheet', sheet: 'correction' })
   return workoutFlowReducer(open, {
     type: 'correctLastSet',
-    values: { loadG, reps: 10, seconds: null },
+    values: { loadG, reps: 10, seconds: null, rpeTenths: null },
     nowMs,
   })
 }

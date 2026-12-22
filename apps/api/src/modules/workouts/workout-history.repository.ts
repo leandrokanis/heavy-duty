@@ -72,6 +72,8 @@ export function listSetsOfWorkouts(db: Database, workoutIds: string[]): HistoryS
       seconds: workoutSets.seconds,
       performedAt: workoutSets.performedAt,
       correctedAt: workoutSets.correctedAt,
+      rpeTenths: workoutSets.rpeTenths,
+      targetRpeTenths: workoutSets.targetRpeTenths,
       exercise: {
         id: exercises.id,
         slug: exercises.slug,

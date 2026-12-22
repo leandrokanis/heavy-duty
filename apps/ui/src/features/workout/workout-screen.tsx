@@ -20,7 +20,12 @@ import { DoneExercisesSummary } from './done-exercises-summary'
 import type { AdjustField } from './drag-adjust'
 import { EndSheet } from './end-sheet'
 import { ExerciseBar } from './exercise-bar'
-import { formatDurationMinutes, formatOneRepMaxRange, formatRpe, formatSetShort } from './format'
+import {
+  formatDurationMinutes,
+  formatOneRepMaxRange,
+  formatSetShort,
+  formatTargetRpe,
+} from './format'
 import { LastSetButton } from './last-set-button'
 import { LeftOutSummary } from './left-out-summary'
 import { LetterBadge } from './letter-badge'
@@ -100,8 +105,8 @@ function totalSecondsOf(session: WorkoutFlowState['session'], finishedAt: string
   return Math.round((Date.parse(finishedAt) - Date.parse(session.startedAt)) / MS_PER_SECOND)
 }
 
-function valuesKeyOf({ loadG, reps, seconds }: RecordWorkoutSetBody): string {
-  return `${loadG}:${reps ?? ''}:${seconds ?? ''}`
+function valuesKeyOf({ loadG, reps, seconds, rpeTenths }: RecordWorkoutSetBody): string {
+  return `${loadG}:${reps ?? ''}:${seconds ?? ''}:${rpeTenths ?? ''}`
 }
 
 // Puts each new set in the queue before anything else (the data that matters), then the corrections
@@ -149,9 +154,13 @@ function usePersistWorkout(
     if (finish) finishQueued.current = true
     writes.current = writes.current.then(async () => {
       for (const body of fresh) await queue.enqueue(workoutId, body)
-      for (const { id, loadG, reps, seconds } of corrected) {
+      for (const { id, loadG, reps, seconds, rpeTenths } of corrected) {
         const measure = reps === undefined ? { seconds } : { reps }
-        await queue.enqueueCorrection(workoutId, id, { loadG, ...measure })
+        await queue.enqueueCorrection(workoutId, id, {
+          loadG,
+          ...measure,
+          rpeTenths: rpeTenths ?? null,
+        })
       }
       // A workout with no set recorded has no finish, so no skip goes either (FR-016).
       if (finish) {
@@ -382,13 +391,20 @@ function SetArea({
       <ValueWheel
         field={timed ? 'seconds' : 'reps'}
         label={timed ? 'Tempo' : 'Repetições'}
-        adornment={
-          targetRpeTenths === null ? null : (
-            <span className={EFFORT_TEXT_CLASS}>{formatRpe(targetRpeTenths)}</span>
-          )
-        }
         value={(timed ? values.seconds : values.reps) as number}
         onAdjust={(steps) => onAdjust(timed ? 'seconds' : 'reps', steps)}
+      />
+      <ValueWheel
+        field="rpeTenths"
+        label="RPE"
+        size="compact"
+        adornment={
+          targetRpeTenths === null ? null : (
+            <span className={EFFORT_TEXT_CLASS}>{formatTargetRpe(targetRpeTenths)}</span>
+          )
+        }
+        value={values.rpeTenths}
+        onAdjust={(steps) => onAdjust('rpeTenths', steps)}
       />
     </div>
   )

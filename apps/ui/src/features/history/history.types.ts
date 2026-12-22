@@ -14,6 +14,9 @@ export type HistorySet = {
   seconds: number | null
   performedAt: string
   correctedAt: string | null
+  // Absent in a copy of the history saved before the RPE of the set (US-F21-02).
+  rpeTenths?: number | null
+  targetRpeTenths?: number | null
 }
 
 export type HistoryExercise = {
