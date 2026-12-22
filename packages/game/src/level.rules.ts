@@ -35,7 +35,13 @@ export type GainRole = { role: 'primary' | 'secondary'; plannedGroupSets: number
 
 type GainConfig = Pick<
   GameConfig,
-  'setPointsAtPlan' | 'maxPlanPercent' | 'groupPointsPerWorkout' | 'secondaryGainPercent'
+  | 'setPointsAtPlan'
+  | 'maxPlanPercent'
+  | 'groupPointsPerWorkout'
+  | 'secondaryGainPercent'
+  | 'effortToleranceRpeTenths'
+  | 'effortPermilleLostPerRpeTenth'
+  | 'minEffortPermille'
 >
 
 // Decision D54: the primary group gets 10 × ratio × 6 ÷ its planned sets in the letter, so a

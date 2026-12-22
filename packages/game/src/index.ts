@@ -14,6 +14,7 @@ export type { OverallLevel, PlannedDay } from './overall-level.rules.ts'
 export { letterForGroupOf, overallLevelOf } from './overall-level.rules.ts'
 export type { SetBonuses, SetMeasure, SetPlan, WindowBounds } from './points.rules.ts'
 export {
+  effortPermilleOf,
   isInWindowAt,
   multiplierPercentOf,
   planRatioOf,

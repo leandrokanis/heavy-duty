@@ -90,6 +90,46 @@ describe('groupGainOf', () => {
   })
 })
 
+describe('groupGainOf with the target RPE', () => {
+  const targetEight = { ...benchPlan, targetRpeTenths: 80 }
+  const doneAt = (rpeTenths: number) => ({ loadG: 40000, reps: 10, seconds: null, rpeTenths })
+
+  describe('Given a plan of 10 reps with 40 kg at RPE 8', () => {
+    describe('When the set meets the plan at RPE 5 for a primary group of 3 planned sets', () => {
+      it('Then the group gets half of the 20 points at the target', () => {
+        const role = { role: 'primary', plannedGroupSets: 3 } as const
+        expect(groupGainOf(doneAt(50), targetEight, role, 100)).toBe(10)
+      })
+    })
+
+    describe('When the set meets the plan at RPE 5 for a secondary group with the double', () => {
+      it('Then the group gets half of the 10 points at the target', () => {
+        const role = { role: 'secondary', plannedGroupSets: 3 } as const
+        expect(groupGainOf(doneAt(50), targetEight, role, 200)).toBe(5)
+      })
+    })
+  })
+
+  describe('Given a plan of 20 reps with 150 kg at RPE 8', () => {
+    const plan = { plannedLoadG: 150000, targetReps: 20, targetSeconds: null, targetRpeTenths: 80 }
+    const done = { loadG: 300000, reps: 20, seconds: null, rpeTenths: 65 }
+
+    describe('When the set does 300 kg x 20 at RPE 6,5 with the double, for a secondary group', () => {
+      it('Then the gain stays exact past the safe integer of the unreduced fraction', () => {
+        const role = { role: 'secondary', plannedGroupSets: 3 } as const
+        expect(groupGainOf(done, plan, role, 200)).toBe(18)
+      })
+    })
+
+    describe('When the same set counts for a primary group of 3 planned sets', () => {
+      it('Then the group gets 70 points', () => {
+        const role = { role: 'primary', plannedGroupSets: 3 } as const
+        expect(groupGainOf(done, plan, role, 200)).toBe(70)
+      })
+    })
+  })
+})
+
 describe('addGroupGain', () => {
   describe('Given chest at level 3 with 5 points left to level 4', () => {
     const chest: GroupProgress = { level: 3, points: 41, bestLevel: 3 }
