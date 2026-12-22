@@ -1,7 +1,6 @@
-import type { WorkSetInput } from '@heavy-duty/game'
-import { and, asc, desc, eq, gt, gte, isNotNull, isNull } from 'drizzle-orm'
+import { and, asc, eq, isNull } from 'drizzle-orm'
 import type { Database } from '../../db/connection.js'
-import { exercises, informedOneRepMaxes, workoutSets } from '../../db/schema.js'
+import { exercises, informedOneRepMaxes } from '../../db/schema.js'
 
 export type InformedOneRepMaxRow = { exerciseId: string; oneRepMaxG: number; informedAt: string }
 
@@ -43,33 +42,20 @@ export function findInformedOneRepMax(
     .get()
 }
 
-const workSetWhere = (exerciseId: string) =>
-  and(eq(workoutSets.exerciseId, exerciseId), isNotNull(workoutSets.reps), gt(workoutSets.loadG, 0))
+export type RepsExerciseRow = { id: string; slug: string; name: string }
 
-// The work sets with reps and load of the exercise in the days that end at its last one, in time order.
-export function listRecentWorkSets(
-  db: Database,
-  exerciseId: string,
-  windowDays: number,
-): WorkSetInput[] {
-  const last = db
-    .select({ performedAt: workoutSets.performedAt })
-    .from(workoutSets)
-    .where(workSetWhere(exerciseId))
-    .orderBy(desc(workoutSets.performedAt))
-    .limit(1)
-    .get()
-  if (!last) return []
-  const from = new Date(Date.parse(last.performedAt) - windowDays * 86_400_000).toISOString()
+// The active reps exercises, by name; with a slug, only that exercise.
+export function listActiveRepsExercises(db: Database, slug?: string): RepsExerciseRow[] {
   return db
-    .select({
-      performedAt: workoutSets.performedAt,
-      loadG: workoutSets.loadG,
-      reps: workoutSets.reps,
-    })
-    .from(workoutSets)
-    .where(and(workSetWhere(exerciseId), gte(workoutSets.performedAt, from)))
-    .orderBy(asc(workoutSets.performedAt), asc(workoutSets.setNumber))
+    .select({ id: exercises.id, slug: exercises.slug, name: exercises.name })
+    .from(exercises)
+    .where(
+      and(
+        eq(exercises.kind, 'reps'),
+        isNull(exercises.archivedAt),
+        slug === undefined ? undefined : eq(exercises.slug, slug),
+      ),
+    )
+    .orderBy(asc(exercises.name))
     .all()
-    .map((set) => ({ ...set, reps: set.reps as number, rpeTenths: null }))
 }

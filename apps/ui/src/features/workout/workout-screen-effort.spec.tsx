@@ -129,6 +129,36 @@ describe('Given rosca-direta with RPE 9.5 and no range', () => {
   })
 })
 
+describe('Given rosca-direta with no range and recent sets that estimate 40 kg', () => {
+  const estimatedCurl: TodayExercise = {
+    ...CURL,
+    oneRepMaxInput: {
+      informedG: null,
+      workSets: [
+        { performedAt: '2026-11-18T18:30:00.000Z', loadG: 40000, reps: 1, rpeTenths: 100 },
+      ],
+    },
+  }
+
+  describe('When the athlete opens the first set', () => {
+    it('Then the set shows "1RM estimado 40 kg"', () => {
+      renderWorkout([estimatedCurl])
+
+      expect(screen.getByText('1RM estimado 40 kg').textContent).toBe('1RM estimado 40 kg')
+    })
+  })
+})
+
+describe('Given agachamento-livre with only an informed 1RM', () => {
+  describe('When the athlete opens the first set', () => {
+    it('Then the set shows no estimate', () => {
+      renderWorkout([SQUAT, PRANCHA])
+
+      expect(screen.queryByText(/^1RM estimado/)).toBeNull()
+    })
+  })
+})
+
 describe('Given prancha with no target RPE', () => {
   describe('When the athlete opens the first set', () => {
     it('Then the RPE wheel is empty, with no target', () => {
