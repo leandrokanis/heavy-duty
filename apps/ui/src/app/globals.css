@@ -146,6 +146,28 @@ body {
     env(safe-area-inset-left);
 }
 
+/* Section 5.1: iOS paints the status bar with the color of a fixed element on the top edge,
+   in place of the gradient with blur, so the band keeps the top of every screen clear. */
+.status-bar-band {
+  position: fixed;
+  inset: 0 0 auto;
+  z-index: 40;
+  height: env(safe-area-inset-top);
+  background: var(--color-background);
+  pointer-events: none;
+}
+
+/* Section 9.4: the execution phases of the workout never scroll, nor bounce under the finger. */
+html:has(main[data-fit-screen]) {
+  overflow: hidden;
+  overscroll-behavior: none;
+}
+
+html:has(main[data-fit-screen]) body {
+  height: 100dvh;
+  overflow: hidden;
+}
+
 /* Section 10.2: follows the iOS text size; other browsers keep the rem scale. */
 @supports (font: -apple-system-body) {
   html {

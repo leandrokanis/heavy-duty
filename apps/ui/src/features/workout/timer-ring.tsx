@@ -99,7 +99,7 @@ export function TimerRing({
     <div
       data-tone={tone === 'warning' ? 'warning' : undefined}
       {...(hold ? holdPropsOf(hold) : {})}
-      className={`relative mx-auto grid size-[240px] shrink-0 place-items-center text-(--color-label) data-[tone=warning]:text-(--color-warning)${hold ? ` ${HOLD_CLASS}` : ''}`}
+      className={`relative mx-auto grid size-[240px] shrink-0 place-items-center group-data-compact/fit:size-[200px] group-data-tight/fit:size-[168px] text-(--color-label) data-[tone=warning]:text-(--color-warning)${hold ? ` ${HOLD_CLASS}` : ''}`}
     >
       <Progress.Root
         aria-label={progressLabel}
@@ -113,7 +113,7 @@ export function TimerRing({
       <div
         role="timer"
         aria-label={timerLabel}
-        className={`relative font-(--font-weight-bold) leading-none tracking-(--font-tracking-tight) tabular-nums ${TIME_CLASS[size]}`}
+        className={`relative font-(--font-weight-bold) leading-none tracking-(--font-tracking-tight) tabular-nums ${TIME_CLASS[size]} group-data-tight/fit:text-(length:--font-size-wheel)`}
       >
         {clock}
       </div>
