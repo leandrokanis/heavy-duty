@@ -57,6 +57,7 @@ const INSTANT_NAVIGATION_SPEC = /instant-navigation\.feature\.spec\.js$/
 const EFFORT_PRESCRIPTION_SPEC = /effort-prescription\.feature\.spec\.js$/
 const SET_RPE_SPEC = /set-rpe\.feature\.spec\.js$/
 const ONE_REP_MAX_SPEC = /one-rep-max\.feature\.spec\.js$/
+const EFFORT_POINTS_SPEC = /effort-points\.feature\.spec\.js$/
 
 const testDir = defineBddConfig({
   features: 'features/**/*.feature',
@@ -129,6 +130,7 @@ export default defineConfig({
         EFFORT_PRESCRIPTION_SPEC,
         SET_RPE_SPEC,
         ONE_REP_MAX_SPEC,
+        EFFORT_POINTS_SPEC,
       ],
       dependencies: ['catalog-muscles'],
       use: { ...devices['Pixel 7'] },
@@ -524,6 +526,15 @@ export default defineConfig({
       testMatch: ONE_REP_MAX_SPEC,
       fullyParallel: false,
       dependencies: ['set-rpe'],
+      use: { ...devices['Pixel 7'] },
+    },
+    // Replaces the active program and clears the workouts, so it runs alone and one scenario at a
+    // time, after the estimated one rep max.
+    {
+      name: 'effort-points',
+      testMatch: EFFORT_POINTS_SPEC,
+      fullyParallel: false,
+      dependencies: ['one-rep-max'],
       use: { ...devices['Pixel 7'] },
     },
   ],

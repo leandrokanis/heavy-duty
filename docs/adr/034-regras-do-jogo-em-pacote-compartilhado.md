@@ -5,7 +5,7 @@
 | Status | Aceita |
 | Data | 2026-11-24 |
 | Decisor | PO |
-| Requisitos relacionados | F10, F18, NFR06, H10, Q09, D41, D56, ADR-001, ADR-008, ADR-010, ADR-021 |
+| Requisitos relacionados | F10, F18, F21, NFR06, H10, Q09, D41, D56, ADR-001, ADR-008, ADR-010, ADR-021 |
 
 Elaborada com apoio de IA, a partir do plano da onda 6a aprovado pelo PO em 2026-11-24. Sujeita a revisão humana.
 
@@ -75,6 +75,21 @@ Consequências do adendo:
 
 - A carga-alvo aparece sem sinal e não diverge entre a API e o celular, salvo com uma cópia velha do treino do dia; o plano da API vale para os pontos.
 - Mudar o passo de carga ou a janela das séries exige publicar as imagens da API e do app web.
+
+## Adendo da US-F21-05: pontos pela aderência ao RPE-alvo
+
+Decidido pelo PO em 2026-12-22, nas decisões comuns da F21 (DC-13); a decisão continua Aceita. A série rende menos pontos quando o RPE real fica bem abaixo do RPE-alvo congelado na série, e o celular e a API precisam chegar ao mesmo valor.
+
+- **Fator de esforço.** O pacote ganha `effortPermilleOf`, o fator da série em permil: 1000 sem RPE real ou sem RPE-alvo, e com o RPE real até 1 ponto abaixo do alvo ou acima dele; abaixo disso, perde 25 permil por décimo de RPE, até o mínimo de 500. Com RPE-alvo 8, o RPE 6 dá 750 e o RPE 5 dá 500. Os parâmetros ficam em `GAME_CONFIG` (`effortToleranceRpeTenths`, `effortPermilleLostPerRpeTenth` e `minEffortPermille`).
+- **Um ponto de mudança.** O fator entra em `planRatioOf`, depois do teto de 200% (D41), então os pontos da série (`setPointsOf`, `shownSetPointsOf`) e o ganho do grupo (`groupGainOf`) recebem o mesmo fator (D54). O multiplicador da janela, o bem-vindo de volta e a memória muscular continuam por cima do fator.
+- **Aritmética.** A razão continua uma fração de inteiros com uma divisão só. A fração do fator entra reduzida (875 permil é 7/8), para o numerador não passar de `Number.MAX_SAFE_INTEGER` com uma série no teto e em dobro.
+- **Entradas.** A série leva o RPE real na medida (`SetMeasure.rpeTenths`) e o RPE-alvo congelado no plano (`SetPlan.targetRpeTenths`). O recálculo da API lê `rpe_tenths` e `target_rpe_tenths`, e o app web passa o RPE da série e o RPE-alvo do exercício ao provisório.
+
+Consequências do adendo:
+
+- A série gravada antes da F21, sem RPE, fica com fator cheio: os pontos e os níveis do histórico não mudam.
+- A correção do RPE da última série muda os pontos provisórios no celular e os pontos e níveis recalculados pela API.
+- A janela não muda com o esforço.
 
 ## Consequências
 

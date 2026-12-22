@@ -7,6 +7,11 @@ export const GAME_CONFIG = {
   setPointsAtPlan: 10,
   // Decision D41: a set counts up to twice the planned volume.
   maxPlanPercent: 200,
+  // DC-13 of F21: a set up to 1 point of RPE below its target yields the full points; below
+  // that, each tenth of RPE costs 25 permille, down to half the points.
+  effortToleranceRpeTenths: 10,
+  effortPermilleLostPerRpeTenth: 25,
+  minEffortPermille: 500,
   // Decision D41: points double with a group of the exercise in its window.
   windowPercent: 200,
   // Decision D52: outside the window a set yields the common points.
