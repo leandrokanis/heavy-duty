@@ -71,7 +71,7 @@ export function recordWorkoutSet(
     }
     const startedAt = start.existing?.startedAt ?? start.workout.startedAt
     insertWorkoutSet(db, set, {
-      plannedLoadG: plannedLoadAtRecord(db, planned, startedAt),
+      plannedLoadG: plannedLoadAtRecord(db, planned, startedAt, set),
       targetReps: planned.targetReps,
       targetSeconds: planned.targetSeconds,
       targetRpeTenths: planned.targetRpeTenths,

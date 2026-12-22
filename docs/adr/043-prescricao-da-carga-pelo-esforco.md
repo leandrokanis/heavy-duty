@@ -5,7 +5,7 @@
 | Status | Aceita |
 | Data | 2026-12-21 |
 | Decisor | PO |
-| Requisitos relacionados | F21, US-F21-01, US-F21-03, D114, ADR-010, ADR-026, ADR-033, ADR-034 |
+| Requisitos relacionados | F21, US-F21-01, US-F21-03, US-F21-06, D114, ADR-010, ADR-026, ADR-033, ADR-034 |
 
 Elaborada com apoio de IA, a partir das decisões delegadas pelo PO em 2026-12-21. Sujeita a revisão humana.
 
@@ -37,13 +37,25 @@ O exercício do programa ganha o RPE-alvo e a faixa de %1RM, o planejador inform
 - **Precedência.** Com série de trabalho na janela, vale a estimativa; sem série de trabalho antes da referência, vale o 1RM informado; sem nenhum dos dois, não há 1RM (`oneRepMaxOf`, com a fonte `sets` ou `informed`). A estimativa é derivada do histórico, sem tabela (ADR-010): a correção de uma série antiga muda a estimativa dali em diante, sem mudar o plano congelado das séries já gravadas (ADR-033).
 - **Consulta.** A tela da série mostra "1RM estimado 140 kg" abaixo da carga, no exercício de repetição com estimativa, ao 0,1 kg mais perto. A ferramenta `list_one_rep_maxes`, só de leitura, lista o 1RM em uso de cada exercício de repetição ativo que tem um, com a fonte, o número de séries da estimativa e a última série.
 
+## Retomada (US-F21-06)
+
+- **Pausa.** O exercício está em retomada quando tem série de trabalho no histórico e a última veio mais de 14 dias antes do início do treino (`pauseDays`). Com 14 dias exatos, não é retomada; o exercício nunca treinado também não. A pausa é por exercício, e todas as séries do exercício nesse treino mostram "Retomada" na tela da série.
+- **1RM antes da pausa.** A estimativa com a referência na última série de trabalho, essa série incluída. A pausa de mais de 28 dias continua com 1RM: as entradas congeladas no início do treino são as séries dos 28 dias que terminam na última série.
+- **Primeira série com faixa.** A faixa se aplica sobre 90% do 1RM antes da pausa (`comebackLoadPercent`). Exemplo: 1RM de 140 kg antes da pausa e faixa de 75% a 80% dão a faixa sobre 126 kg e a carga-alvo de 95 kg. A tela mostra "75–80% de 126 kg".
+- **Séries seguintes com faixa.** Depois da primeira série de trabalho do exercício no treino, o 1RM é a média, com peso igual, do 1RM de cada série do próprio treino, sem a redução e limitado ao 1RM antes da pausa. A carga-alvo recalculada substitui a carga passada da série anterior. Exemplo: 95 kg × 4 a RPE 9 estimam 110,833 kg, e a série seguinte vem com 85 kg.
+- **Sem faixa.** A carga da primeira série é 90% da carga da última série de trabalho, arredondada para baixo ao passo de 2,5 kg: 14 kg dão 12,5 kg. Da segunda série em diante, a carga passa da série anterior, e o plano congelado continua a carga do programa (ADR-033).
+- **Plano congelado.** No exercício com faixa, a API congela a carga-alvo da retomada com as entradas antes do início do treino e as séries do próprio treino gravadas antes da série (`plannedLoadAtRecord`). Com a fila em ordem (ADR-021), o celular e a API chegam ao mesmo valor, e os pontos da série seguem esse plano.
+- **Treino do dia.** O `TodayExercise` ganha `comeback`, calculado no instante da leitura, com a carga já reduzida em `loadG`. O app web decide de novo com o início do treino, pelas entradas congeladas: não reduz outra vez a carga da cópia, e, se a cópia veio com `comeback` e o início não é retomada, usa a carga da última série de trabalho.
+- **Regra no pacote.** `isComebackOf`, `comebackOneRepMaxOf`, `comebackLoadGOf` e `prescribedLoadGOf`, que recebe as séries do treino, em `prescription.rules.ts`; `pauseDays` e `comebackLoadPercent` em `PRESCRIPTION_CONFIG`.
+
 ## Consequências
 
 - O planejador prescreve o esforço pelo Claude, e o atleta vê o RPE-alvo e a carga pela faixa na série, inclusive sem sinal.
 - Sem RPE-alvo e sem faixa, o exercício se comporta como antes em todo o app.
 - O passo de carga e a janela das séries passam a morar no pacote. Mudar um parâmetro exige publicar as imagens da API e do app web, como as regras do jogo (ADR-034).
 - Com uma cópia velha do treino do dia, a carga do celular pode diferir da carga que a API grava; o plano congelado da API é o que vale para os pontos (ADR-034).
-- Com séries só fora da janela, o exercício fica sem 1RM até o atleta registrar uma série nova: o 1RM informado não volta a valer.
+- Com séries só fora da janela, o exercício entra em retomada, com a carga-alvo sobre 90% do 1RM antes da pausa: o 1RM informado não volta a valer.
+- A redução de 90% e a pausa de 14 dias são valores iniciais a calibrar com o uso (D114); mudar um deles exige publicar as duas imagens (ADR-034).
 - As séries antigas, sem RPE, deixam a estimativa baixa nas primeiras semanas, até as séries novas, com RPE, entrarem na janela.
 
 ## Alternativas consideradas
@@ -56,3 +68,4 @@ O exercício do programa ganha o RPE-alvo e a faixa de %1RM, o planejador inform
 - **Peso exponencial pela idade da série.** Descartada: `Math.exp` pode diferir entre motores, e o peso linear já dá mais peso às séries novas.
 - **Melhor série de cada treino na média.** Descartada: a regra fica mais complexa, e o RPE já corrige o cansaço das séries seguintes.
 - **Tela de exercício para consultar o 1RM.** Descartada nesta história: o app não tem tela de exercício, e a tela da série já mostra a estimativa.
+- **Retomada sem limite pelo 1RM antes da pausa.** Descartada: uma primeira série fácil subiria a carga acima do que o atleta fazia antes da pausa.

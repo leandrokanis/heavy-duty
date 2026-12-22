@@ -143,6 +143,7 @@ describe("Given an older inactive program and the active hypertrophy program wit
           oneRepMaxInput: { informedG: null, workSets: [] },
           warmupSets: 0,
           lastWarmups: [],
+          comeback: false,
         },
       })
     })
@@ -356,6 +357,7 @@ describe("Given letter 'A' with prancha 3 x 45 s at 0 g and no workout", () => {
         oneRepMaxInput: null,
         warmupSets: 0,
         lastWarmups: [],
+        comeback: false,
       })
     })
   })

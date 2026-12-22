@@ -1,4 +1,10 @@
-import { PRESCRIPTION_CONFIG, personalRecordsOf, prescribedLoadGOf } from '@heavy-duty/game'
+import {
+  comebackLoadGOf,
+  isComebackOf,
+  PRESCRIPTION_CONFIG,
+  personalRecordsOf,
+  prescribedLoadGOf,
+} from '@heavy-duty/game'
 import type { Database } from '../../db/connection.js'
 import { oneRepMaxInputOf } from '../prescription/one-rep-max.service.js'
 import {
@@ -57,6 +63,15 @@ export function getToday(db: Database, now: Date): Today {
           now.getTime(),
           PRESCRIPTION_CONFIG,
         )
+        const comeback =
+          oneRepMaxInput !== null &&
+          isComebackOf(oneRepMaxInput.workSets, now.getTime(), PRESCRIPTION_CONFIG)
+        // The phone takes the same last work set, from the inputs it freezes at "Começar".
+        const lastWorkSet = oneRepMaxInput?.workSets.at(-1)
+        const lastWorkoutLoadG =
+          comeback && lastWorkSet !== undefined
+            ? comebackLoadGOf(lastWorkSet.loadG, PRESCRIPTION_CONFIG)
+            : lastLoadG
         const loadSource: LoadSource =
           targetLoadG !== null
             ? 'one_rep_max'
@@ -71,7 +86,7 @@ export function getToday(db: Database, now: Date): Today {
           targetSeconds: planned.targetSeconds,
           restSeconds: planned.restSeconds,
           plannedLoadG: planned.loadG,
-          loadG: targetLoadG ?? lastLoadG ?? planned.loadG,
+          loadG: targetLoadG ?? lastWorkoutLoadG ?? planned.loadG,
           loadSource,
           muscleGroups: groupsByExercise.get(planned.exercise.id) ?? [],
           records: personalRecordsOf(repsSets.get(planned.exercise.id) ?? []),
@@ -82,6 +97,7 @@ export function getToday(db: Database, now: Date): Today {
           oneRepMaxInput,
           warmupSets: planned.warmupSets,
           lastWarmups: lastWarmups.get(planned.exercise.id) ?? [],
+          comeback,
         }
       })
     return {
