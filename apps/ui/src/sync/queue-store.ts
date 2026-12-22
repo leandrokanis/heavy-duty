@@ -10,7 +10,7 @@ import type {
 } from './sync.types'
 
 export function itemIdOf(item: NewPendingItem): string {
-  if (item.kind === 'set') return item.body.id
+  if (item.kind === 'set' || item.kind === 'warmup') return item.body.id
   if (item.kind === 'correction') return `${item.workoutId}:correction:${item.setId}`
   if (item.kind === 'skip') return `${item.workoutId}:skip:${item.body.plannedExerciseId}`
   if (item.kind === 'discard') return `${item.workoutId}:discard`

@@ -68,7 +68,7 @@ export function WorkoutDetail({ workout, nowMs, timeZone }: WorkoutDetailProps) 
           Exercícios
         </h2>
         <ul className="m-0 flex list-none flex-col rounded-(--radius-card) bg-(--color-background-grouped) px-(--space-16) py-(--space-4)">
-          {workout.exercises.map(({ exercise, sets }, index) => (
+          {workout.exercises.map(({ exercise, sets, warmupSets }, index) => (
             <li
               key={exercise.id}
               className={`flex flex-col gap-(--space-8) py-(--space-12) ${index > 0 ? 'border-(--color-separator) border-t' : ''}`}
@@ -76,6 +76,20 @@ export function WorkoutDetail({ workout, nowMs, timeZone }: WorkoutDetailProps) 
               <h3 className="m-0 break-words font-(--font-weight-bold) text-(length:--font-size-body)">
                 {exercise.name}
               </h3>
+              {warmupSets.length > 0 ? (
+                <ul
+                  aria-label={`Aquecimento de ${exercise.name}`}
+                  className="m-0 flex list-none flex-wrap gap-(--space-8) p-0"
+                >
+                  {warmupSets.map(({ id, warmupNumber, loadG, reps }) => (
+                    <RecordedSetItem
+                      key={id}
+                      label="Aquecimento"
+                      set={{ setNumber: warmupNumber, loadG, reps }}
+                    />
+                  ))}
+                </ul>
+              ) : null}
               <ul
                 aria-label={`Séries de ${exercise.name}`}
                 className="m-0 flex list-none flex-wrap gap-(--space-8) p-0"

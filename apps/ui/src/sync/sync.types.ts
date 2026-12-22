@@ -10,6 +10,7 @@ import type { WorkoutFlowState } from '@/features/workout/workout-flow'
 import type { RecordWorkoutSetBody } from '@/features/workout/workout-set.types'
 import type { CorrectWorkoutSetBody } from '@/features/workout/workout-set-correction.types'
 import type { RecordWorkoutSkipBody } from '@/features/workout/workout-skip.types'
+import type { RecordWarmupSetBody } from '@/features/workout/workout-warmup.types'
 
 // A set waiting to go to the API; seq is the registration order. A row written before the
 // finish existed has no kind and reads as a set.
@@ -19,6 +20,17 @@ export type PendingSet = {
   id: string
   workoutId: string
   body: RecordWorkoutSetBody
+  queuedAt: number
+}
+
+// A warm-up set, queued in registration order with the sets; the id is the one of the warm-up
+// set, and a refusal leaves in silence (ADR-044).
+export type PendingWarmup = {
+  kind: 'warmup'
+  seq: number
+  id: string
+  workoutId: string
+  body: RecordWarmupSetBody
   queuedAt: number
 }
 
@@ -68,6 +80,7 @@ export type PendingDiscard = {
 
 export type PendingItem =
   | PendingSet
+  | PendingWarmup
   | PendingFinish
   | PendingSkip
   | PendingCorrection
@@ -85,6 +98,7 @@ export type RejectedSet = {
 
 export type NewPendingItem =
   | Pick<PendingSet, 'kind' | 'workoutId' | 'body' | 'queuedAt'>
+  | Pick<PendingWarmup, 'kind' | 'workoutId' | 'body' | 'queuedAt'>
   | Pick<PendingFinish, 'kind' | 'workoutId' | 'body' | 'queuedAt'>
   | Pick<PendingSkip, 'kind' | 'workoutId' | 'body' | 'queuedAt'>
   | Pick<PendingCorrection, 'kind' | 'workoutId' | 'setId' | 'body' | 'queuedAt'>

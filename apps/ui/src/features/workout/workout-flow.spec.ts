@@ -1063,6 +1063,7 @@ describe('Given the 3 sets of supino-reto recorded and the athlete on set 1 of c
             status: 'done',
             setsDone: 3,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [
               { setNumber: 1, loadG: 42500, reps: 10 },
               { setNumber: 2, loadG: 42500, reps: 10 },
@@ -1075,6 +1076,7 @@ describe('Given the 3 sets of supino-reto recorded and the athlete on set 1 of c
             status: 'current',
             setsDone: 0,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [],
           },
           {
@@ -1083,6 +1085,7 @@ describe('Given the 3 sets of supino-reto recorded and the athlete on set 1 of c
             status: 'todo',
             setsDone: 0,
             setsTotal: 3,
+            warmupSets: 0,
             recordedSets: [],
           },
         ],

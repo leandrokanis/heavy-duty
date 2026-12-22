@@ -2,6 +2,7 @@ import type { FinishWorkoutBody } from '@/features/workout/workout-finish.types'
 import type { RecordWorkoutSetBody, SendOutcome } from '@/features/workout/workout-set.types'
 import type { CorrectWorkoutSetBody } from '@/features/workout/workout-set-correction.types'
 import type { RecordWorkoutSkipBody } from '@/features/workout/workout-skip.types'
+import type { RecordWarmupSetBody } from '@/features/workout/workout-warmup.types'
 import { itemIdOf, rejectedOf } from './queue-store'
 import type { NewPendingItem, PendingItem, QueueContents, QueueStore } from './sync.types'
 
@@ -15,6 +16,8 @@ export type SyncQueueOptions = {
 
 export type SyncQueue = {
   enqueue(workoutId: string, body: RecordWorkoutSetBody): Promise<void>
+  // A warm-up set goes in registration order with the sets; the same id twice does nothing.
+  enqueueWarmup(workoutId: string, body: RecordWarmupSetBody): Promise<void>
   // An exercise left out goes after the sets and before the end; the same exercise twice does nothing.
   enqueueSkip(workoutId: string, body: RecordWorkoutSkipBody): Promise<void>
   // New values for a set go after the queued items, so after the set itself.
@@ -84,8 +87,8 @@ export function createSyncQueue({ store, send, now = Date.now }: SyncQueueOption
       // A newer correction replaced the sent one while it was in flight: it still has to go, and
       // its id must stay in the queue and in the store (ADR-025). A discard took it out already.
       if (snapshot.pending.find(({ id }) => id === head.id) !== head) continue
-      // A refused finish, skip or correction leaves in silence: the athlete cannot fix it and it must not block
-      // the queue (ADR-022, ADR-023).
+      // A refused finish, skip, correction or warm-up set leaves in silence: the athlete cannot fix
+      // it and it must not block the queue (ADR-022, ADR-023, ADR-044).
       if (outcome.status === 'confirmed' || head.kind !== 'set') {
         update(({ pending, rejected }) => ({
           pending: pending.filter(({ id }) => id !== head.id),
@@ -138,6 +141,7 @@ export function createSyncQueue({ store, send, now = Date.now }: SyncQueueOption
 
   return {
     enqueue: (workoutId, body) => add({ kind: 'set', workoutId, body, queuedAt: now() }),
+    enqueueWarmup: (workoutId, body) => add({ kind: 'warmup', workoutId, body, queuedAt: now() }),
     enqueueSkip: (workoutId, body) => add({ kind: 'skip', workoutId, body, queuedAt: now() }),
     enqueueCorrection: (workoutId, setId, body) =>
       add({ kind: 'correction', workoutId, setId, body, queuedAt: now() }),

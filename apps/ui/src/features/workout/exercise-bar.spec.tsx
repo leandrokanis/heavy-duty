@@ -10,6 +10,7 @@ const items: SequenceItem[] = [
     status: 'done',
     setsDone: 3,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -18,6 +19,7 @@ const items: SequenceItem[] = [
     status: 'current',
     setsDone: 1,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
   {
@@ -26,9 +28,18 @@ const items: SequenceItem[] = [
     status: 'skipped',
     setsDone: 0,
     setsTotal: 3,
+    warmupSets: 0,
     recordedSets: [],
   },
-  { exerciseIndex: 3, name: 'Remada', status: 'todo', setsDone: 0, setsTotal: 2, recordedSets: [] },
+  {
+    exerciseIndex: 3,
+    name: 'Remada',
+    status: 'todo',
+    setsDone: 0,
+    setsTotal: 2,
+    warmupSets: 0,
+    recordedSets: [],
+  },
 ]
 
 function segmentsOf(container: HTMLElement): HTMLElement[] {

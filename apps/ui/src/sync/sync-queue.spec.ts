@@ -5,7 +5,7 @@ import type { RecordWorkoutSkipBody } from '@/features/workout/workout-skip.type
 import { createMemoryQueueStore } from './queue-store'
 import type { PendingItem, QueueStore } from './sync.types'
 import { createSyncQueue } from './sync-queue'
-import { pendingSetBody } from './test-sets'
+import { pendingSetBody, pendingWarmupBody } from './test-sets'
 
 const WORKOUT_ID = '0193a1b2-0000-7000-8000-000000000601'
 const NOW_MS = Date.UTC(2026, 10, 21, 18, 31, 5)
@@ -620,6 +620,85 @@ describe('Given the discard of workout W followed by a set of workout V in the q
         pending: ['set-v'],
         rejected: [],
       })
+    })
+  })
+})
+
+describe('Given a warm-up set, a work set and the finish enqueued while send answers retry (ADR-044)', () => {
+  describe('When send starts answering confirmed and flush runs', () => {
+    it('Then should send the warm-up set first, then the work set, then the finish', async () => {
+      let outcome: SendOutcome = RETRY
+      const send = vi.fn(async (_item: PendingItem) => outcome)
+      const queue = createSyncQueue({ store: createMemoryQueueStore(), send, now: () => NOW_MS })
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody())
+      await queue.enqueue(WORKOUT_ID, pendingSetBody())
+      await queue.enqueueFinish(WORKOUT_ID, {
+        finishedAt: '2026-11-21T19:00:00.000Z',
+        endReason: 'completed',
+      })
+      await queue.flush()
+      send.mockClear()
+
+      outcome = CONFIRMED
+      await queue.flush()
+
+      expect(send.mock.calls.map(([item]) => item.kind)).toEqual(['warmup', 'set', 'finish'])
+    })
+  })
+})
+
+describe('Given the same warm-up set enqueued twice', () => {
+  describe('When the queue is read', () => {
+    it('Then should hold it once', async () => {
+      const queue = createSyncQueue({
+        store: createMemoryQueueStore(),
+        send: () => new Promise<SendOutcome>(() => {}),
+        now: () => NOW_MS,
+      })
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody())
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody())
+
+      expect(queue.getSnapshot().pending.map(({ kind }) => kind)).toEqual(['warmup'])
+    })
+  })
+})
+
+describe('Given a warm-up set followed by a work set in the queue', () => {
+  describe('When the API refuses the warm-up set with 409 warmup_after_work_set', () => {
+    it('Then the warm-up set leaves in silence and the work set still goes (D-97-01)', async () => {
+      const send = vi.fn(
+        async (item: PendingItem): Promise<SendOutcome> =>
+          item.kind === 'warmup'
+            ? { status: 'rejected', code: 'warmup_after_work_set', message: 'Dado inválido' }
+            : CONFIRMED,
+      )
+      const queue = createSyncQueue({ store: createMemoryQueueStore(), send, now: () => NOW_MS })
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody())
+      await queue.enqueue(WORKOUT_ID, pendingSetBody())
+      await queue.flush()
+
+      expect({
+        sent: send.mock.calls.map(([item]) => item.kind),
+        ...queue.getSnapshot(),
+      }).toEqual({ sent: ['warmup', 'set'], pending: [], rejected: [] })
+    })
+  })
+})
+
+describe('Given only warm-up sets of workout W in the queue while send answers retry', () => {
+  describe('When W is discarded', () => {
+    it('Then the warm-up sets leave and only the removal of W stays', async () => {
+      const queue = createSyncQueue({
+        store: createMemoryQueueStore(),
+        send: async () => RETRY,
+        now: () => NOW_MS,
+      })
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody())
+      await queue.enqueueWarmup(WORKOUT_ID, pendingWarmupBody({ id: 'warmup-2', warmupNumber: 2 }))
+
+      await queue.discardWorkout(WORKOUT_ID)
+
+      expect(queue.getSnapshot().pending.map(({ kind }) => kind)).toEqual(['discard'])
     })
   })
 })

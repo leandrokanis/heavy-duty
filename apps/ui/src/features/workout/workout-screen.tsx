@@ -81,6 +81,7 @@ import {
   upcomingExercise,
   type WorkoutFlowAction,
   type WorkoutFlowState,
+  warmupOf,
   workoutFlowReducer,
 } from './workout-flow'
 import { WorkoutPointsSummary } from './workout-points-summary'
@@ -116,7 +117,8 @@ function valuesKeyOf({ loadG, reps, seconds, rpeTenths }: RecordWorkoutSetBody):
 // FR-009). An ended workout is cleared from the device and handed to onFinish once its sets and its
 // finish are queued (FR-018), with a toast of its total time when it recorded a set (D48). A discarded one takes its items out of the queue and queues its
 // removal instead (ADR-032). A restored flow starts with its sets already in the ref, so they are
-// not queued twice. Each state waits for the one before, so a discard never runs ahead of a set.
+// not queued twice. Warm-up sets go with the new sets, in the order they were recorded (ADR-044).
+// Each state waits for the one before, so a discard never runs ahead of a set.
 function usePersistWorkout(
   initial: WorkoutFlowState,
   state: WorkoutFlowState,
@@ -131,6 +133,7 @@ function usePersistWorkout(
   // The values of each set as they were last queued, by set id: a recorded set whose values differ
   // goes to the queue as a correction, after the set itself.
   const queued = useRef(new Map(initial.recorded.map((body) => [body.id, valuesKeyOf(body)])))
+  const queuedWarmups = useRef(new Set(initial.recordedWarmups.map(({ id }) => id)))
   const finishQueued = useRef(false)
   const closed = useRef(false)
   const writes = useRef<Promise<void>>(Promise.resolve())
@@ -140,7 +143,9 @@ function usePersistWorkout(
     if (state.phase === 'discarded') {
       closed.current = true
       writes.current = writes.current.then(async () => {
-        if (state.recorded.length > 0) await queue.discardWorkout(workoutId)
+        if (state.recorded.length > 0 || state.recordedWarmups.length > 0) {
+          await queue.discardWorkout(workoutId)
+        }
         await clearActiveWorkout()
         onFinish()
       })
@@ -151,10 +156,19 @@ function usePersistWorkout(
       (body) => queued.current.has(body.id) && queued.current.get(body.id) !== valuesKeyOf(body),
     )
     for (const body of [...fresh, ...corrected]) queued.current.set(body.id, valuesKeyOf(body))
+    const freshWarmups = state.recordedWarmups.filter(({ id }) => !queuedWarmups.current.has(id))
+    for (const { id } of freshWarmups) queuedWarmups.current.add(id)
+    const freshItems = [
+      ...freshWarmups.map((body) => ({ kind: 'warmup' as const, body })),
+      ...fresh.map((body) => ({ kind: 'set' as const, body })),
+    ].sort((a, b) => a.body.performedAt.localeCompare(b.body.performedAt))
     const finish = finishQueued.current ? null : state.finish
     if (finish) finishQueued.current = true
     writes.current = writes.current.then(async () => {
-      for (const body of fresh) await queue.enqueue(workoutId, body)
+      for (const item of freshItems) {
+        if (item.kind === 'warmup') await queue.enqueueWarmup(workoutId, item.body)
+        else await queue.enqueue(workoutId, item.body)
+      }
       for (const { id, loadG, reps, seconds, rpeTenths } of corrected) {
         const measure = reps === undefined ? { seconds } : { reps }
         await queue.enqueueCorrection(workoutId, id, {
@@ -360,6 +374,7 @@ function SetArea({
   values,
   effort,
   recordMark,
+  isWarmup,
   afterPassage,
   onAdjust,
 }: {
@@ -367,6 +382,8 @@ function SetArea({
   values: SetValues
   effort: EffortView
   recordMark: RecordMarkValue | null
+  // A warm-up set has no RPE (ADR-044).
+  isWarmup: boolean
   afterPassage: boolean
   onAdjust: (field: AdjustField, steps: number) => void
 }) {
@@ -398,18 +415,20 @@ function SetArea({
         value={(timed ? values.seconds : values.reps) as number}
         onAdjust={(steps) => onAdjust(timed ? 'seconds' : 'reps', steps)}
       />
-      <ValueWheel
-        field="rpeTenths"
-        label="RPE"
-        size="compact"
-        adornment={
-          targetRpeTenths === null ? null : (
-            <span className={EFFORT_TEXT_CLASS}>{formatTargetRpe(targetRpeTenths)}</span>
-          )
-        }
-        value={values.rpeTenths}
-        onAdjust={(steps) => onAdjust('rpeTenths', steps)}
-      />
+      {isWarmup ? null : (
+        <ValueWheel
+          field="rpeTenths"
+          label="RPE"
+          size="compact"
+          adornment={
+            targetRpeTenths === null ? null : (
+              <span className={EFFORT_TEXT_CLASS}>{formatTargetRpe(targetRpeTenths)}</span>
+            )
+          }
+          value={values.rpeTenths}
+          onAdjust={(steps) => onAdjust('rpeTenths', steps)}
+        />
+      )}
     </div>
   )
 }
@@ -514,7 +533,13 @@ export function WorkoutScreen({
   ).length
   const sequence = sequenceOf(state)
   const currentDot = currentDotOf(state, recordedCount, planned.sets)
-  const dots = (
+  const warmup = warmupOf(state)
+  // A warm-up set stands apart from the work sets: a label in place of their dots (ADR-044).
+  const dots = warmup ? (
+    <p className="m-0 flex h-10 items-center font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-headline)">
+      Aquecimento {warmup.warmupNumber} de {warmup.warmupSets}
+    </p>
+  ) : (
     <Progress.Root
       aria-label="Séries"
       getAriaValueText={() => `${setNumber} de ${planned.sets}`}
@@ -693,11 +718,12 @@ export function WorkoutScreen({
               <div className="w-full">
                 <SetArea
                   // A new key per set restarts the rest-end animation on every passage.
-                  key={`${state.exerciseIndex}-${setNumber}`}
+                  key={`${state.exerciseIndex}-${setNumber}-${warmup?.warmupNumber ?? 0}`}
                   planned={planned}
                   values={shownValuesOf(state)}
                   effort={effortOf(state)}
                   recordMark={recordMarkOf(state)}
+                  isWarmup={warmup !== null}
                   afterPassage={state.lastStepAtMs !== null}
                   onAdjust={(field, steps) => dispatch({ type: 'adjust', field, steps })}
                 />
