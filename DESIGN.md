@@ -100,6 +100,8 @@ Segundo a cobertura de imprensa, o iOS 27 e o macOS 27 reduzem a transparência 
 
 - A página DEVE declarar `viewport-fit=cover` e respeitar `env(safe-area-inset-*)` em todo controle perto da borda.
 - Fundo e imagem PODEM ir até a borda física. Controle interativo NÃO DEVE encostar na borda física.
+- A faixa da barra de status DEVE ser opaca, na cor `--color-background`, sem degradê nem desfoque (#113). No app instalado, o iOS 26 pinta sob a barra de status um efeito de borda com degradê e desfoque, que cobria o topo das telas do treino. Pelos relatos do WebKit [WEBKIT-EDGE], o Safari troca esse efeito por uma cor sólida quando um elemento fixo encosta na borda de cima, e usa a cor dele. Por isso o layout raiz tem uma faixa fixa, `aria-hidden`, com a altura de `env(safe-area-inset-top)` e o fundo da página. O `themeColor` também é o fundo da página, claro e escuro. O estilo da barra continua `default`: `black-translucent` deixaria o texto da barra branco sobre o fundo claro [a confirmar no iPhone com o iOS 26 e o iOS 27].
+- O topo das telas do treino DEVE ficar 8 px (`--space-8`) abaixo da margem de segurança. A folga mantém o som, a barra de exercícios e o tempo total fora do efeito de borda, se alguma versão do iOS ainda o mostrar.
 
 ### 5.2. Margens laterais
 
@@ -204,6 +206,9 @@ O HIG não especifica botão de ação central sobre a barra de abas. Se o app a
 - O exercício pulado continua na lista com o texto "Pulado" e PODE ser feito depois. A tela de treino terminado DEVE mostrar a seção "Ficaram de fora" com os exercícios pulados que não foram feitos, e NÃO DEVE mostrar a seção quando nada ficou de fora.
 - O botão "Descartar" DEVE ficar na folha da sequência, abaixo de "Encerrar", com a cor da ação destrutiva, e NÃO DEVE aparecer no treino concluído (US-F03-09, D26).
 - O botão de encerrar o treino DEVE ficar na folha da sequência, não no topo da tela de treino (PRD, D26). O canto superior é o lugar onde se espera o voltar e fica longe do polegar, o que facilita o toque acidental.
+- As fases de execução do treino (série, aquecimento, descanso, contagem e execução do exercício por tempo) NÃO DEVEM rolar, em nenhuma altura suportada, nem arrastando com o dedo (#44, #113). A página fica travada na altura visível e sem o elástico do iOS (`overscroll-behavior: none`). O treino concluído é outra tela: rola quando o resumo passa da altura, com "Fechar" fixo (Seção 15.2).
+- A tela de execução DEVE ter três faixas: o topo, a região do meio e a base, com os avisos da fila e "Próximo" fixo na largura toda. Só a região do meio cede. Quando o conteúdo não cabe, a região passa a um degrau mais denso, medido no aparelho, até caber: o compacto tira espaço e decoração (margens menores, rodas sem os valores vizinhos, título menor, anel menor); o apertado também tira o secundário (título numa linha, "1RM estimado", painel de níveis e "A seguir"). Carga, repetições ou tempo, RPE e "Próximo" NÃO DEVEM ser cortados. "Retomada" e a faixa de %1RM ficam, porque explicam a carga mostrada.
+- A menor tela suportada na altura é a do iPhone SE de 2ª e 3ª geração: 375 × 667 px, com 20 px de margem no topo. O e2e `workout-screen-fit.feature` passa por todas as fases nessa tela e num iPhone com Dynamic Island (393 × 852 px, margens de 59 px e 34 px), com o conteúdo do F21.
 
 ## 10. Tipografia
 
@@ -654,6 +659,9 @@ Para cada tela ou componente do diff, o revisor pergunta:
   - iDrop News, "iOS 27 & macOS Golden Gate Fix Liquid Glass UI", https://www.idropnews.com/news/apple-fixes-liquid-glass-ios-27-macos-golden-gate/265049/.
   - GSMSpecs, "Apple's Liquid Glass makeover gets a much-needed reality check in iOS 27", https://www.gsmspecs.com/news/ios-27-liquid-glass-update.
   - Wikipedia, "Liquid Glass", https://en.wikipedia.org/wiki/Liquid_Glass.
+- [WEBKIT-EDGE] Relatos sobre a cor da barra de status do Safari no iOS 26 com elemento fixo na borda, consultados em 2026-12-22. Fonte de terceiros, não substitui documentação da Apple:
+  - Ben Frain, "iOS 26 Safari theme color tab tinting with fixed position elements", https://benfrain.com/ios26-safari-theme-color-tab-tinting-with-fixed-position-elements/.
+  - WebKit Bugzilla, relatos do componente Safari sobre o efeito de borda e a cor da barra de status no iOS 26, https://bugs.webkit.org/.
 
 ## Apoio de IA
 

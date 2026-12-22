@@ -46,6 +46,7 @@ import { cueBetween } from './timer-cues'
 import { RingSvg, TimerRing } from './timer-ring'
 import type { TodayExercise } from './today.types'
 import { defaultTonePlayer, type TonePlayer } from './tone-player'
+import { useFitDensity } from './use-fit-density'
 import { useReopenWindows } from './use-reopen-windows'
 import { useScreenWakeLock } from './use-screen-wake-lock'
 import { useWorkoutRankFromApi } from './use-workout-rank'
@@ -351,7 +352,7 @@ function useReleaseInBackground(held: boolean, dispatch: (action: WorkoutFlowAct
 
 function CountdownArea({ value }: { value: number }) {
   return (
-    <div className="relative mx-auto grid size-[240px] place-items-center">
+    <div className="relative mx-auto grid size-[240px] place-items-center group-data-compact/fit:size-[200px] group-data-tight/fit:size-[168px]">
       <RingSvg fractionLeft={null} />
       <div
         role="timer"
@@ -396,7 +397,7 @@ function SetArea({
   return (
     <div
       data-cue={afterPassage ? 'rest-end' : undefined}
-      className="flex flex-col gap-(--space-16) data-[cue=rest-end]:animate-[rest-end_var(--duration-base)_ease-out]"
+      className="flex flex-col gap-(--space-16) data-[cue=rest-end]:animate-[rest-end_var(--duration-base)_ease-out] group-data-compact/fit:gap-(--space-8)"
     >
       <ValueWheel
         field="loadG"
@@ -412,7 +413,9 @@ function SetArea({
         </p>
       ) : null}
       {!timed && estimatedOneRepMaxG !== null ? (
-        <p className={EFFORT_TEXT_CLASS}>{formatEstimatedOneRepMax(estimatedOneRepMaxG)}</p>
+        <p className={`${EFFORT_TEXT_CLASS} group-data-tight/fit:hidden`}>
+          {formatEstimatedOneRepMax(estimatedOneRepMaxG)}
+        </p>
       ) : null}
       <ValueWheel
         field={timed ? 'seconds' : 'reps'}
@@ -539,6 +542,10 @@ export function WorkoutScreen({
   const sequence = sequenceOf(state)
   const currentDot = currentDotOf(state, recordedCount, planned.sets)
   const warmup = warmupOf(state)
+  const { screenRef, regionRef } = useFitDensity(
+    `${state.phase}-${state.exerciseIndex}-${setNumber}-${warmup?.warmupNumber ?? 0}`,
+    !finished,
+  )
   // A warm-up set stands apart from the work sets: a label in place of their dots (ADR-044).
   const dots = warmup ? (
     <p className="m-0 flex h-10 items-center font-(--font-weight-semibold) text-(--color-label-secondary) text-(length:--font-size-headline)">
@@ -555,7 +562,7 @@ export function WorkoutScreen({
     </Progress.Root>
   )
   const title = (
-    <h1 className="m-0 text-center font-(--font-weight-bold) text-(length:--font-size-title-1) leading-(--font-leading-title-1) tracking-(--font-tracking-title-1) text-balance">
+    <h1 className="m-0 text-center font-(--font-weight-bold) text-(length:--font-size-title-1) leading-(--font-leading-title-1) tracking-(--font-tracking-title-1) text-balance group-data-compact/fit:text-(length:--font-size-title-2) group-data-compact/fit:leading-(--font-leading-tight) group-data-tight/fit:line-clamp-1">
       {planned.exercise.name}
     </h1>
   )
@@ -571,7 +578,13 @@ export function WorkoutScreen({
     dispatch(action)
   }
   return (
-    <main className="mx-auto flex flex-1 w-full max-w-[640px] flex-col px-(--space-margin-inline)">
+    // The execution phases never scroll: only the region between the top and "Próximo" gives way,
+    // a step at a time (DESIGN.md 9.4); the finished workout scrolls with "Fechar" in sight.
+    <main
+      ref={screenRef}
+      data-fit-screen={finished ? undefined : ''}
+      className="group/fit mx-auto flex min-h-0 w-full max-w-[640px] flex-1 flex-col px-(--space-margin-inline) pt-(--space-8)"
+    >
       <div className="flex items-center gap-(--space-8)">
         {/* One switch for every sound of the workout, fixed at the top left (D111). */}
         <IconButton
@@ -617,35 +630,39 @@ export function WorkoutScreen({
         </div>
       </div>
       {resting ? (
-        <>
-          <div className="mt-(--space-32)">{title}</div>
-          <div className="flex flex-1 flex-col items-center justify-center gap-(--space-16) py-(--space-16)">
-            {restMsLeft !== null ? (
-              <TimerRing
-                tone={isLastSeconds(restMsLeft) ? 'warning' : 'default'}
-                hold={{
-                  active: restHeld,
-                  onStart: () => dispatch({ type: 'holdRest', nowMs: Date.now() }),
-                  onRelease: () => dispatch({ type: 'releaseRest', nowMs: Date.now() }),
-                }}
-                msLeft={restMsLeft}
-                totalSeconds={planned.restSeconds}
-                progressLabel="Descanso restante"
-                timerLabel="Descanso"
-              />
-            ) : null}
-            {dots}
-            {lastSet ? (
-              <LastSetButton
-                ref={lastSetButtonRef}
-                set={lastSet.set}
-                record={lastSet.record}
-                onOpen={() => dispatch({ type: 'openSheet', sheet: 'correction' })}
-              />
-            ) : null}
-            <LevelPanel rows={levelRows} />
+        <div ref={regionRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex flex-[1_0_auto] flex-col">
+            <div className="mt-(--space-32) group-data-compact/fit:mt-(--space-12)">{title}</div>
+            <div className="flex flex-1 flex-col items-center justify-center gap-(--space-16) py-(--space-16) group-data-compact/fit:gap-(--space-8) group-data-compact/fit:py-(--space-8)">
+              {restMsLeft !== null ? (
+                <TimerRing
+                  tone={isLastSeconds(restMsLeft) ? 'warning' : 'default'}
+                  hold={{
+                    active: restHeld,
+                    onStart: () => dispatch({ type: 'holdRest', nowMs: Date.now() }),
+                    onRelease: () => dispatch({ type: 'releaseRest', nowMs: Date.now() }),
+                  }}
+                  msLeft={restMsLeft}
+                  totalSeconds={planned.restSeconds}
+                  progressLabel="Descanso restante"
+                  timerLabel="Descanso"
+                />
+              ) : null}
+              {dots}
+              {lastSet ? (
+                <LastSetButton
+                  ref={lastSetButtonRef}
+                  set={lastSet.set}
+                  record={lastSet.record}
+                  onOpen={() => dispatch({ type: 'openSheet', sheet: 'correction' })}
+                />
+              ) : null}
+              <div className="contents group-data-tight/fit:hidden">
+                <LevelPanel rows={levelRows} />
+              </div>
+            </div>
           </div>
-        </>
+        </div>
       ) : finished ? (
         <div className="mt-(--space-32) flex flex-col items-center">
           <span
@@ -709,52 +726,60 @@ export function WorkoutScreen({
           ) : null}
         </div>
       ) : (
-        <>
-          <div className="mt-(--space-32) flex flex-col items-center gap-(--space-16)">
-            {dots}
-            {title}
-          </div>
-          <div
-            className={`flex flex-1 flex-col items-center py-(--space-16) ${
-              state.phase === 'set' ? 'mt-(--space-16) justify-start' : 'justify-center'
-            } gap-(--space-24)`}
-          >
-            {state.phase === 'set' ? (
-              <div className="w-full">
-                <SetArea
-                  // A new key per set restarts the rest-end animation on every passage.
-                  key={`${state.exerciseIndex}-${setNumber}-${warmup?.warmupNumber ?? 0}`}
-                  planned={planned}
-                  values={shownValuesOf(state)}
-                  effort={effortOf(state)}
-                  comeback={isComebackSet(state)}
-                  recordMark={recordMarkOf(state)}
-                  isWarmup={warmup !== null}
-                  afterPassage={state.lastStepAtMs !== null}
-                  onAdjust={(field, steps) => dispatch({ type: 'adjust', field, steps })}
+        <div ref={regionRef} className="flex min-h-0 flex-1 flex-col overflow-hidden">
+          <div className="flex flex-[1_0_auto] flex-col">
+            <div className="mt-(--space-32) flex flex-col items-center gap-(--space-16) group-data-compact/fit:mt-(--space-12) group-data-compact/fit:gap-(--space-8)">
+              {dots}
+              {title}
+            </div>
+            <div
+              className={`flex flex-1 flex-col items-center py-(--space-16) group-data-compact/fit:py-(--space-8) ${
+                state.phase === 'set'
+                  ? 'mt-(--space-16) justify-start group-data-compact/fit:mt-0'
+                  : 'justify-center'
+              } gap-(--space-24)`}
+            >
+              {state.phase === 'set' ? (
+                <div className="w-full">
+                  <SetArea
+                    // A new key per set restarts the rest-end animation on every passage.
+                    key={`${state.exerciseIndex}-${setNumber}-${warmup?.warmupNumber ?? 0}`}
+                    planned={planned}
+                    values={shownValuesOf(state)}
+                    effort={effortOf(state)}
+                    comeback={isComebackSet(state)}
+                    recordMark={recordMarkOf(state)}
+                    isWarmup={warmup !== null}
+                    afterPassage={state.lastStepAtMs !== null}
+                    onAdjust={(field, steps) => dispatch({ type: 'adjust', field, steps })}
+                  />
+                </div>
+              ) : null}
+              {reading.stage === 'countdown' ? <CountdownArea value={reading.value} /> : null}
+              {reading.stage === 'execution' ? (
+                <ExecutionArea
+                  msLeft={Math.max(0, (deadlineOf(state) as number) - nowMs)}
+                  totalSeconds={shownValuesOf(state).seconds as number}
                 />
-              </div>
-            ) : null}
-            {reading.stage === 'countdown' ? <CountdownArea value={reading.value} /> : null}
-            {reading.stage === 'execution' ? (
-              <ExecutionArea
-                msLeft={Math.max(0, (deadlineOf(state) as number) - nowMs)}
-                totalSeconds={shownValuesOf(state).seconds as number}
-              />
-            ) : null}
+              ) : null}
+            </div>
           </div>
-        </>
+        </div>
       )}
       {/* The summary of a finished workout can pass the screen; "Fechar" stays in sight (D110). */}
       <div
-        className={`mt-auto flex flex-col gap-(--space-12) pb-(--space-32) ${
+        className={`mt-auto flex flex-col gap-(--space-12) pb-(--space-32) group-data-compact/fit:pb-(--space-16) ${
           finished
             ? 'sticky bottom-[env(safe-area-inset-bottom)] -mx-(--space-margin-inline) bg-(--color-background) px-(--space-margin-inline) pt-(--space-12)'
             : ''
         }`}
       >
         {finished ? null : <QueueNotices align="center" />}
-        {resting && upcoming ? <UpNext upcoming={upcoming} /> : null}
+        {resting && upcoming ? (
+          <div className="group-data-tight/fit:hidden">
+            <UpNext upcoming={upcoming} />
+          </div>
+        ) : null}
         {/* A column, so the inline-flex buttons stretch to the width of the screen. */}
         <div className="relative flex flex-col">
           {shownPoints ? (
