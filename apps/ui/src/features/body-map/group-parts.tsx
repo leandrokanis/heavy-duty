@@ -1,6 +1,6 @@
 import type { CSSProperties } from 'react'
 import type { MuscleGroupLevel } from '@/features/workout/levels.types'
-import { DRAIN } from '@/features/workout/window-badge-list'
+import { DRAIN } from '@/shared/window-hatch'
 import { WindowStateIcon } from '@/shared/window-state-icon'
 import { type BodyMapGroup, figureStateOf } from './body-map'
 
