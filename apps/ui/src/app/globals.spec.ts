@@ -100,6 +100,20 @@ function readToken(css: string, name: string): string | undefined {
   return css.match(new RegExp(`${name}:\\s*([^;]+);`))?.[1]?.trim()
 }
 
+// Relative luminance and contrast ratio of WCAG 2.2, for colours written as #rrggbb.
+function luminanceOf(hex: string): number {
+  const channels = [1, 3, 5].map((start) => Number.parseInt(hex.slice(start, start + 2), 16) / 255)
+  const [red, green, blue] = channels.map((channel) =>
+    channel <= 0.04045 ? channel / 12.92 : ((channel + 0.055) / 1.055) ** 2.4,
+  ) as [number, number, number]
+  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
+}
+
+function contrastOf(foreground: string, background: string): number {
+  const [lighter, darker] = [luminanceOf(foreground), luminanceOf(background)].sort((a, b) => b - a)
+  return ((lighter as number) + 0.05) / ((darker as number) + 0.05)
+}
+
 describe('Given globals.css', () => {
   const css = readFileSync(new URL('./globals.css', import.meta.url), 'utf8')
 
@@ -320,6 +334,54 @@ describe('Given globals.css', () => {
         hasOpacity: true,
         hasTransform: false,
       })
+    })
+  })
+  describe('When the window state colours are read', () => {
+    const rootBlock = blockAfter(css, ':root {')
+    const themes = (name: string): [string, string] => {
+      const value = readToken(rootBlock, name) ?? ''
+      const pair = value.match(/^light-dark\(\s*(#[0-9a-f]{6})\s*,\s*(#[0-9a-f]{6})\s*\)$/i)
+      return pair ? [pair[1] as string, pair[2] as string] : [value, value]
+    }
+    const windowTokens = ['--color-window-open', '--color-window-rest', '--color-window-cooling']
+
+    it('Then should be green, red orange and strong blue in light and dark', () => {
+      expect(Object.fromEntries(windowTokens.map((name) => [name, themes(name)]))).toEqual({
+        '--color-window-open': ['#1a9a3f', '#3fd16a'],
+        '--color-window-rest': ['#d4520d', '#ff8a4c'],
+        '--color-window-cooling': ['#0077cc', '#3fa9f5'],
+      })
+    })
+
+    it('Then each should reach 3:1 against the card and the page in both themes', () => {
+      const backgrounds = ['--color-background-grouped', '--color-background'].map(themes)
+      const below = windowTokens.flatMap((name) => {
+        const [light, dark] = themes(name)
+        return backgrounds.flatMap(([lightBackground, darkBackground]) =>
+          (
+            [
+              [light, lightBackground],
+              [dark, darkBackground],
+            ] as [string, string][]
+          )
+            .filter(([colour, background]) => contrastOf(colour, background) < 3)
+            .map(([colour, background]) => `${name} ${colour} on ${background}`),
+        )
+      })
+
+      expect(below).toEqual([])
+    })
+
+    it('Then none should repeat the colour of another role', () => {
+      const others = new Set(
+        ['--color-success', '--color-warning', '--color-danger', '--color-accent'].flatMap(themes),
+      )
+      const all = windowTokens.flatMap(themes)
+
+      expect({
+        distinct: new Set(all).size,
+        repeated: all.filter((colour) => others.has(colour)),
+      }).toEqual({ distinct: 6, repeated: [] })
     })
   })
   describe('When a dialog container takes focus', () => {
