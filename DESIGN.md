@@ -245,7 +245,7 @@ O HIG não especifica botão de ação central sobre a barra de abas. Se o app a
 | Sucesso | `--color-success` | Série registrada, envio concluído e treino concluído |
 | Atenção | `--color-warning` | Envio pendente sem rede |
 | Erro | `--color-danger` | Falha e ação destrutiva |
-| Janela de atividade | `--color-window-open`, `--color-window-rest`, `--color-window-cooling` | Só o indicador do estado da janela: aberta, descansando e esfriando (onda 5, treino do dia e mapa). O texto do selo usa `--color-label`. A janela aberta também marca o ×2 dos pontos (ondas 6 e 7) |
+| Janela de atividade | `--color-window-open`, `--color-window-rest`, `--color-window-cooling` | Só o estado da janela, em todo o app: verde para em janela, vermelho-alaranjado para descansando e azul para esfriando, cada um com o seu ícone (Seção 14). O texto ao lado usa `--color-label`. A janela aberta também marca o ×2 dos pontos e as janelas aproveitadas (ondas 6 e 7) |
 | Figura do mapa | `--color-body-base`, `--color-body-plate` | Só a figura do mapa do corpo: contorno, cabeça, mãos e pés, e as placas dos músculos fora do catálogo e dos grupos neutros (protótipo v3) |
 | Pontos e nível | `--color-game-xp`, `--color-game-xp-2` | Só gamificação: pontos, barra e selo de nível (ondas 5 a 7) |
 | Faixa de nível | `--color-tier-1` a `--color-tier-4` | Só gamificação: selo de nível em bronze, prata, ouro e violeta. Cada faixa também tem forma própria (círculo, escudo, hexágono e estrela), para não depender só da cor (`docs/gamificacao.md`) |
@@ -309,6 +309,7 @@ O suporte de navegador a `prefers-reduced-transparency` varia [a confirmar na pr
 - O traço do ícone DEVERIA combinar com o peso do texto vizinho.
 - Ícone assimétrico DEVE ser centralizado opticamente, não pela caixa delimitadora.
 - Ícone sem rótulo visível DEVE ter nome acessível (`aria-label`).
+- Cada estado da janela DEVE ter um ícone só, com a sua cor, em todo lugar que mostra o estado com ícone (treino do dia, lista e detalhe do grupo no mapa do corpo e as telas novas): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-window-rest` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando). O componente comum é `WindowStateIcon` (`apps/ui/src/shared/window-state-icon.tsx`); nenhuma tela DEVE desenhar o par por conta própria. O grupo sem janela (sem treino ou fora do programa) não tem ícone de estado (decisão do PO, 2026-12-24).
 - Os elementos de gamificação (pontos, nível, medalha, ranking, recorde, sequência e meta semanal) PODEM usar ícones preenchidos com gradiente, nas cores de jogo da Seção 11.1, para se distinguirem dos ícones de traço da interface (`docs/gamificacao.md`).
 
 ## 15. Movimento e resposta ao toque
@@ -452,9 +453,9 @@ Na coluna "Contraste alto", "igual" mantém o valor do tema. Dois valores entre 
 | `--color-warning` | `#A86200` | `#F0A63A` | igual | Ícone da pílula de envio pendente, anel e tempo do cronômetro nos últimos 3 s | Protótipo v1, `--warning` |
 | `--color-warning-soft` | `rgba(168,98,0,.14)` | `rgba(240,166,58,.14)` | igual | Fundo da pílula da fila de envio | Protótipo v1, `.pill` |
 | `--color-danger` | `#C9302C` | `#FF6B62` | igual | Mensagem de erro e ação destrutiva | Protótipo v1, `--danger` |
-| `--color-window-open` | `#0A8EA0` | `#2BC4D8` | igual | Indicador da janela aberta no selo do grupo (Seção 11.1) | Protótipo v1, `--win-open` |
-| `--color-window-rest` | `#D8453B` | `#EE5E54` | igual | Indicador da janela descansando, no ícone do treino do dia e no mapa do corpo: 4,34:1 sobre o cartão claro e 5,27:1 sobre o cartão escuro | Protótipo v3, `--win-rest` (decisão do PO, 2026-11-29) |
-| `--color-window-cooling` | `#6576A0` | `#8E9CC2` | igual | Indicador do grupo esfriando no selo, sempre com hachura | Protótipo v1, `--win-cool` |
+| `--color-window-open` | `#1A9A3F` | `#3FD16A` | igual | Verde da janela aberta: ícone `Sun` e área da figura do mapa (Seção 11.1). Mede 3,66:1 sobre o cartão claro, 3,30:1 sobre o fundo claro da página e 8,73:1 sobre o cartão escuro | Decisão do PO, 2026-12-24 (issue #117); substitui o ciano do protótipo v1, `--win-open` |
+| `--color-window-rest` | `#D4520D` | `#FF8A4C` | igual | Vermelho-alaranjado da janela descansando: ícone `Hourglass` e área da figura do mapa. Mede 4,19:1 sobre o cartão claro, 3,78:1 sobre o fundo claro da página e 7,45:1 sobre o cartão escuro | Decisão do PO, 2026-12-24 (issue #117); substitui o vermelho do protótipo v3, `--win-rest` |
+| `--color-window-cooling` | `#0077CC` | `#3FA9F5` | igual | Azul do grupo esfriando: ícone `Snowflake`, selo frio e, com hachura, área da figura, legenda e barra de nível. Mede 4,66:1 sobre o cartão claro, 4,20:1 sobre o fundo claro da página e 6,80:1 sobre o cartão escuro | Decisão do PO, 2026-12-24 (issue #117); substitui o azul-acinzentado do protótipo v1, `--win-cool` |
 | `--color-body-base` | `#8A91A1` | `#2A2F3A` | igual | Base da figura do mapa do corpo: contorno entre as placas, cabeça, mãos e pés | Protótipo v3, `--body-base` |
 | `--color-body-plate` | `#DFE2E8` | `#404654` | igual | Placa neutra da figura do mapa do corpo: músculo fora do catálogo e grupo fora do programa ou sem janela | Protótipo v3, `--body-plate` |
 | `--color-game-record` | `#D1246E` | `#FF5FA2` | igual | Fundo da marca do recorde acesa e do selo "Recorde" (Seção 11.1, US-F18-01) | Protótipo v1, `--game-record` |
@@ -480,8 +481,8 @@ Na coluna "Contraste alto", "igual" mantém o valor do tema. Dois valores entre 
 Regras de uso da cor, além das da Seção 11.1:
 
 - Sucesso e atenção marcam só ícone e indicador. Texto normal usa `--color-label` (Seção 11.3). A exceção é o tempo do cronômetro nos últimos 3 s, em `--color-warning`: é texto grande (4 rem, peso 700) e mede 4,29:1 no tema claro, acima do mínimo de 3:1 do texto grande.
-- O selo de janela marca o estado com o indicador em `--color-window-*` e com o texto em `--color-label`. O esfriando tem hachura além da cor (Seção 11.1).
-- No treino do dia, cada grupo da letra mostra o nome e só o ícone do estado da janela, sem horário nem nível (D109): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-window-rest` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando), com 14 px. A forma do ícone separa os estados sem depender da cor, e cada cor mede 3:1 ou mais, porque o ícone é o único sinal visual. O nome acessível do grupo traz o estado (", em janela", ", descansando", ", esfriando").
+- O estado da janela aparece no ícone de `WindowStateIcon` (Seção 14), em `--color-window-*`, com o texto em `--color-label`. Cada cor mede 3:1 ou mais contra `--color-background-grouped` e contra `--color-background`, nos dois temas, e o `globals.spec.ts` trava os valores e o contraste. Onde o estado pinta uma área, como a figura e a legenda do mapa, o selo frio e a barra de nível, o esfriando tem hachura além da cor.
+- No treino do dia, cada grupo da letra mostra o nome e só o ícone do estado da janela, sem horário nem nível (D109): `Sun` em `--color-window-open` (em janela), `Hourglass` em `--color-window-rest` (descansando) e `Snowflake` em `--color-window-cooling` (esfriando), com 14 px. A lista dos grupos do mapa do corpo mostra o mesmo ícone, com 14 px, ao lado do texto do estado, e o detalhe do grupo, com 16 px; o grupo sem janela mantém o círculo neutro em `--color-body-plate`. A forma do ícone separa os estados sem depender da cor, e cada cor mede 3:1 ou mais, porque o ícone é o único sinal visual. O nome acessível do grupo traz o estado (", em janela", ", descansando", ", esfriando").
 - A letra sugerida no treino do dia tem o círculo em `--color-accent`, com a letra em `--color-on-accent` (5,93:1 no tema claro e 6,93:1 no escuro), e o rótulo "Sugerida" em `--color-accent` sobre `--color-accent-soft` (4,99:1 e 4,89:1). As outras letras ficam com o círculo em `--color-fill`. O rótulo "Sugerida" continua, para o destaque não depender só da cor (D113, US-F12-01).
 - O texto sobre vidro usa só `--color-label`. O texto secundário sobre vidro mede 3,20:1 no tema claro e 2,49:1 no escuro, abaixo do mínimo.
 - O texto de erro sobre `--color-fill` mede 4,30:1 no tema claro, abaixo de 4,5:1. A ação destrutiva da folha usa texto `--color-danger` sobre `--color-background-elevated`, com 5,33:1 no tema claro e 6,24:1 no escuro (EN-S1-03).
@@ -607,6 +608,7 @@ Quando o protótipo e uma regra deste documento divergem, a regra vale e a diver
 | 23 | Séries iguais do exercício feito agrupadas ("3 × 10 · 42,5 kg") | Uma etiqueta por série, com o número da série, a carga e as repetições ou os segundos | Seção 9.4; US-F03-06 |
 | 24 | Etiquetas das séries e pontos também no exercício feito em parte | Lista das séries só no exercício feito | Seção 9.4 |
 | 25 | Linha da sequência sem rótulo de estado, só com o círculo | Rótulos "Feito", "Atual", "Por fazer" e "Pulado" visíveis na linha de baixo, com "N de M" | Seção 9.4 e Seção 11.1 (a cor não é o único sinal) |
+| 26 | Estados da janela em ciano (`--win-open`), vermelho (`--win-rest`) e azul-acinzentado (`--win-cool`), e círculo colorido na lista do mapa | Verde, vermelho-alaranjado e azul forte, e o ícone do estado (`Sun`, `Hourglass`, `Snowflake`) também na lista e no detalhe do mapa | Decisão do PO, 2026-12-24 (issue #117); Seções 11.1, 14 e 18.1 |
 
 ## 19. Verificação geométrica
 
