@@ -4,8 +4,8 @@
 
 | Campo | Valor |
 |---|---|
-| Versão | 0.11 |
-| Data | 21/12/2026 |
+| Versão | 0.12 |
+| Data | 24/12/2026 |
 | Status | Rascunho — sujeito a revisão humana |
 | Classificação | Público |
 | Elaboração | Elaborado com apoio de IA (Lean Inception solo, método de Paulo Caroli, traduzido para SAFe) |
@@ -933,6 +933,62 @@ Funcionalidade: Sugestão pelas janelas
     E as outras letras aparecem sem o destaque
 ```
 
+- **US-F12-02.** Como atleta, quero ver no treino do dia um cartão por treino com o nível e a janela, para saber de relance qual treino fazer e quanto tempo resta. *(onda a definir)*
+
+Cada letra do programa vira um cartão com o nome, o nível do treino e um anel do progresso até o próximo nível, e uma faixa com a janela do treino. Nada aparece por grupo muscular. A janela e o nível do treino saem dos grupos da letra pelas regras da D115, e as cores e os ícones dos estados são os do app todo (#117).
+
+```gherkin
+# language: pt
+Funcionalidade: Treino do dia em cartões
+
+  Cenário: cartão de cada treino
+    Dado um programa com as letras A, B e C
+    Quando o atleta abre o treino do dia
+    Então aparecem três cartões, na ordem A, B e C
+    E cada cartão mostra o nome do treino, o nível do treino e o anel do progresso até o próximo nível
+    E nenhum cartão mostra grupos musculares
+
+  Cenário: treino em janela
+    Dado que a maioria dos grupos da letra A está em janela
+    E que a janela do treino A fecha em 18 h
+    Quando o atleta abre o treino do dia
+    Então a faixa do cartão A aparece no estado em janela, com "Fecha em 18 h" e a barra do tempo restante
+
+  Cenário: treino descansando
+    Dado que a maioria dos grupos da letra B está descansando
+    E que a janela do treino B abre em 5 h
+    Quando o atleta abre o treino do dia
+    Então a faixa do cartão B aparece no estado descansando, com "Abre em 5 h"
+
+  Cenário: treino esfriando
+    Dado que a maioria dos grupos da letra C está esfriando
+    E que a janela do treino C fechou há 2 dias
+    Quando o atleta abre o treino do dia
+    Então a faixa do cartão C aparece no estado esfriando, com "Janela fechou há 2 dias"
+
+  Cenário: nível ponderado pelas séries
+    Dado que a letra A tem 9 séries de peito no nível 12, 6 de ombro no nível 9 e 3 de tríceps no nível 6
+    Quando o atleta abre o treino do dia
+    Então o cartão A mostra "Nível 10"
+    E o anel do cartão A mostra a fração até o nível 11
+
+  Cenário: sugerido destacado no lugar
+    Dado que a letra B é a sugerida
+    Quando o atleta abre o treino do dia
+    Então o cartão B continua entre A e C
+    E aparece com contorno e o rótulo "Sugerida"
+
+  Cenário: muitos treinos
+    Dado um programa com seis letras e a letra E sugerida
+    Quando o atleta abre o treino do dia
+    Então a tela pode rolar
+    E abre mostrando o cartão E inteiro
+
+  Cenário: tocar no cartão
+    Quando o atleta toca no cartão de um treino
+    Então começa o treino daquela letra, como na US-F03-01
+```
+
 ### F15b. Indicador de janelas aproveitadas (onda 6b)
 
 - **US-F15b-01.** Como planejador, quero consultar pelo Claude quantas janelas foram aproveitadas em cada semana, para medir a regularidade (O1, meta de 70%).
@@ -1406,6 +1462,7 @@ Funcionalidade: Esforço por RPE e 1RM estimado
 | D112 | O nível geral, na faixa de jogo, mostra só o selo da faixa e o número do nível, sem o grupo que limita, e o toque nele não faz nada. O cálculo do nível geral continua o da D67. Razão: feedback de uso do PO em 2026-11-29; o grupo de cada nível continua no mapa do corpo (D93) (revisa a D29 e a D68) |
 | D113 | A letra sugerida ganha um destaque de cor próprio, que a separa das outras letras, com os tokens de cor do `DESIGN.md` e sem depender só da cor: o rótulo "Sugerida" continua. Razão: feedback de uso do PO em 2026-11-29: a letra sugerida pelas janelas não se destacava o bastante das outras (complementa a US-F12-01) |
 | D114 | O esforço de cada exercício passa a fazer parte do programa e do registro: RPE-alvo (1 a 10, com meio ponto) e, nos exercícios principais, faixa de %1RM; a carga-alvo sai da faixa aplicada ao 1RM estimado pelas séries recentes do atleta, reduzida na volta de uma pausa no exercício e corrigida pelo RPE registrado. O aquecimento fica separado das séries de trabalho e não conta em pontos nem volume, e os pontos premiam a aderência ao RPE-alvo, não a falha. O "Não é" da Seção 5 muda: o app não monta o treino, mas aplica a prescrição de carga do programa do atleta. O ajuste da janela pelo esforço fica para a recalibração da janela (#46). Os dias de pausa e a redução da carga na retomada são parâmetros a calibrar. Razão: o programa do PO (Powerbuilding 2.0) prescreve o esforço por RPE e a carga por %1RM; sem isso, "3 × 10" não diz se é até a falha ou com folga, e a volta de uma pausa (doença) começava com carga errada. Decisão do PO em 2026-12-21 (F21) |
+| D115 | O treino do dia passa a ser uma lista de cartões, um por treino (letra), sem nada por grupo muscular. A **janela do treino** sai dos grupos da letra: abre quando a maioria entra em janela e fecha quando a maioria sai; o treino está em janela, descansando ou esfriando pela maioria dos grupos. O **nível do treino** é a média dos níveis dos grupos ponderada pelas séries de trabalho de cada grupo na letra (o aquecimento não conta); o cartão mostra a parte inteira, e o anel, a fração até o próximo nível. A faixa da janela aparece sempre: em janela, o tempo até fechar; descansando, o tempo até abrir; esfriando, há quanto tempo fechou; com as cores e os ícones dos estados (#117). Os cartões seguem a ordem do programa, e o sugerido fica no próprio lugar, com contorno e o rótulo "Sugerida" (D113). Com muitos treinos a tela rola e abre mostrando o cartão sugerido. O padrão (cartão, anel e faixa da janela) vem de uma referência de outro app, sem copiar visual, ícones ou cores. Razão: na academia, o PO quer ver de relance qual treino fazer e quanto tempo resta na janela; a maioria dos grupos segue a regra da sugestão (D39), e a média ponderada faz o anel andar na proporção do que o treino de fato trabalha, sem travar num grupo secundário. Decisão do PO em 2026-12-24 (US-F12-02) |
 
 ---
 
@@ -1415,7 +1472,7 @@ Funcionalidade: Esforço por RPE e 1RM estimado
 |---|---|---|
 | O5. Um toque por passo | F03, F04, F05 | US-F03-01, US-F03-02, US-F03-03, US-F03-04, US-F03-05, US-F03-06, US-F03-07, US-F03-08, US-F03-09, US-F03-10, US-F04-01, US-F04-02, US-F05-01, US-F05-02, US-F05-03 |
 | O4. Progressão de carga | F02, F03, F06, F20; depois F15a, F18, F10 e F21 | US-F02-01, US-F02-02, US-F03-02, US-F03-10, US-F06-01, US-F20-01, US-F20-02, US-F15a-01, US-F18-01, US-F21-01 a US-F21-06 |
-| O1. Regularidade | F07, F08, F09, F10, F11, F12, F15b, F17, F19 (pós-MVP); o MVP gera os dados para a EN01 | EN01-01, EN01-02, US-F07-01 a US-F07-03, US-F10-01 a US-F10-05, US-F12-01, US-F15b-01, US-F15b-02, US-F08-01, US-F09-01, US-F09-02, US-F11-01 a US-F11-03, US-F17-01 a US-F17-04, US-F19-01, US-F19-02 |
+| O1. Regularidade | F07, F08, F09, F10, F11, F12, F15b, F17, F19 (pós-MVP); o MVP gera os dados para a EN01 | EN01-01, EN01-02, US-F07-01 a US-F07-03, US-F10-01 a US-F10-05, US-F12-01, US-F12-02, US-F15b-01, US-F15b-02, US-F08-01, US-F09-01, US-F09-02, US-F11-01 a US-F11-03, US-F17-01 a US-F17-04, US-F19-01, US-F19-02 |
 | NFR01. Dados próprios | F14, F16 | US-F14-01, US-F14-02, US-F16-01 |
 | Administração | F01, F02, F06, F16 | US-F01-01, US-F01-02, US-F02-01, US-F02-02, US-F06-01, US-F06-02, US-F16-01 |
 
