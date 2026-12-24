@@ -140,16 +140,3 @@ When('the athlete records one set and ends the workout', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Encerrar' }).click()
   await page.getByRole('dialog').getByRole('button', { name: 'Encerrar' }).click()
 })
-
-// An ended workout goes back to the letters, whose windows show the reopening.
-Then(
-  'the day {string} in the letters should show only {string}',
-  async ({ page }, letter: string, badge: string) => {
-    const items = page
-      .getByRole('button', { name: new RegExp(`^${letter}(\\s|$)`) })
-      .getByRole('listitem')
-
-    await expect(items).toHaveCount(1)
-    await expect(items.first()).toHaveText(badge)
-  },
-)

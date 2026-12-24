@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { formatCoolingFor, formatWindowWhen } from './window-format'
+import { formatCoolingFor, formatWindowIn, formatWindowWhen } from './window-format'
 
 const SAO_PAULO = 'America/Sao_Paulo'
 // Monday 2026-11-23, 09:00 in Sao Paulo (UTC-3).
@@ -60,6 +60,22 @@ describe('Given a window that closed some time ago', () => {
       [48 * 3_600_000, 'há 2 dias'],
     ])('Then %i ms should read %s', (elapsedMs, expected) => {
       expect(formatCoolingFor(NOW_MS - elapsedMs, NOW_MS)).toBe(expected)
+    })
+  })
+})
+
+describe('Given a window that opens or closes some time from now', () => {
+  describe('When the time until it is formatted', () => {
+    it.each([
+      [59_000, '1 min'],
+      [40 * 60_000, '40 min'],
+      [60 * 60_000, '1 h'],
+      [18 * 3_600_000 + 59 * 60_000, '18 h'],
+      [47 * 3_600_000 + 59 * 60_000, '47 h'],
+      [48 * 3_600_000, '2 dias'],
+      [119 * 3_600_000, '4 dias'],
+    ])('Then %i ms should read %s', (aheadMs, expected) => {
+      expect(formatWindowIn(NOW_MS + aheadMs, NOW_MS)).toBe(expected)
     })
   })
 })

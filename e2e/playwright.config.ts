@@ -293,7 +293,7 @@ export default defineConfig({
       use: { ...devices['Pixel 7'] },
     },
     // Records workouts relative to the real clock, replaces the active program and reads the
-    // badges on the workout of the day, so it runs alone, after the window state.
+    // cards on the workout of the day, so it runs alone, after the window state.
     {
       name: 'window-on-today',
       testMatch: WINDOW_ON_TODAY_SPEC,
