@@ -41,10 +41,8 @@ Feature: Level of each muscle group on the phone
     When the athlete records 2 sets skipping the rest
     Then the level bar of "peito" should fill with no animation
 
-  Scenario: no level on the workout of the day
+  Scenario: no group level on the workout of the day
     Given 3 sets of "Supino reto" of 10 reps with "40 kg" are recorded 50 hours ago
     When the athlete opens the app
-    Then the day "A" should show these windows:
-      | window           |
-      | Peito, em janela |
-    And the day "A" should show no level seal
+    Then the card "A" should show the window "em janela" with "Fecha em 2 dias"
+    And the card "A" should show no group level seal

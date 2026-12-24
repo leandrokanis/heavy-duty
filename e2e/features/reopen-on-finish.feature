@@ -54,4 +54,4 @@ Feature: Reopening of the groups on the finished workout
   Scenario: Workout ended early
     Given the athlete started the day "A" on the real clock
     When the athlete records one set and ends the workout
-    Then the day "A" in the letters should show only "Peito, descansando"
+    Then the card "A" should show "Sem janela ainda"

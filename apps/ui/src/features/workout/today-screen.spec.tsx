@@ -220,7 +220,7 @@ describe("Given the active program with the letters 'A', 'C' and 'B' in plan ord
           .map((button) => button.textContent),
         disabled: buttons.map((button) => button.getAttribute('aria-disabled') === 'true'),
       }).toEqual({
-        order: ['ASuperior', 'CPernasSugerida', 'BVazia'],
+        order: ['ASuperior', 'CPernasSugerida', 'BVaziaSem exercícios'],
         suggested: ['CPernasSugerida'],
         disabled: [false, false, true],
       })
@@ -232,7 +232,9 @@ describe("Given the active program with the letters 'A', 'C' and 'B' in plan ord
       renderToday()
       await screen.findByRole('button', { name: LETTER_A })
 
-      expect(screen.getByRole('main').textContent).toBe('Heavy DutyASuperiorCPernasSugeridaBVazia')
+      expect(screen.getByRole('main').textContent).toBe(
+        'Heavy DutyASuperiorCPernasSugeridaBVaziaSem exercícios',
+      )
     })
   })
 })
@@ -295,7 +297,7 @@ describe("Given the sheet of letter 'A' is open", () => {
         letters: letterButtons().map((button) => button.textContent),
         methods: fetchMock.mock.calls.map(([, init]) => init?.method ?? 'GET'),
       }).toEqual({
-        letters: ['ASuperior', 'CPernasSugerida', 'BVazia'],
+        letters: ['ASuperior', 'CPernasSugerida', 'BVaziaSem exercícios'],
         methods: ['GET'],
       })
     })
@@ -657,29 +659,22 @@ describe('Given 1 of 2 sets recorded in letter A and the sequence sheet open', (
 
 describe('Given the letters of the prototype layout', () => {
   describe('When the letters show', () => {
-    it('Then each row should end with a decorative arrow and its name should still begin with the letter', async () => {
+    it('Then each card should be named beginning with its letter, with no arrow (D115)', async () => {
       await openLetters()
 
-      const rows = letterButtons()
-
-      expect(
-        rows.map((row) => ({
-          arrow: row.querySelector('svg')?.getAttribute('aria-hidden'),
-          startsWithLetter: /^[ACB]/.test(row.getAttribute('aria-label') ?? row.textContent ?? ''),
-        })),
-      ).toEqual([
-        { arrow: 'true', startsWithLetter: true },
-        { arrow: 'true', startsWithLetter: true },
-        { arrow: 'true', startsWithLetter: true },
+      expect(letterButtons().map((card) => card.getAttribute('aria-label'))).toEqual([
+        'A Superior',
+        'C Pernas, Sugerida',
+        'B Vazia, sem exercícios',
       ])
     })
   })
 
   describe('When a letter has no name', () => {
-    it('Then the button should be named by the letter alone', async () => {
+    it('Then the card should be named by the letter and "Treino A"', async () => {
       await openLetters(todayBody([todayDay('A', null, [SUPINO_RETO])], null))
 
-      expect(screen.getByRole('button', { name: 'A' })).toBeInTheDocument()
+      expect(screen.getByRole('button', { name: 'A Treino A' })).toBeInTheDocument()
     })
   })
 
@@ -766,64 +761,70 @@ describe("Given the sheet of letter 'A' in the prototype layout", () => {
 
 const WINDOWS_NOW_MS = Date.UTC(2026, 10, 23, 12, 0, 0)
 
+// Chest and abs, the two groups of letter A, trained in the same workout.
 function windowsBody(closesAtMs: number) {
   return {
     now: new Date(WINDOWS_NOW_MS).toISOString(),
     groups: [
-      {
-        muscleGroup: { slug: 'chest', name: 'peito' },
-        state: 'open',
-        lastTrainedAt: new Date(WINDOWS_NOW_MS - 86_400_000).toISOString(),
-        opensAt: new Date(WINDOWS_NOW_MS - 3_600_000).toISOString(),
-        closesAt: new Date(closesAtMs).toISOString(),
-      },
-    ],
+      { slug: 'chest', name: 'peito' },
+      { slug: 'abs', name: 'abdômen' },
+    ].map((muscleGroup) => ({
+      muscleGroup,
+      state: 'open',
+      lastTrainedAt: new Date(WINDOWS_NOW_MS - 86_400_000).toISOString(),
+      opensAt: new Date(WINDOWS_NOW_MS - 3_600_000).toISOString(),
+      closesAt: new Date(closesAtMs).toISOString(),
+    })),
   }
 }
 
-// The group and its state span several elements of one list item (D109).
-function windowBadge(text: string) {
-  return (_: string, element: Element | null) =>
-    element?.getAttribute('role') === 'listitem' && element.textContent === text
+// The card of a letter, by the state and the time of its window (D115).
+function cardWith(letter: string, window: string) {
+  return { name: new RegExp(`^${letter} .*, ${window}`) }
 }
 
 describe('Given letter A trains chest, whose window closes in 30 s', () => {
   describe('When the athlete opens the app', () => {
-    it('Then letter A should show chest open until the closing', async () => {
+    it('Then the card of A should be in its window until the closing', async () => {
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: WINDOWS_NOW_MS })
       stubFetch(json(200, todayBody()))
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 30_000))
 
       renderToday()
 
-      expect(await screen.findByText(windowBadge('Peito, em janela'))).toBeInTheDocument()
+      expect(
+        await screen.findByRole('button', cardWith('A', 'em janela, fecha em 1 min')),
+      ).toBeInTheDocument()
     })
   })
 
   describe('When the screen stays open for one minute', () => {
-    it('Then chest should turn into cooling without a new request', async () => {
+    it('Then the card of A should turn into cooling without a new request', async () => {
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: WINDOWS_NOW_MS })
       stubFetch(json(200, todayBody()))
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 30_000))
       renderToday()
-      await screen.findByText(windowBadge('Peito, em janela'))
+      await screen.findByRole('button', cardWith('A', 'em janela'))
 
       await act(async () => {
         vi.advanceTimersByTime(60_000)
       })
 
-      expect(screen.getByText(windowBadge('Peito, esfriando'))).toBeInTheDocument()
+      expect(
+        screen.getByRole('button', cardWith('A', 'esfriando, janela fechou há menos de 1 h')),
+      ).toBeInTheDocument()
     })
   })
 
   describe('When the windows request fails', () => {
-    it('Then the letters should show with no window', async () => {
+    it('Then the cards should show with no window', async () => {
       stubFetch(json(200, todayBody()))
 
       renderToday()
-      await screen.findByRole('button', { name: LETTER_A })
 
-      expect(screen.queryByText(/Peito/)).not.toBeInTheDocument()
+      expect(
+        (await screen.findByRole('button', { name: LETTER_A })).getAttribute('aria-label'),
+      ).toBe('A Superior, Sugerida')
     })
   })
 })
@@ -864,7 +865,7 @@ describe("Given A trains chest, which opens in 30 s, B trains triceps in its win
       windowsAnswer = () => json(200, suggestionWindowsBody(WINDOWS_NOW_MS + 30_000))
 
       renderToday()
-      await screen.findByText(windowBadge('Peito, descansando'))
+      await screen.findByRole('button', cardWith('A', 'descansando'))
 
       expect(suggestedLetters()).toEqual(['B'])
     })
@@ -876,7 +877,7 @@ describe("Given A trains chest, which opens in 30 s, B trains triceps in its win
       stubFetch(json(200, today))
       windowsAnswer = () => json(200, suggestionWindowsBody(WINDOWS_NOW_MS + 30_000))
       renderToday()
-      await screen.findByText(windowBadge('Peito, descansando'))
+      await screen.findByRole('button', cardWith('A', 'descansando'))
 
       await act(async () => {
         vi.advanceTimersByTime(60_000)
@@ -889,12 +890,12 @@ describe("Given A trains chest, which opens in 30 s, B trains triceps in its win
 
 describe('Given the phone kept the windows of the last opening with network', () => {
   describe('When the athlete opens the app offline', () => {
-    it('Then the badges should come from the stored instants and the current time', async () => {
+    it('Then the band should come from the stored instants and the current time', async () => {
       vi.useFakeTimers({ toFake: ['Date', 'setInterval', 'clearInterval'], now: WINDOWS_NOW_MS })
       stubFetch(json(200, todayBody()))
       windowsAnswer = () => json(200, windowsBody(WINDOWS_NOW_MS + 3_600_000))
       renderToday()
-      await screen.findByText(windowBadge('Peito, em janela'))
+      await screen.findByRole('button', cardWith('A', 'em janela'))
       cleanup()
       vi.setSystemTime(WINDOWS_NOW_MS + 5 * 3_600_000)
       stubFetch(json(200, todayBody()))
@@ -904,7 +905,7 @@ describe('Given the phone kept the windows of the last opening with network', ()
 
       renderToday()
 
-      expect(await screen.findByText(windowBadge('Peito, esfriando'))).toBeInTheDocument()
+      expect(await screen.findByRole('button', cardWith('A', 'esfriando'))).toBeInTheDocument()
     })
   })
 })
@@ -928,7 +929,7 @@ describe('Given a set of chest still in the queue when the letters open', () => 
 
       renderToday(send, queue)
 
-      expect(await screen.findByText(windowBadge('Peito, em janela'))).toBeInTheDocument()
+      expect(await screen.findByRole('button', cardWith('A', 'em janela'))).toBeInTheDocument()
     })
   })
 })

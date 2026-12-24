@@ -72,25 +72,25 @@ async function tokenColor(page: Page, token: string): Promise<string> {
   }, token)
 }
 
-// The letter circle is the first text of each row; the suggested one is filled with the accent.
+// The suggested card has the outline in the accent, in its place among the cards (D115, D113).
 Then(
   'only the day {string} should show the colour of the suggested day',
   async ({ page }, letter: string) => {
     const accent = await tokenColor(page, '--color-accent')
-    const rows = page.getByRole('main').getByRole('listitem').getByRole('button')
-    const circles = await rows.evaluateAll((buttons) =>
-      buttons.map((button) => {
-        const circle = button.firstElementChild as HTMLElement
-        return { letter: circle.textContent, background: getComputedStyle(circle).backgroundColor }
-      }),
+    const cards = page.getByRole('main').getByRole('listitem').getByRole('button')
+    const outlines = await cards.evaluateAll((buttons) =>
+      buttons.map((button) => ({
+        letter: button.getAttribute('aria-label')?.charAt(0),
+        outline: getComputedStyle(button).borderTopColor,
+      })),
     )
     const label = page
       .getByRole('button', { name: /Sugerida/ })
       .getByText('Sugerida', { exact: true })
 
-    expect(
-      circles.filter(({ background }) => background === accent).map((row) => row.letter),
-    ).toEqual([letter])
+    expect(outlines.filter(({ outline }) => outline === accent).map((card) => card.letter)).toEqual(
+      [letter],
+    )
     await expect(label).toHaveCSS('color', accent)
   },
 )
