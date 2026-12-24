@@ -99,7 +99,7 @@ Then(
   'the letters should show {string} and {string}',
   async ({ page }, letter: string, label: string) => {
     await expect(
-      // Window badges may sit between the name of the letter and its label.
+      // The name of the card holds the level and the window between the letter and the label.
       page.getByRole('button', { name: new RegExp(`^${letter}(\\s|$).*${label}`) }),
     ).toBeVisible()
   },

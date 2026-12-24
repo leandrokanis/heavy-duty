@@ -1,6 +1,10 @@
 export { coolingLossOf, nextDropAtMsOf, subtractCoolingLoss } from './cooling.rules.ts'
 export type { GameConfig, Tier } from './game.config.ts'
 export { GAME_CONFIG } from './game.config.ts'
+export type { LetterLevel } from './letter-level.rules.ts'
+export { letterLevelOf } from './letter-level.rules.ts'
+export type { GroupWindowBounds, LetterWindow } from './letter-window.rules.ts'
+export { letterWindowOf } from './letter-window.rules.ts'
 export type { GainResult, GainRole, GroupProgress } from './level.rules.ts'
 export {
   addGroupGain,

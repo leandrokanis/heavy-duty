@@ -26,7 +26,7 @@ import { weekWindowsResource } from '@/sync/weekly-windows-cache'
 import { windowsResource } from '@/sync/windows-cache'
 import { createClientId } from './client-id'
 import { GameStrip } from './game-strip'
-import { LetterList } from './letter-list'
+import { LetterCards } from './letter-cards'
 import type { MuscleGroupLevels } from './levels.types'
 import { overallLevelViewOf } from './overall-level'
 import { QueueNotices } from './queue-notices'
@@ -160,7 +160,7 @@ export function TodayScreen() {
               }}
             />
           ) : (
-            <LetterListSkeleton />
+            <LetterCardsSkeleton />
           )}
         </div>
         <NoticesSheet open={noticesOpen} onClose={() => setNoticesOpen(false)} />
@@ -248,27 +248,31 @@ function TodayContent({
         streak={shownStreakOf(period)}
         weekPoints={weekPointsOf(period, nowMs)}
       />
-      <LetterList
+      <LetterCards
         days={today.days}
         suggestedLetter={suggestedLetterOf(today, windows, levels, nowMs)}
-        onSelect={onSelect}
         windows={windows}
+        levels={levels}
         nowMs={nowMs}
+        onSelect={onSelect}
       />
     </div>
   )
 }
 
-function LetterListSkeleton() {
+function LetterCardsSkeleton() {
   return (
-    <div
-      aria-hidden="true"
-      className="flex flex-col overflow-hidden rounded-(--radius-card) bg-(--color-background-grouped)"
-    >
-      {['first', 'second', 'third'].map((row) => (
-        <div key={row} className="flex h-[72px] items-center gap-(--space-16) px-(--space-16)">
-          <span className="size-11 shrink-0 rounded-(--radius-circle) bg-(--color-fill)" />
-          <span className="h-[14px] w-2/5 rounded-(--radius-capsule) bg-(--color-fill)" />
+    <div aria-hidden="true" className="flex flex-col gap-(--space-12)">
+      {['first', 'second', 'third'].map((card) => (
+        <div
+          key={card}
+          className="flex flex-col gap-(--space-12) rounded-(--radius-card) border-2 border-transparent bg-(--color-background-grouped) p-(--space-16)"
+        >
+          <div className="flex items-center gap-(--space-16)">
+            <span className="size-14 shrink-0 rounded-(--radius-circle) bg-(--color-fill)" />
+            <span className="h-[14px] w-2/5 rounded-(--radius-capsule) bg-(--color-fill)" />
+          </div>
+          <span className="h-[12px] w-3/5 rounded-(--radius-capsule) bg-(--color-fill)" />
         </div>
       ))}
     </div>

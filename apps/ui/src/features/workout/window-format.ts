@@ -57,3 +57,15 @@ export function formatCoolingFor(closedAtMs: number, nowMs: number): string {
   const days = Math.floor(hours / HOURS_PER_DAY)
   return days === 1 ? 'há 1 dia' : `há ${days} dias`
 }
+
+const MS_PER_MINUTE = 60_000
+const HOURS_SHOWN_UNDER = 48
+
+// "40 min" under an hour, "18 h" under two days, then "2 dias"; always rounded down, at least 1 min.
+export function formatWindowIn(atMs: number, nowMs: number): string {
+  const aheadMs = Math.max(0, atMs - nowMs)
+  const hours = Math.floor(aheadMs / MS_PER_HOUR)
+  if (hours < 1) return `${Math.max(1, Math.floor(aheadMs / MS_PER_MINUTE))} min`
+  if (hours < HOURS_SHOWN_UNDER) return `${hours} h`
+  return `${Math.floor(hours / HOURS_PER_DAY)} dias`
+}
