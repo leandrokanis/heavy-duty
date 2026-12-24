@@ -50,16 +50,29 @@ describe('Given chest open with muscle memory, quadriceps cooling and calves nev
       ])
     })
 
-    it('Then the state should be visible as text, beside an indicator with the hatch when cooling', () => {
+    it('Then the state should be visible as text, beside the icon of its state and the cold seal', () => {
       renderList(true)
 
       const quadriceps = screen.getByRole('button', { name: /^Quadríceps/ })
 
       expect([
         quadriceps.textContent?.includes('Esfriando há 2 dias'),
-        quadriceps.querySelector('[data-hatched]') !== null,
+        quadriceps.querySelector('[data-window-icon]')?.getAttribute('data-window-icon'),
         quadriceps.querySelector('[data-cold]') !== null,
-      ]).toEqual([true, true, true])
+      ]).toEqual([true, 'cooling', true])
+    })
+
+    it('Then the open group should show the icon of the window and the group never trained none', () => {
+      renderList(true)
+
+      expect(
+        ['Peito', 'Panturrilhas'].map((name) =>
+          screen
+            .getByRole('button', { name: new RegExp(`^${name}`) })
+            .querySelector('[data-window-icon]')
+            ?.getAttribute('data-window-icon'),
+        ),
+      ).toEqual(['open', undefined])
     })
   })
 

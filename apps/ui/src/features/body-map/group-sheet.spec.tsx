@@ -56,6 +56,19 @@ describe('Given chest open until Thursday 20h, at level 6 with 26 of 55 points a
     })
   })
 
+  describe('When the detail shows the state of the window', () => {
+    it('Then should show the icon of the open window beside the text', () => {
+      const dialog = renderSheet(group)
+
+      expect(
+        within(dialog)
+          .getByText('Janela aberta · fecha qui 20h')
+          .querySelector('[data-window-icon]')
+          ?.getAttribute('data-window-icon'),
+      ).toBe('open')
+    })
+  })
+
   describe('When the athlete taps "Fechar"', () => {
     it('Then should close the detail', () => {
       const onClose = vi.fn()

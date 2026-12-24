@@ -89,7 +89,7 @@ function GroupDetail({
     <>
       <Sheet.Title>{capitalized(group.name)}</Sheet.Title>
       <p className="m-0 flex items-center gap-(--space-8) text-(--color-label) text-(length:--font-size-callout)">
-        <StateIndicator group={group} />
+        <StateIndicator group={group} size={16} />
         {stateTextOf(group, nowMs, timeZone)}
       </p>
       <Sheet.Body>
