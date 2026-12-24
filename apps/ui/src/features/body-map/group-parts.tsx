@@ -1,29 +1,25 @@
 import type { CSSProperties } from 'react'
 import type { MuscleGroupLevel } from '@/features/workout/levels.types'
-import { DRAIN, HATCH } from '@/features/workout/window-badge-list'
+import { DRAIN } from '@/features/workout/window-badge-list'
+import { WindowStateIcon } from '@/shared/window-state-icon'
 import { type BodyMapGroup, figureStateOf } from './body-map'
 
 export function capitalized(name: string): string {
   return name.charAt(0).toLocaleUpperCase('pt-BR') + name.slice(1)
 }
 
-const INDICATOR_COLOR = {
-  open: 'var(--color-window-open)',
-  resting: 'var(--color-window-rest)',
-  neutral: 'var(--color-body-plate)',
-} as const
-
-// The colour of the figure, beside the text of the state; the cooling one is hatched (DESIGN.md 18.1).
-export function StateIndicator({ group }: { group: BodyMapGroup }) {
+// The icon of the state, the same as on the workout of the day; a group with no window keeps the
+// neutral dot of the figure, beside the text of the state.
+export function StateIndicator({ group, size }: { group: BodyMapGroup; size?: number }) {
   const state = figureStateOf(group)
+  if (state !== 'neutral') return <WindowStateIcon state={state} size={size} />
   return (
     <span
       aria-hidden="true"
-      data-hatched={state === 'cooling' ? '' : undefined}
       className="size-[10px] shrink-0 rounded-(--radius-circle)"
       style={{
-        background: state === 'cooling' ? HATCH : INDICATOR_COLOR[state],
-        boxShadow: state === 'neutral' ? 'inset 0 0 0 1.5px var(--color-body-base)' : undefined,
+        background: 'var(--color-body-plate)',
+        boxShadow: 'inset 0 0 0 1.5px var(--color-body-base)',
       }}
     />
   )

@@ -1,4 +1,4 @@
-import { Hourglass, type LucideIcon, Snowflake, Sun } from 'lucide-react'
+import { WindowStateIcon } from '@/shared/window-state-icon'
 import type { WindowBadge, WindowBadgeState } from './window-badges'
 
 export type WindowBadgeListProps = {
@@ -16,11 +16,10 @@ function capitalized(name: string): string {
   return name.charAt(0).toUpperCase() + name.slice(1)
 }
 
-// Each state has a shape of its own, as the colour cannot be its only sign (DESIGN.md, Section 11.1).
-const STATE_ICON: Record<WindowBadgeState, { icon: LucideIcon; color: string; text: string }> = {
-  open: { icon: Sun, color: 'text-(--color-window-open)', text: 'em janela' },
-  resting: { icon: Hourglass, color: 'text-(--color-window-rest)', text: 'descansando' },
-  cooling: { icon: Snowflake, color: 'text-(--color-window-cooling)', text: 'esfriando' },
+const STATE_TEXT: Record<WindowBadgeState, string> = {
+  open: 'em janela',
+  resting: 'descansando',
+  cooling: 'esfriando',
 }
 
 // Spans with roles, so it can sit inside the button of a row: the text joins the name of the button.
@@ -31,7 +30,6 @@ export function WindowBadgeList({ badges }: WindowBadgeListProps) {
     // biome-ignore lint/a11y/useSemanticElements: a ul cannot sit inside the button of the row.
     <span role="list" className="flex flex-wrap gap-x-(--space-12) gap-y-(--space-4)">
       {badges.map((badge) => {
-        const { icon: Icon, color, text } = STATE_ICON[badge.state]
         return (
           // biome-ignore lint/a11y/useSemanticElements: an li cannot sit inside the button of the row.
           <span
@@ -39,15 +37,9 @@ export function WindowBadgeList({ badges }: WindowBadgeListProps) {
             role="listitem"
             className="inline-flex items-center gap-(--space-4) text-(--color-label) text-(length:--font-size-footnote)"
           >
-            <Icon
-              aria-hidden="true"
-              data-window-icon={badge.state}
-              size={14}
-              strokeWidth={2.25}
-              className={`shrink-0 ${color}`}
-            />
+            <WindowStateIcon state={badge.state} />
             <span>{capitalized(badge.name)}</span>
-            <span className="sr-only">{`, ${text}`}</span>
+            <span className="sr-only">{`, ${STATE_TEXT[badge.state]}`}</span>
           </span>
         )
       })}
