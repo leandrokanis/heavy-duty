@@ -1,9 +1,9 @@
-import { expect, type Page } from '@playwright/test'
+import { type BrowserContext, expect, type Page } from '@playwright/test'
 import { createBdd } from 'playwright-bdd'
 import { test } from './group-window-fixtures.js'
 import { settledBox } from './touch-target.js'
 
-const { When, Then } = createBdd(test)
+const { Given, When, Then } = createBdd(test)
 
 const NARROW_WIDTH_PX = 320
 const MIN_TOUCH_PX = 44
@@ -14,9 +14,27 @@ function card(page: Page, letter: string) {
   return page.getByRole('button', { name: new RegExp(`^${letter}(\\s|,|$)`) })
 }
 
+// Everything the workout of the day reads besides /api/today, which shapes the content above the
+// suggested card when it arrives: the game strip, the level and the band of each card.
+const GAME_COPIES = /\/api\/(windows|levels|periods|medals)(\/|\?|$)/
+
+async function delayTheGame(context: BrowserContext, delayMs: number): Promise<void> {
+  await context.route(GAME_COPIES, async (route) => {
+    await new Promise((resolve) => setTimeout(resolve, delayMs))
+    await route.continue().catch(() => undefined)
+  })
+}
+
 function letterCards(page: Page) {
   return page.getByRole('main').getByRole('listitem').getByRole('button')
 }
+
+Given(
+  'the windows, the levels and the period answer {int} second(s) after the workout of the day',
+  async ({ context }, seconds: number) => {
+    await delayTheGame(context, seconds * 1000)
+  },
+)
 
 When('the athlete opens the app on a 320 px wide screen', async ({ page }) => {
   await page.setViewportSize({ width: NARROW_WIDTH_PX, height: 700 })
@@ -100,18 +118,26 @@ Then(
   },
 )
 
+// Measured once the whole screen arrived: the game strip, the levels and every other copy.
 Then(
   'the page should have scrolled to show the card {string} whole above the tab bar',
   async ({ page }, letter: string) => {
-    await expect(card(page, letter)).toBeVisible()
-    const box = await settledBox(card(page, letter))
-    const tabBar = await settledBox(page.getByRole('navigation', { name: 'Seções' }))
-    const scrollY = await page.evaluate(() => window.scrollY)
+    const suggested = card(page, letter)
+    await expect(page.getByRole('region', { name: 'Faixa de jogo' })).toBeVisible()
+    await expect(suggested.getByRole('progressbar', { name: /^Nível / })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    const tabBar = page.getByRole('navigation', { name: 'Seções' })
 
-    expect({
-      scrolled: scrollY > 0,
-      belowTop: (box?.y ?? -1) >= 0,
-      aboveTabBar: (box?.y ?? 0) + (box?.height ?? 0) <= (tabBar?.y ?? 0),
-    }).toEqual({ scrolled: true, belowTop: true, aboveTabBar: true })
+    await expect
+      .poll(async () => {
+        const box = await settledBox(suggested)
+        const bar = await settledBox(tabBar)
+        return {
+          scrolled: (await page.evaluate(() => window.scrollY)) > 0,
+          belowTop: (box?.y ?? -1) >= 0,
+          aboveTabBar: (box?.y ?? 0) + (box?.height ?? 0) <= (bar?.y ?? 0),
+        }
+      })
+      .toEqual({ scrolled: true, belowTop: true, aboveTabBar: true })
   },
 )

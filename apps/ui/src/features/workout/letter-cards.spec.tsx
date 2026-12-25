@@ -1,4 +1,4 @@
-import { fireEvent, render, screen, within } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { LetterCards, type LetterCardsProps } from './letter-cards'
 import type { MuscleGroupLevels } from './levels.types'
@@ -65,6 +65,7 @@ beforeEach(() => {
 
 afterEach(() => {
   vi.restoreAllMocks()
+  vi.unstubAllGlobals()
 })
 
 describe('Given a program with the letters A, B and C, B suggested', () => {
@@ -190,4 +191,82 @@ describe('Given the suggested letter B among the cards', () => {
       ])
     })
   })
+})
+
+// Records the label of each card brought into view, and lets the test resize the page.
+function watchTheScreen() {
+  const scrolled: (string | null)[] = []
+  Element.prototype.scrollIntoView = vi.fn(function (this: Element) {
+    scrolled.push(this.querySelector('button')?.getAttribute('aria-label') ?? null)
+  })
+  const page = { resize: () => {} }
+  vi.stubGlobal(
+    'ResizeObserver',
+    class {
+      constructor(callback: () => void) {
+        page.resize = () => act(callback)
+      }
+      observe() {}
+      disconnect() {}
+    },
+  )
+  return { scrolled, page }
+}
+
+function cards(props: Partial<LetterCardsProps> = {}) {
+  return (
+    <LetterCards
+      days={DAYS}
+      suggestedLetter="B"
+      windows={null}
+      levels={null}
+      nowMs={NOW_MS}
+      onSelect={vi.fn()}
+      {...props}
+    />
+  )
+}
+
+describe('Given the cards of B suggested, opened before the game arrived', () => {
+  describe('When the game arrives and the page grows above the card', () => {
+    it('Then the card of B is brought into view again', () => {
+      const { scrolled, page } = watchTheScreen()
+      const { rerender } = render(cards())
+
+      rerender(cards({ windows: WINDOWS, levels: LEVELS }))
+      page.resize()
+
+      expect(scrolled).toEqual([
+        'B Treino B, Sugerida',
+        'B Treino B, nível 12, em janela, fecha em 18 h, Sugerida',
+      ])
+    })
+  })
+
+  describe('When the suggestion moves to C before the athlete touches the screen', () => {
+    it('Then the card of C is brought into view', () => {
+      const { scrolled } = watchTheScreen()
+      const { rerender } = render(cards())
+
+      rerender(cards({ suggestedLetter: 'C' }))
+
+      expect(scrolled).toEqual(['B Treino B, Sugerida', 'C Vazio, sem exercícios, Sugerida'])
+    })
+  })
+
+  describe.each(['pointerdown', 'touchstart', 'wheel', 'keydown'])(
+    'When the athlete uses the screen (%s) before the page grows or the suggestion moves',
+    (event) => {
+      it('Then the screen is not pulled again', () => {
+        const { scrolled, page } = watchTheScreen()
+        const { rerender } = render(cards())
+
+        fireEvent(window, new Event(event))
+        rerender(cards({ suggestedLetter: 'C', windows: WINDOWS, levels: LEVELS }))
+        page.resize()
+
+        expect(scrolled).toEqual(['B Treino B, Sugerida'])
+      })
+    },
+  )
 })
