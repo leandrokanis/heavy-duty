@@ -33,6 +33,9 @@ function levelLabelOf({ level, progressPercent }: LetterLevelView): string {
   return `Nível ${level}, ${progressPercent}% até o nível ${level + 1}`
 }
 
+// What counts as the athlete using the screen: touch, mouse, scroll wheel or keyboard.
+const ATHLETE_INPUT = ['pointerdown', 'touchstart', 'wheel', 'keydown'] as const
+
 // Room under the card for the floating tab bar (88 px with its gap) and a margin, as TabBar keeps.
 const ABOVE_TAB_BAR = 'scroll-mb-[calc(88px+var(--space-16)+env(safe-area-inset-bottom))]'
 
@@ -49,14 +52,31 @@ export function LetterCards({
   onSelect,
 }: LetterCardsProps) {
   const suggestedRef = useRef<HTMLLIElement>(null)
-  const scrolled = useRef(false)
+  const touched = useRef(false)
 
-  // Once, on the first suggestion: the screen opens on the suggested card, whole, and later
-  // suggestions or ticks of the clock never pull a screen the athlete has scrolled.
+  // The game strip, the levels and the windows arrive after the cards and push the suggested card
+  // down, so the screen keeps it whole in view until the athlete first uses the screen; from then
+  // on, nothing pulls the screen again.
   useEffect(() => {
-    if (scrolled.current || suggestedLetter === null || !suggestedRef.current) return
-    scrolled.current = true
-    suggestedRef.current.scrollIntoView({ block: 'nearest' })
+    const keepInView = () => {
+      if (!touched.current) suggestedRef.current?.scrollIntoView({ block: 'nearest' })
+    }
+    const release = () => {
+      touched.current = true
+    }
+    for (const event of ATHLETE_INPUT) window.addEventListener(event, release, { passive: true })
+    const observer = typeof ResizeObserver === 'undefined' ? null : new ResizeObserver(keepInView)
+    observer?.observe(document.body)
+    return () => {
+      for (const event of ATHLETE_INPUT) window.removeEventListener(event, release)
+      observer?.disconnect()
+    }
+  }, [])
+
+  useEffect(() => {
+    if (!touched.current && suggestedLetter !== null) {
+      suggestedRef.current?.scrollIntoView({ block: 'nearest' })
+    }
   }, [suggestedLetter])
 
   return (
