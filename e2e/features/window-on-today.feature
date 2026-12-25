@@ -103,3 +103,18 @@ Feature: Workout of the day in cards
     When the athlete opens the app on a 390 x 640 screen
     Then the day "E" should appear as the suggested day
     And the page should have scrolled to show the card "E" whole above the tab bar
+
+  Scenario: the suggested card stays whole when the game arrives after the workout of the day
+    Given an active program with goal "hypertrophy" and these days:
+      | day | exercise          | sets | target  | load  | rest |
+      | A   | Remada baixa      | 3    | 10 reps | 40 kg | 90   |
+      | B   | Rosca direta      | 3    | 10 reps | 20 kg | 90   |
+      | C   | Extensão lombar   | 3    | 12 reps | 10 kg | 60   |
+      | D   | Supino declinado  | 3    | 10 reps | 40 kg | 90   |
+      | E   | Agachamento livre | 3    | 10 reps | 60 kg | 120  |
+      | F   | Remada baixa      | 3    | 10 reps | 40 kg | 90   |
+    And 1 sets of "Supino declinado" of 10 reps with "40 kg" are recorded 1 hour ago on the day "D"
+    And the windows, the levels and the period answer 1 second after the workout of the day
+    When the athlete opens the app on a 390 x 640 screen
+    Then the day "E" should appear as the suggested day
+    And the page should have scrolled to show the card "E" whole above the tab bar
